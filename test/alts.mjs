@@ -54,23 +54,26 @@ async function main() {
     await page.click('[data-act="start"]');
     await page.waitForFunction(() => document.querySelector('#title').textContent === 'Workout');
     const card = () => page.evaluate(() => { const c = document.querySelector('.ex-card[data-ex="0"]'), e = Store.db.active.exercises[0];
-      return {chips: [...c.querySelectorAll('.altchips .chip')].map(b => ({t: b.textContent, on: b.getAttribute('aria-pressed') === 'true'})), last: e.last, alt: e.alt || '', w: e.sets.map(s => s.w), text: c.textContent}; });
+      return {chips: [...c.querySelectorAll('.alttitle .chip')].map(b => ({t: b.textContent, on: b.getAttribute('aria-pressed') === 'true', bg: getComputedStyle(b).backgroundColor})), h3: !!c.querySelector('h3'), last: e.last, alt: e.alt || '', w: e.sets.map(s => s.w), meta: !!c.querySelector('.exmeta [data-act="restEdit"]')}; });
     let s = await card();
-    check(s.chips.map(c => c.t).join('|') === 'Dumbbell Upright Rows|Rear-Delt Flyes' && !s.chips.some(c => c.on), 'an "A or B" exercise shows each option as a chip, none picked yet');
-    check(s.last.startsWith('17.5×12') && s.w[0] === 17.5, 'with nothing picked the plan exercise uses its latest history, any variant ('+s.last+')');
-    check(await page.$$eval('.ex-card[data-ex="1"] .altchips', x => x.length) === 0, 'a single-name exercise shows no chips');
+    check(!s.h3 && s.chips.map(c => c.t).join('|') === 'Dumbbell Upright Rows|Rear-Delt Flyes', 'an "A or B" exercise has no combined title: its options are the title row');
+    check(s.alt === 'Rear-Delt Flyes' && s.chips[1].on && !s.chips[0].on, 'the option done last time is picked on load');
+    check(s.chips[1].bg === 'rgb(61, 207, 151)' && s.chips[0].bg !== s.chips[1].bg, 'the picked option is green like the selected check-mode button');
+    check(s.meta && s.last.startsWith('17.5×12') && s.w[0] === 17.5, 'reps/rest and Edit rest stay, and its own weights load ('+s.last+')');
+    check(await page.$$eval('.ex-card[data-ex="1"] h3', x => x.length) === 1 && await page.$$eval('.ex-card[data-ex="1"] .alttitle, .ex-card[data-ex="1"] .altchips', x => x.length) === 0, 'a single-name exercise keeps its title and has no chips');
+    await page.evaluate(() => scrollTo(0, 0));
     await page.screenshot({path: path.join(ART, 'workout-variant-chips.png')});
 
-    await page.evaluate(() => document.querySelector('.altchips [data-v="Dumbbell Upright Rows"]').click());
+    await page.evaluate(() => document.querySelector('.alttitle [data-v="Dumbbell Upright Rows"]').click());
     s = await card();
-    check(s.alt === 'Dumbbell Upright Rows' && s.chips[0].on, 'tapping a chip picks that variant');
+    check(s.alt === 'Dumbbell Upright Rows' && s.chips[0].on && !s.chips[1].on, 'tapping the other option switches to it');
     check(s.last.startsWith('30×10') && s.w.join() === '30,30,30', 'a variant with no history of its own falls back to the combined history (30 lb)');
-    await page.evaluate(() => document.querySelector('.altchips [data-v="Rear-Delt Flyes"]').click());
+    await page.evaluate(() => document.querySelector('.alttitle [data-v="Dumbbell Upright Rows"]').click());
+    check((await card()).alt === 'Dumbbell Upright Rows', 'tapping the picked option again keeps it picked');
+    await page.evaluate(() => document.querySelector('.alttitle [data-v="Rear-Delt Flyes"]').click());
     s = await card();
     check(s.alt === 'Rear-Delt Flyes' && s.last.startsWith('17.5×12') && s.w[0] === 17.5, 'Rear-Delt Flyes recalls its own last weights (17.5 lb)');
     await page.screenshot({path: path.join(ART, 'workout-variant-picked.png')});
-    await page.evaluate(() => document.querySelector('.altchips [data-v="Rear-Delt Flyes"]').click());
-    check((await card()).alt === '', 'tapping the picked chip again goes back to the plan exercise');
 
     // Alternate page: add your own, use it, it starts fresh, it is remembered
     await page.evaluate(() => document.querySelector('[data-act="altOpen"][data-j="0"]').click());
@@ -91,7 +94,7 @@ async function main() {
     await page.evaluate(() => document.querySelector('[data-act="altUse"][data-v="Reverse Pec Deck"]').click());
     await page.waitForFunction(() => document.querySelector('#title').textContent === 'Workout');
     s = await card();
-    check(s.alt === 'Reverse Pec Deck' && s.chips.length === 4 && s.chips[3].on && s.last === '', 'Use picks it and returns; your alternate is a chip and starts with no Last line');
+    check(s.alt === 'Reverse Pec Deck' && s.chips.length === 4 && s.chips[3].on && !s.chips[1].on && s.last === '', 'Use picks it and returns; your alternate is a green title chip and starts with no Last line');
     // log it with a note
     await page.evaluate(() => { const a = Store.db.active, e = a.exercises[0];
       e.sets.forEach((x, k) => { x.w = 70; x.r = 12; x.done = true; }); e.sets[0].note = 'pec deck was free';
@@ -111,15 +114,15 @@ async function main() {
     await page.waitForSelector('[data-act="start"]');
     await page.click('[data-act="start"]');
     await page.waitForFunction(() => document.querySelector('#title').textContent === 'Workout');
-    await page.evaluate(() => document.querySelector('.altchips [data-v="Reverse Pec Deck"]').click());
     s = await card();
+    check(s.alt === 'Reverse Pec Deck' && s.chips[3].on, 'next workout opens on the alternate used last time');
     check(s.last.startsWith('70×12') && s.w[0] >= 70 && s.w[0] <= 75, 'next time your alternate recalls its own weights and progression ('+s.w[0]+')');
     // remove it while picked: back to the plan exercise
     await page.evaluate(() => document.querySelector('[data-act="altOpen"][data-j="0"]').click());
     await page.waitForSelector('#altNew');
     await page.evaluate(() => document.querySelector('[data-act="altDel"][data-v="Reverse Pec Deck"]').click());
     s = await page.evaluate(() => ({list: Store.db.settings.exAlts['dumbbell upright rows or rear-delt flyes'], alt: Store.db.active.exercises[0].alt || ''}));
-    check(s.list.length === 1 && s.alt === '', 'Remove forgets the alternate and un-picks it');
+    check(s.list.length === 1 && s.alt === 'Dumbbell Upright Rows', 'Remove forgets the alternate and goes back to the first option');
     // RTL layout
     await page.evaluate(() => { pop(); return I18N.choose('ar').then(() => render()); });
     await sleep(300);

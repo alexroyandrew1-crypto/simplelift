@@ -210,7 +210,7 @@ async function startWorkout(i){
   stopTimer(); // an old interval must not keep alarming over a new workout
   // Reps and weights below live on the session only. The plan's repMin/repMax/weight stay the saved defaults.
   clearSessionMarker();
-  db().active={id:Store.uid(),planId:plan.id,planName:plan.name,dayIndex:i,dayName:d.name,started:Date.now(),focus:0,checkMode:checkMode(),rev:0,order:ex.map((_,n)=>n),exercises:ex};Store.save();go('session');
+  db().active={id:Store.uid(),planId:plan.id,planName:plan.name,dayIndex:i,dayName:d.name,started:Date.now(),focus:0,checkMode:checkMode(),rev:0,order:ex.map((_,n)=>n),exercises:ex};if(typeof altAutoPick==='function')altAutoPick(db().active);Store.save();go('session');
   if(typeof Live!=='undefined')Live.push();
 }
 // Finish, discard and sign-out all go through here so a later sync cannot revive the session.
