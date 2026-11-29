@@ -709,6 +709,8 @@ I18N.add('id',{
 "pin.pickT": "Set disematkan",
 "pin.pickM": "Pilih latihan yang ingin dipantau.",
 "pin.save": "Simpan",
+"pin.topW": "Beban tertinggi",
+"pin.topV": "Volume tertinggi",
 "alt.btn": "Alternatif",
 "alt.title": "Latihan alternatif",
 "alt.hint": "Pilih yang Anda lakukan hari ini. Tiap pilihan menyimpan beban dan riwayatnya sendiri.",

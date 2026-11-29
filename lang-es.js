@@ -730,6 +730,8 @@ I18N.add('es',{
 "pin.pickT": "Series fijadas",
 "pin.pickM": "Elige los ejercicios que quieres seguir.",
 "pin.save": "Guardar",
+"pin.topW": "Peso máximo",
+"pin.topV": "Volumen máximo",
 "alt.btn": "Alternativa",
 "alt.title": "Ejercicio alternativo",
 "alt.hint": "Elige lo que haces hoy. Cada opción guarda sus propios pesos e historial.",

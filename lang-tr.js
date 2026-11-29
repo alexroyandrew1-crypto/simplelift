@@ -730,6 +730,8 @@ I18N.add('tr',{
 "pin.pickT": "Sabitlenen setler",
 "pin.pickM": "İzlenecek egzersizleri seç.",
 "pin.save": "Kaydet",
+"pin.topW": "En yüksek ağırlık",
+"pin.topV": "En yüksek hacim",
 "alt.btn": "Alternatif",
 "alt.title": "Alternatif egzersiz",
 "alt.hint": "Bugün ne yaptığını seç. Her seçenek kendi ağırlıklarını ve geçmişini tutar.",

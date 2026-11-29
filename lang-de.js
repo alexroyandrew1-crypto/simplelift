@@ -730,6 +730,8 @@ I18N.add('de',{
 "pin.pickT": "Angeheftete Sätze",
 "pin.pickM": "Wähle die Übungen, die du verfolgen willst.",
 "pin.save": "Speichern",
+"pin.topW": "Höchstes Gewicht",
+"pin.topV": "Höchstes Volumen",
 "alt.btn": "Alternative",
 "alt.title": "Alternative Übung",
 "alt.hint": "Wähle, was du heute machst. Jede Option behält eigene Gewichte und Verlauf.",

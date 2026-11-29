@@ -730,6 +730,8 @@ I18N.add('nl',{
 "pin.pickT": "Vastgezette sets",
 "pin.pickM": "Kies de oefeningen die je wilt volgen.",
 "pin.save": "Opslaan",
+"pin.topW": "Hoogste gewicht",
+"pin.topV": "Hoogste volume",
 "alt.btn": "Alternatief",
 "alt.title": "Alternatieve oefening",
 "alt.hint": "Kies wat je vandaag doet. Elke optie houdt eigen gewichten en geschiedenis.",

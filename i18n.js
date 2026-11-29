@@ -771,6 +771,8 @@ const D={en:{
 "pin.pickT": "Pinned sets",
 "pin.pickM": "Choose the exercises to follow.",
 "pin.save": "Save",
+"pin.topW": "Top weight",
+"pin.topV": "Top volume",
 "alt.btn": "Alternate",
 "alt.title": "Alternate exercise",
 "alt.hint": "Pick what you're doing today. Each option keeps its own weights and history.",

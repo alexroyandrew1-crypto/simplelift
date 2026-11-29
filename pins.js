@@ -21,6 +21,8 @@ function pinSeries(name){const u=U(),rows=[];
     const sets=[];ex.forEach(e=>(e.sets||[]).forEach(s=>sets.push({w:r2(toUnit(s.w,w.units||u,u)),r:+s.r||0,note:setNote(s)})));if(!sets.length)return;
     rows.push({id:w.id,date:w.date,day:w.dayName||'',name:ex[0].name,sets,top:Math.max(...sets.map(s=>s.w)),vol:Math.round(sets.reduce((a,s)=>a+s.w*s.r,0))})});
   return rows}
+// index of the workout with the highest value (the most recent one on a tie)
+function bestAt(rows,key){let b=-1;rows.forEach((r,i)=>{if(b<0||r[key]>=rows[b][key])b=i});return b}
 function scale(vals,lo,hi){const mn=Math.min(...vals),mx=Math.max(...vals);return v=>mx===mn?(lo+hi)/2:hi-(v-mn)/(mx-mn)*(hi-lo)}
 function line(rows,key,x,y,color,w){if(!rows.length)return '';const sy=scale(rows.map(r=>r[key]),y[0],y[1]);
   if(rows.length===1)return `<circle cx="${x(0).toFixed(1)}" cy="${sy(rows[0][key]).toFixed(1)}" r="${w+1}" fill="${color}"/>`;
@@ -38,7 +40,10 @@ function bigChart(rows){const W=340,H=190,L=40,R=46,T=12,B=26,n=rows.length,x=i=
     ${lab(L-4,T+4,fmtN(w1),'var(--acc)','end')}${lab(L-4,H-B+3,fmtN(w0),'var(--acc)','end')}${lab(L-4,(T+H-B)/2+3,u,'var(--acc)','end')}
     ${lab(W-R+4,T+4,num(v1),PIN_BLUE,'start')}${lab(W-R+4,H-B+3,num(v0),PIN_BLUE,'start')}
     ${lab(L,H-8,d(rows[0].date),'var(--faint)','start')}${n>1?lab(W-R,H-8,d(rows[n-1].date),'var(--faint)','end'):''}
-    ${line(rows,'vol',x,y,PIN_BLUE,2)}${line(rows,'top',x,y,'var(--acc)',2.5)}</svg>`}
+    ${line(rows,'vol',x,y,PIN_BLUE,2)}${line(rows,'top',x,y,'var(--acc)',2.5)}${ring(rows,'vol',x,y,PIN_BLUE,'pinmax-v')}${ring(rows,'top',x,y,'var(--acc)','pinmax-w')}</svg>`}
+// v42: a soft ring on the best point of each line
+function ring(rows,key,x,y,color,cls){if(rows.length<2)return '';const i=bestAt(rows,key);const sy=scale(rows.map(r=>r[key]),y[0],y[1]),cx=x(i).toFixed(1),cy=sy(rows[i][key]).toFixed(1);
+  return `<g class="${cls}"><circle cx="${cx}" cy="${cy}" r="8" fill="${color}" opacity=".18"/><circle cx="${cx}" cy="${cy}" r="4.5" fill="var(--card)" stroke="${color}" stroke-width="2"/></g>`}
 const legend=()=>`<div class="pinleg mut"><span><i style="background:var(--acc)"></i>${t('pin.weight',{u:esc(U())})}</span><span><i style="background:${PIN_BLUE}"></i>${t('pin.volume',{u:esc(U())})}</span></div>`;
 function pinCard(){const pins=pinList(),any=historyExNames().length;
   const rows=pins.map(n=>{const s=pinSeries(n),last=s[s.length-1];
@@ -49,9 +54,13 @@ VIEWS.pin=function({name}){const rows=pinSeries(name),nm=I18N.exName(name);
   const head=`<div class="between"><h2 class="m0">${esc(nm)}</h2><button type="button" class="btn sm" data-act="pinToggle" data-name="${esc(name)}" aria-pressed="${isPinned(name)}">${isPinned(name)?t('pin.unpin'):'📌 '+t('pin.pin')}</button></div>`;
   if(!rows.length)return head+`<div class="card mut">${t('pin.noData')}</div>`;
   const chart=`<div class="card">${legend()}${bigChart(rows)}${rows.length===1?`<div class="mut">${t('pin.one')}</div>`:''}</div>`;
-  const list=rows.slice().reverse().map(r=>`<div class="card pinwo"><div class="between"><span><span class="mut">${fmtDate(r.date)}</span>${r.day?` · ${esc(r.day)}`:''}</span><span class="mut">${t('h.volume',{v:num(r.vol),u:esc(U())})}</span></div>
-    <div>${r.sets.map(s=>`${esc(fmtN(s.w))}×${esc(s.r)}`).join(', ')} <span class="mut">${esc(U())}</span></div>
-    ${[...new Set(r.sets.map(s=>s.note).filter(Boolean))].map(n=>`<div class="mut hnote"><span aria-hidden="true">📝</span> ${esc(n)}</div>`).join('')}</div>`).join('');
+  // v42: the best top-set weight gets a soft green ring, the best volume a soft blue glow (both when one workout holds both)
+  const bw=rows.length>1?rows[bestAt(rows,'top')].id:null,bv=rows.length>1?rows[bestAt(rows,'vol')].id:null;
+  const list=rows.slice().reverse().map(r=>{const W=r.id===bw,V=r.id===bv;
+    const badges=(W?`<span class="pinbadge w">${t('pin.topW')}</span>`:'')+(V?`<span class="pinbadge v">${t('pin.topV')}</span>`:'');
+    return `<div class="card pinwo${W?' best-w':''}${V?' best-v':''}">${badges?`<div class="pinbadges">${badges}</div>`:''}<div class="between"><span><span class="mut">${fmtDate(r.date)}</span>${r.day?` · ${esc(r.day)}`:''}</span><span class="${V?'hl-v':'mut'}">${t('h.volume',{v:num(r.vol),u:esc(U())})}</span></div>
+    <div>${r.sets.map(s=>{const txt=`${esc(fmtN(s.w))}×${esc(s.r)}`;return W&&s.w===r.top?`<span class="hl-w">${txt}</span>`:txt}).join(', ')} <span class="mut">${esc(U())}</span></div>
+    ${[...new Set(r.sets.map(s=>s.note).filter(Boolean))].map(n=>`<div class="mut hnote"><span aria-hidden="true">📝</span> ${esc(n)}</div>`).join('')}</div>`}).join('');
   return head+chart+`<h2 class="sec">${t('pin.all')}</h2>`+list};
 TITLES.pin='pin.title';ROOT.pin='history';
 ACT.openPin=b=>go('pin',{name:b.dataset.name||''});

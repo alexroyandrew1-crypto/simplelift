@@ -96,8 +96,21 @@ async function main() {
     check(st.labels.includes('lb') && st.labels.includes('192.5') && st.labels.includes('155'), 'the chart has unit-aware weight labels ('+st.labels.join('|')+')');
     check(st.cards.length === 16 && st.cards[0].includes('192.5×8') && st.cards[15].includes('155×8'), 'every workout is listed newest first with weight × reps');
     check(st.cards.some(c => c.includes('switched to dumbbell bench')), 'set notes show on the workout list');
+    st = await page.evaluate(() => { const c = [...document.querySelectorAll('.pinwo')];
+      return {w: c.map((x, i) => x.classList.contains('best-w') ? i : -1).filter(i => i >= 0), v: c.map((x, i) => x.classList.contains('best-v') ? i : -1).filter(i => i >= 0),
+        hlw: [...c[0].querySelectorAll('.hl-w')].map(x => x.textContent), hlv: c[1].querySelector('.hl-v') && c[1].querySelector('.hl-v').textContent,
+        badges: c.slice(0, 2).map(x => [...x.querySelectorAll('.pinbadge')].map(b => b.textContent).join('+')),
+        rw: !!document.querySelector('.pinchart .pinmax-w circle[stroke="var(--acc)"]'), rv: !!document.querySelector('.pinchart .pinmax-v circle[stroke="#60a5fa"]')}; });
+    check(st.w.join() === '0' && st.hlw.join() === '192.5×8,192.5×8,192.5×6', 'the heaviest top set (192.5) gets the green ring, on its row and weights');
+    check(st.v.join() === '1' && /4,370/.test(st.hlv || ''), 'the most volume (4,370) gets the blue glow on its row and value');
+    check(st.badges[0] === 'Top weight' && st.badges[1] === 'Top volume', 'Top weight / Top volume badges label them');
+    check(st.rw && st.rv, 'both best points are ringed on the chart');
+    await page.evaluate(() => scrollTo(0, 0));
     await page.screenshot({path: path.join(ART, 'pinned-detail.png')});
     await page.screenshot({path: path.join(ART, 'pinned-detail-full.png'), fullPage: true});
+    st = await page.evaluate(() => { go('pin', {name: 'Squat'}); const c = document.querySelector('.pinwo'); const out = {both: c.classList.contains('best-w') && c.classList.contains('best-v'), badges: [...c.querySelectorAll('.pinbadge')].map(b => b.textContent).join('+'), n: document.querySelectorAll('.pinwo.best-w, .pinwo.best-v').length}; pop(); return out; });
+    check(st.both && st.badges === 'Top weight+Top volume' && st.n === 1, 'one workout holding both bests shows the ring, the glow and both badges');
+    await page.waitForSelector('.pinchart');
     // kg
     st = await page.evaluate(() => { Store.db.settings.units = 'kg'; render(); return [...document.querySelectorAll('.pinchart text')].map(t => t.textContent); });
     check(st.includes('kg') && st.includes('87.32'), 'switching to kg converts the chart ('+st.slice(0, 3).join('|')+')');
@@ -116,6 +129,7 @@ async function main() {
     await page.evaluate(() => { go('pin', {name: 'Overhead Press <script>'}); });
     st = await page.evaluate(() => ({dots: document.querySelectorAll('.pinchart circle').length, one: document.body.textContent.includes('One workout so far')}));
     check(st.dots === 2 && st.one, 'one data point: dots and a short note');
+    check(await page.$$eval('.pinwo.best-w, .pinwo.best-v, .pinbadge', x => x.length) === 0, 'a single workout is not marked as a best');
   } finally { await browser.close(); server.close(); }
   console.log('screenshots in', ART);
   if (failed) { console.error(failed + ' failed'); process.exit(1); }

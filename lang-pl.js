@@ -772,6 +772,8 @@ I18N.add('pl',{
 "pin.pickT": "Przypięte serie",
 "pin.pickM": "Wybierz ćwiczenia do śledzenia.",
 "pin.save": "Zapisz",
+"pin.topW": "Najwyższy ciężar",
+"pin.topV": "Najwyższa objętość",
 "alt.btn": "Zamiennik",
 "alt.title": "Ćwiczenie zastępcze",
 "alt.hint": "Wybierz, co robisz dziś. Każda opcja ma własne ciężary i historię.",

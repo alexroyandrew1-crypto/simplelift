@@ -709,6 +709,8 @@ I18N.add('ko',{
 "pin.pickT": "고정한 세트",
 "pin.pickM": "추적할 운동을 선택하세요.",
 "pin.save": "저장",
+"pin.topW": "최고 무게",
+"pin.topV": "최고 볼륨",
 "alt.btn": "대체",
 "alt.title": "대체 운동",
 "alt.hint": "오늘 하는 운동을 고르세요. 각 운동마다 무게와 기록이 따로 남아요.",

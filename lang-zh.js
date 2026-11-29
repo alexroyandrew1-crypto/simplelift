@@ -709,6 +709,8 @@ I18N.add('zh',{
 "pin.pickT": "置顶动作",
 "pin.pickM": "选择要跟踪的动作。",
 "pin.save": "保存",
+"pin.topW": "最大重量",
+"pin.topV": "最大训练量",
 "alt.btn": "替换",
 "alt.title": "替换动作",
 "alt.hint": "选择你今天做的动作。每个选项都有自己的重量和记录。",

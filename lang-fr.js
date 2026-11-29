@@ -730,6 +730,8 @@ I18N.add('fr',{
 "pin.pickT": "Séries épinglées",
 "pin.pickM": "Choisissez les exercices à suivre.",
 "pin.save": "Enregistrer",
+"pin.topW": "Charge max",
+"pin.topV": "Volume max",
 "alt.btn": "Alternative",
 "alt.title": "Exercice alternatif",
 "alt.hint": "Choisissez ce que vous faites aujourd'hui. Chaque option garde ses propres charges et son historique.",
