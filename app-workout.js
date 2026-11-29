@@ -79,10 +79,10 @@ function exSeries(name){const key=String(name||'').toLowerCase(),rows=[];
   db().history.slice().sort((a,b)=>a.date-b.date).forEach(w=>(w.exercises||[]).forEach(e=>{
     if(String(e.name||'').toLowerCase()!==key)return;
     const sets=e.sets||[],top=sets.reduce((b,s)=>{const score=(+s.w||0)*(+s.r||0),bs=b?(+b.w||0)*(+b.r||0):-1;return score>bs?s:b},null);
-    rows.push({date:w.date,day:w.dayName,w:+(top&&top.w)||0,r:+(top&&top.r)||0,units:w.units||U()})}));
+    rows.push({date:w.date,day:w.dayName,w:+(top&&top.w)||0,r:+(top&&top.r)||0,units:w.units||U(),notes:[...new Set(sets.map(setNote).filter(Boolean))]})}));
   let best=-1;return rows.map((r,i)=>{const score=r.w*r.r;let mark=i===0?'baseline':'';if(i>0&&score>best)mark='best';if(i===0||score>best)best=score;return Object.assign({},r,{mark})})}
 function exerciseTrack(name){const rows=exSeries(name);
-  const body=rows.length?rows.slice().reverse().map(r=>`<div class="between lrow"><span><span class="mut">${fmtDate(r.date)}</span><br>${esc(r.day||'')}</span><span>${esc(num(fmtW(r.w)))} ${esc(r.units)} × ${esc(r.r)}${r.mark?` <span class="tag">${t(r.mark==='baseline'?'h.baseline':'h.best')}</span>`:''}</span></div>`).join(''):`<div class="mut mt2">${t('h.noneHint')}</div>`;
+  const body=rows.length?rows.slice().reverse().map(r=>`<div class="between lrow"><span><span class="mut">${fmtDate(r.date)}</span><br>${esc(r.day||'')}${r.notes&&r.notes.length?`<br><span class="mut hnote"><span aria-hidden="true">📝</span> ${esc(r.notes.join(' · '))}</span>`:''}</span><span>${esc(num(fmtW(r.w)))} ${esc(r.units)} × ${esc(r.r)}${r.mark?` <span class="tag">${t(r.mark==='baseline'?'h.baseline':'h.best')}</span>`:''}</span></div>`).join(''):`<div class="mut mt2">${t('h.noneHint')}</div>`;
   return `<div class="card"><h3>${esc(I18N.exName(name))}</h3><div class="mut">${t('h.exCount',{n:rows.length})}</div>${body}</div>`}
 function linkLabel(){const n=typeof netInfo==='function'?netInfo():{on:navigator.onLine!==false,kind:'unknown'};
   if(!n.on)return t('net.offlineTitle');if(n.kind==='wifi')return t('net.viaWifi');if(n.kind==='cell')return t('net.viaCell');return t('net.viaUnknown')}
@@ -128,7 +128,7 @@ function scaledStart(w){if(!w)return w;const f=expFactor(liftExperience());if(f=
 function isHand(e){const n=String(e&&e.name||'').toLowerCase();if(/\b(db|dumbbells?|kettlebell|kb)\b/.test(n))return true;
   const L=typeof libFind==='function'?libFind(e.name):null;return !!(L&&(L.equip==='dumbbell'||L.equip==='kettlebell'))}
 function firstSug(g){return g&&typeof g.wAt==='function'?g.wAt(0):g&&g.w}
-function suggest(e){const l=Store.lastFor(e.name,e.oldId);const start=e.weight===''||e.weight==null?0:+e.weight;
+function suggest(e){const l=Store.lastFor(e.name,e.oldId,!!e._exact);const start=e.weight===''||e.weight==null?0:+e.weight;
   if(!l||!l.sets.length){if(start)return{w:start,k:'start',last:null,wAt:()=>start};
     const g=scaledStart(startWeight(e.name,U()));return{w:g,k:g?'sugStart':'bw',last:null,guess:!!g,wAt:()=>g}}
   const w=Math.max(...l.sets.map(s=>+s.w||0));const top=l.sets.length>=+e.sets&&l.sets.every(s=>+s.r>=+e.repMax);
@@ -235,7 +235,7 @@ async function finishFlow(){const a=db().active;if(!a)return;
 function finishWorkout(){
   const a=db().active;if(!a)return;
   if(typeof Live!=='undefined')Live.finish();
-  const exs=a.exercises.map(e=>({name:e.name,oldId:e.oldId,type:e.type,lower:e.lower,sets:e.sets.filter(s=>s.done).map(s=>({w:+s.w||0,r:+s.r||0}))})).filter(e=>e.sets.length);
+  const exs=a.exercises.map(e=>({name:e.alt||e.name,...(e.alt?{base:e.name}:{}),oldId:e.alt?undefined:e.oldId,type:e.type,lower:e.lower,sets:e.sets.filter(s=>s.done).map(s=>{const o={w:+s.w||0,r:+s.r||0},n=setNote(s);if(n)o.note=n;return o})})).filter(e=>e.sets.length);
   if(exs.length)Store.addHistory({id:a.id,date:Date.now(),planId:a.planId,planName:a.planName,dayName:a.dayName,units:U(),minutes:Math.round((Date.now()-a.started)/6e4),exercises:exs});
   const p=Store.plan(a.planId);if(p){p.next=(a.dayIndex+1)%p.days.length;Store.upsertPlan(p)}
   endSession();stack=[];toast(exs.length?t('fin.saved'):t('fin.closed'));route={v:'history',p:{}};afterNav()}

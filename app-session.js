@@ -18,16 +18,17 @@ function autoNext(j){
   if(r.top>=hdr+gap/2&&r.bottom<=lim)return; // already fully visible between header and bottom bars
   // align the card top under the header; if it fits in the free band, that also keeps its bottom above the bars
   const y=scrollY+r.top-hdr-gap;scrollTo({top:Math.max(0,y),behavior})}
-function startTimer(sec){if(!restOn()||!db().active)return;const s=Math.max(1,Math.round(+sec||0));runTimer(Date.now()+s*1000,s*1000);startCue()}
+function startTimer(sec){if(!restOn()||!db().active)return;const s=Math.max(1,Math.round(+sec||0));runTimer(Date.now()+s*1000,s*1000);startCue();
+  if(typeof RestAlert!=='undefined'&&RestAlert.shouldOffer()){RestAlert.offer();if(route.v==='session'&&!$('#bnOffer'))render()}} // v42: offer once, on the first rest
 // v29: optional buzz and chime when a rest starts (only from a set tick, never on restore). Both off by default.
 // If the set-logged chime also plays, the rest-start chime follows it so the two stay distinct.
 function startCue(){const st=db().settings;if('startDing' in st){delete st.startDing;Store.save()}if(st.startBuzz)tap();if(chimeOn('start'))playChime('start',chimeOn('set')?0.24:0)}
 function runTimer(end,totalMs){const sid=db().active&&db().active.id;if(timer)clearInterval(timer.h);
   const known=totalMs||(db().active&&db().active.restTotal)||Math.max(1000,end-Date.now());
   timer={end,sid,total:known};timer.h=setInterval(renderTimer,250);saveRest();renderTimer()}
-function stopTimer(){const sid=timer&&timer.sid;if(timer)clearInterval(timer.h);timer=null;const a=db().active;if(!sid||(a&&a.id===sid))saveRest();renderTimer()}
+function stopTimer(){const sid=timer&&timer.sid;if(timer)clearInterval(timer.h);timer=null;const a=db().active;if(!sid||(a&&a.id===sid))saveRest();else if(typeof RestAlert!=='undefined')RestAlert.sync();renderTimer()}
 // The rest end time and the full rest length live on the active workout, so a reload still drains the border from the right place.
-function saveRest(){const a=db().active;if(!a)return;if(timer&&timer.sid&&timer.sid!==a.id)return;const v=timer?timer.end:null,tot=timer?timer.total:null;
+function saveRest(){if(typeof RestAlert!=='undefined')RestAlert.sync();const a=db().active;if(!a)return;if(timer&&timer.sid&&timer.sid!==a.id)return;const v=timer?timer.end:null,tot=timer?timer.total:null;
   if((a.restEnd||null)!==v||(a.restTotal||null)!==tot){a.restEnd=v;a.restTotal=tot;Store.save(true)}}
 function resumeRest(){
   const a=db().active;

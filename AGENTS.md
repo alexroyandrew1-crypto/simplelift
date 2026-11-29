@@ -10,9 +10,11 @@ Do not merge to `main`, deploy, or upload a store build without the owner's revi
 
 Vanilla JavaScript, one HTML shell, and one stylesheet. Scripts are classic globals, not ES modules. `app.js` is split by area into `app-shell.js`, `app-views.js`, `app-workout.js`, `app-session.js`, `app-actions.js`, and `app-boot.js`, loaded in that order from `index.html`. They stay classic scripts because `live.js` and `sync.js` call the same globals and there is no bundler. Data stays in `localStorage` (`simplelift_v1`) through `Store` in `store.js`. The app works offline.
 
-The service worker in `sw.js` precaches the shell (`C`, currently `simplelift-v41`) and keeps OCR files in a separate cache (`simplelift-ocr-1`). `APP_VERSION` in `config.js` is `41` and must stay in step with `C`. `delete.html` is the account-deletion page and is in that precache list.
+The service worker in `sw.js` precaches the shell (`C`, currently `simplelift-v42`) and keeps OCR files in a separate cache (`simplelift-ocr-1`). `APP_VERSION` in `config.js` is `42` and must stay in step with `C`. `delete.html` is the account-deletion page and is in that precache list.
 
 English strings live in `i18n.js`. The other languages are `lang-es.js`, `lang-fr.js`, `lang-de.js`, `lang-pt.js`, `lang-it.js`, `lang-nl.js`, `lang-ru.js`, `lang-tr.js`, `lang-pl.js`, `lang-zh.js`, `lang-ja.js`, `lang-ko.js`, `lang-ar.js`, `lang-hi.js`, and `lang-id.js`. Arabic is RTL.
+
+`restalert.js` (v42) hands the rest end to the service worker or the wrapper's Capacitor LocalNotifications plugin while the page is hidden, so rest still alerts with the app closed; see `docs/REST-ALERTS.md` for the flow and the iPhone/Android limits. `pins.js` is the Pinned sets card on History and its exercise page (`settings.pins`). `alts.js` is the exercise variant chips ("A or B") and the Alternate page (`settings.exAlts`); the logged exercise is the variant done, with `base` = the plan name. Sets may carry an optional `note` (max 140 characters, always escaped). None of these change the watch formats.
 
 `errors.js` keeps a local ring buffer of `window.onerror` and `unhandledrejection`, shown and exported from Settings. It POSTs to `/errors` only when `API_URL` is set and the user is signed in. The route is documented in `docs/ERRORS.md` and is not implemented in this repo. No third-party tracker.
 
@@ -29,6 +31,10 @@ Run the site locally with `python3 -m http.server 8000`.
 - `node test/check-mode.mjs` (Puppeteer)
 - `node test/watch-settings-ui.mjs` (Puppeteer)
 - `node test/pair-entry.mjs` (Puppeteer)
+- `node test/rest-alert-sw.mjs` (service worker rest alert, no browser)
+- `node test/timer-notes.mjs` (Puppeteer: background rest alert and per-set notes)
+- `node test/pins.mjs` (Puppeteer: Pinned sets on History)
+- `node test/alts.mjs` (Puppeteer: exercise variants and alternates)
 
 The Puppeteer files need `puppeteer-core` and Chrome (`CHROME`, or `/usr/local/bin/google-chrome`).
 

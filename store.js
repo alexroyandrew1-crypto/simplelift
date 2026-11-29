@@ -20,7 +20,7 @@ const Store=(()=>{
     setActive(id){db.activePlanId=id;save()},
     addHistory(w){if(w&&db.history.some(h=>h.id===w.id))return;db.history.push(w);save()},
     deleteHistory(id){tomb(id);db.history=db.history.filter(h=>h.id!==id);save()},
-    lastFor(name,oldId){const k=name.toLowerCase();const h=db.history.slice().sort((a,b)=>b.date-a.date);for(const w of h){const e=w.exercises.find(x=>x.name.toLowerCase()===k||(oldId&&x.oldId===oldId));if(e)return e}return null},
+    lastFor(name,oldId,exact){const k=name.toLowerCase();const h=db.history.slice().sort((a,b)=>b.date-a.date);for(const w of h){const e=w.exercises.find(x=>x.name.toLowerCase()===k||(!exact&&x.base&&String(x.base).toLowerCase()===k)||(oldId&&x.oldId===oldId));if(e)return e}return null},
     exportJSON(){const o=Object.assign({},db);const bg=localStorage.getItem('simplelift_bg_img');if(bg)o.bgImage=bg;return JSON.stringify(o,null,2)},
     importJSON(t){const d=JSON.parse(t);if(!d||!Array.isArray(d.plans)||!Array.isArray(d.history))throw new Error('Not a Simple Lift backup');if(d.bgImage){try{localStorage.setItem('simplelift_bg_img',d.bgImage)}catch(e){}}delete d.bgImage;db=Object.assign(blank(),d);save()},
     replace(d){const keepUnits=db.settings;db=Object.assign(blank(),d);if(!db.settings||typeof db.settings!=='object')db.settings=keepUnits;if(!db.settings.unitsChosen)db.settings.units='lb';save(true)},

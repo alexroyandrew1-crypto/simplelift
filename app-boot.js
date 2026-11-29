@@ -3,7 +3,8 @@
 /* ---------- rest timer alert (v27) ---------- */
 const ALERT_KEY='simplelift_alert',ALERTS=['vib','snd','both','off'];
 function alertGet(){const v=localStorage.getItem(ALERT_KEY);return ALERTS.includes(v)?v:'vib'}
-function restDone(){if(!timer)return;const sid=timer.sid;stopTimer();if(typeof Live!=='undefined')Live.push();if(!restOn())return;const a=db().active;if(sid&&(!a||a.id!==sid))return;restAlarm();toast(t('timer.over'))}
+// v42: when the background alert (restalert.js) already owns this rest end, the page skips its own beep so the person gets one alert.
+function restDone(){if(!timer)return;const sid=timer.sid,bg=typeof RestAlert!=='undefined'&&RestAlert.owns(timer.end);if(bg)RestAlert.release();stopTimer();if(typeof Live!=='undefined')Live.push();if(!restOn())return;const a=db().active;if(sid&&(!a||a.id!==sid))return;if(!bg)restAlarm();toast(t('timer.over'))}
 let actx=null;
 // Three short Web Audio chimes. Set logged is one high tick, rest start is two descending notes,
 // rest end is the longer rising alarm. Scheduled only after the context is running, which is what
@@ -47,8 +48,22 @@ function alertCard(){const on=restOn(),st=db().settings;if('startDing' in st){de
    (on?row('rtStart',t('rs.title'),sw('startT','startBuzz',!!st.startBuzz,t('rs.buzz')),'')+
     row('rtStartChime',t('rs.startChime'),sw('startChime','chime',chimeOn('start'),t('rs.ding'),t('rs.startChime')),'')+
     row('rtEnd',t('rt.end'),sw('endT','snd',e.snd,t('rs.ding')),sw('endT','vib',e.vib,t('rs.buzz')))+
-    row('rtSetChime',t('rs.setChime'),sw('setChime','chime',chimeOn('set'),t('rs.ding'),t('rs.setChime')),'')+
+    row('rtSetChime',t('rs.setChime'),sw('setChime','chime',chimeOn('set'),t('rs.ding'),t('rs.setChime')),'')+bgRow()+
     `<button type="button" class="btn full" data-act="chimeTest">${t('ra.test')}</button>`:'')+`</div>`}
+// v42: rest-over alert while the app is closed or the screen is off (per device; needs notification permission)
+function bgRow(){if(typeof RestAlert==='undefined')return '';const sup=RestAlert.supported(),p=RestAlert.perm(),on=RestAlert.on();
+  const sub=!sup?t('bn.unsup'):p==='denied'?t('bn.blocked'):t('bn.hint');
+  return `<div class="between rtrow" id="rtBg"><div><div>${t('bn.title')}</div><div class="mut">${sub}</div></div>${sup&&p!=='denied'?`<button class="chip ${on?'on':''}" data-act="bgT" aria-pressed="${on}" aria-label="${tA('bn.title')}: ${on?tA('on'):tA('off')}">${on?t('on'):t('off')}</button>`:''}</div>`}
+ACT.bnAllow=async()=>{const p=await RestAlert.enable();RestAlert.later();if(p==='denied')toast(t('bn.blocked'));render()};
+ACT.bnLater=()=>{RestAlert.later();render()};
+ACT.bgT=async()=>{if(RestAlert.on()){RestAlert.disable();render();return}const p=await RestAlert.enable();if(p==='denied')toast(t('bn.blocked'));else if(p==='unsupported')toast(t('bn.unsup'));render()};
+// v42: per-set note. Tap the set number (or the note under the set) to add, change or remove it.
+ACT.setNote=async b=>{const a=db().active,j=+b.dataset.j,k=+b.dataset.k,e=a&&a.exercises[j],s=e&&e.sets[k];if(!s)return;
+  const cur=setNote(s),name=I18N.exName(e.name);
+  const acts=[{v:'save',label:t('sn.save'),cls:'acc'}];if(cur)acts.push({v:'clear',label:t('sn.clear'),cls:'bad'});acts.push({v:null,label:t('cancel')});
+  const v=await sheet({title:t('sn.title',{name,n:k+1}),html:`<label for="setNoteIn" class="sr">${t('sn.title',{name:esc(name),n:k+1})}</label><input id="setNoteIn" name="note" type="text" maxlength="${SET_NOTE_MAX}" autocomplete="off" enterkeyhint="done" placeholder="${tA('sn.ph')}" value="${esc(cur)}">`,actions:acts});
+  if(v!=='save'&&v!=='clear')return;const a2=db().active,s2=a2&&a2===a&&a2.exercises[j]&&a2.exercises[j].sets[k];if(!s2)return;
+  const n=v==='clear'?'':cleanNote(sheetVals.note);if(n)s2.note=n;else delete s2.note;Store.save();render()};
 ACT.restT=()=>{db().settings.restTimer=!restOn();Store.save();if(!restOn())stopTimer();render()};
 ACT.startT=b=>{const k=b.dataset.k;if(k!=='startBuzz')return;const st=db().settings;st[k]=!st[k];Store.save();render();if(st[k])tap()};
 ACT.startChime=()=>{const on=!chimeOn('start');chimeSet('start',on);render();if(on)playChime('start')};

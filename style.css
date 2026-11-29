@@ -263,3 +263,21 @@ header{align-items:center}
 .ex-card .between>.mut{flex:none;max-width:48%;text-align:end;overflow-wrap:anywhere}
 .sec{overflow-wrap:anywhere}
 .daytabs{padding-inline-end:8px}
+/* v42: per-set note. The set number doubles as the note button; a saved note shows as one line under the set. */
+.setno{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;height:44px;padding:0;border:0;background:none;color:var(--mut);font:inherit;line-height:1.05;touch-action:manipulation}
+.setno small{font-size:calc(11px*var(--fs));opacity:.55}
+.setno.has small{opacity:1;color:var(--acc)}
+.setnote{display:block;width:100%;margin:-2px 0 var(--s2);padding:4px 8px;border:0;border-radius:var(--r2);background:rgba(255,255,255,.05);color:var(--mut);font:inherit;font-size:calc(13px*var(--fs));text-align:start;overflow-wrap:anywhere}
+.hnote{font-size:calc(13px*var(--fs));overflow-wrap:anywhere}
+/* v42: Pinned sets */
+.pinrow{display:flex;align-items:center;gap:10px;width:100%;padding:10px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--txt);font:inherit;text-align:start}
+.pinname{flex:1;min-width:0;display:flex;flex-direction:column}.pinname b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pinname .mut{font-size:calc(13px*var(--fs))}
+.spark{flex:none}.pinrow .chev{color:var(--faint)}
+.pinleg{display:flex;gap:14px;font-size:calc(12px*var(--fs));margin:6px 0}.pinleg i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-inline-end:5px;vertical-align:middle}
+.pinchart{width:100%;height:auto;display:block;margin-top:4px}
+.pinpick{max-height:50vh;overflow:auto;margin:8px 0}.pinpick label{padding:8px 0;border-top:1px solid var(--line)}.pinpick input{width:22px;height:22px;flex:none}
+.pinwo{padding-top:10px;padding-bottom:10px}
+.bnoffer{display:flex;gap:8px;align-items:center;margin:6px 0;padding:6px 6px 6px 12px;border:1px solid var(--line);border-radius:var(--r2);background:var(--card);font-size:calc(14px*var(--fs))}.bnoffer b{font-weight:600}.bnoffer .row{gap:6px;flex:none}
+/* v42: exercise variants / alternates */
+.altchips{margin:6px 0 2px;gap:6px}.altchips .chip{min-height:36px;padding:6px 12px;font-size:calc(13px*var(--fs))}
+.altrow{padding:8px 0;border-top:1px solid var(--line);gap:8px}.altrow:first-of-type{border-top:0}
