@@ -84,6 +84,7 @@ async function openApp(browser) {
     localStorage.setItem('simplelift_terms', JSON.stringify({v: LEGAL.v, at: new Date().toISOString()}));
     localStorage.setItem('simplelift_lang', 'en');
     localStorage.setItem('simplelift_lang_toast', 'en');
+    localStorage.setItem('simplelift_bgalert_asked', '1'); // v42: keep the one-time rest-alert banner out of these layouts
     const db = {version:1, settings:{units:'lb', unitsChosen:true}, plans:[plan], activePlanId:plan.id, history:[], active:null, updatedAt:1};
     // Replace the live store too. Otherwise pagehide writes the previous profile's workout back.
     if (window.Store) { Store.reset(); Object.assign(Store.db, db); Store.db.active = null; Store.save(); }

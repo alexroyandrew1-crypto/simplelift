@@ -57,6 +57,7 @@ async function openApp(browser, port, lang) {
     localStorage.setItem('simplelift_terms', JSON.stringify({v: LEGAL.v, at: new Date().toISOString()}));
     localStorage.setItem('simplelift_lang', lang);
     localStorage.setItem('simplelift_lang_toast', lang);
+    localStorage.setItem('simplelift_bgalert_asked', '1'); // v42: keep the one-time rest-alert banner out of these layouts
     const db = {version:1, settings:{units:'lb', unitsChosen:true}, plans:[plan], activePlanId:plan.id, history:[], active:null, updatedAt:1};
     if (window.Store) { Store.reset(); Object.assign(Store.db, db); Store.db.active = null; Store.save(); }
     else localStorage.setItem('simplelift_v1', JSON.stringify(db));

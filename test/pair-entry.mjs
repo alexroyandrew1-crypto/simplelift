@@ -46,6 +46,7 @@ async function openApp(browser, port) {
     localStorage.setItem('simplelift_terms', JSON.stringify({v: termsV, at: new Date().toISOString()}));
     localStorage.setItem('simplelift_lang', 'en');
     localStorage.setItem('simplelift_lang_toast', 'en');
+    localStorage.setItem('simplelift_bgalert_asked', '1'); // v42: keep the one-time rest-alert banner out of these layouts
     localStorage.setItem('simplelift_auth', JSON.stringify({token:'tok', email:'alex@example.com', verified:true, plan:'free'}));
     localStorage.setItem('simplelift_owner', 'alex@example.com');
     localStorage.setItem('simplelift_v1', JSON.stringify({version:1, settings:{units:'lb', unitsChosen:true}, plans:[], activePlanId:null, history:[], active:null, updatedAt:1}));

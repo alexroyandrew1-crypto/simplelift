@@ -50,4 +50,8 @@ x = await r('GET', '/data', null, null); ok(x.s === 401, 'no token -> 401');
 x = await r('GET', '/data', null, 'f'.repeat(64)); ok(x.s === 401, 'bogus token -> 401');
 await r('POST', '/logout', {}, A); x = await r('GET', '/data', null, A); ok(x.s === 401, 'logged-out token rejected');
 { const t = (await r('POST', '/register', { email: 'paidnew@test.dev', password: pw }, null, { ...env, DEFAULT_PLAN: 'paid' })).j; ok(t && sdb.exec("SELECT plan FROM users WHERE email='paidnew@test.dev'")[0].values[0][0] === 'paid', 'DEFAULT_PLAN=paid -> new account paid'); const f = (await r('POST', '/register', { email: 'freenew@test.dev', password: pw })).j; ok(sdb.exec("SELECT plan FROM users WHERE email='freenew@test.dev'")[0].values[0][0] === 'free', 'no DEFAULT_PLAN -> free'); }
+{ // v42: set notes, pins, alternates and variant names ride in the blob untouched
+  const C = await mk('notes@test.dev'), d = { version: 1, settings: { pins: ['Bench Press'], exAlts: { 'a or b': ['Machine'] } }, plans: [], history: [{ id: 'hn', date: 3, exercises: [{ name: 'Machine', base: 'A or B', sets: [{ w: 60, r: 10, note: 'switched to dumbbell bench' }] }] }], updatedAt: Date.now() };
+  await r('PUT', '/data', { data: d, updatedAt: d.updatedAt }, C); const g = (await r('GET', '/data', null, C)).j.data;
+  ok(g.history[0].exercises[0].sets[0].note === 'switched to dumbbell bench' && g.history[0].exercises[0].base === 'A or B' && g.settings.pins[0] === 'Bench Press' && g.settings.exAlts['a or b'][0] === 'Machine', 'set notes, pins and alternates round-trip through /data'); }
 console.error = origErr; console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

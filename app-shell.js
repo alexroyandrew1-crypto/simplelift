@@ -28,6 +28,11 @@ function convertAllUnits(from,to){if(from===to)return;
   if(typeof draft!=='undefined'&&draft&&clone.draft){Object.keys(draft).forEach(k=>delete draft[k]);Object.assign(draft,clone.draft)}}
 const fmtDate=t=>new Date(t).toLocaleDateString(I18N.locale(),{weekday:'short',month:'short',day:'numeric'});
 const tA=(k,v)=>esc(t(k,v)); // translated text for HTML attributes
+// v42: a short optional note on a set (e.g. "switched to dumbbell bench"). Plain text, one line, at most 140 characters.
+// Always shown through esc(); the watches and the SL1 / live snapshot formats never carry it.
+const SET_NOTE_MAX=140;
+const cleanNote=v=>Array.from(String(v??'').replace(/[\u0000-\u001f\u007f\u2028\u2029]/g,' ').replace(/\s+/g,' ').trim()).slice(0,SET_NOTE_MAX).join('').trim();
+const setNote=s=>s&&typeof s.note==='string'?cleanNote(s.note):'';
 const num=n=>I18N.num(n);
 const isLower=n=>!!libFind(n)?.lower;
 
