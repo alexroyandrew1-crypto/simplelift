@@ -112,7 +112,8 @@ async function main() {
     // next workout: the alternate is still offered, and recalls 70 lb
     await page.evaluate(() => { Store.db.plans[0].next = 0; Store.save(); tab('home'); });
     await page.waitForSelector('[data-act="start"]');
-    await page.click('[data-act="start"]');
+    // click in the page: the "saved" toast from finishing can sit over the button on slow CI runners
+    await page.evaluate(() => document.querySelector('[data-act="start"]').click());
     await page.waitForFunction(() => document.querySelector('#title').textContent === 'Workout');
     s = await card();
     check(s.alt === 'Reverse Pec Deck' && s.chips[3].on, 'next workout opens on the alternate used last time');
