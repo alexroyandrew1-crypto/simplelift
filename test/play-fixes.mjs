@@ -23,7 +23,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // ---- static checks (no browser) ----
 const ver = read('config.js').match(/APP_VERSION='(\d+)'/)[1];
 const cache = read('sw.js').match(/const C='simplelift-v(\d+)'/)[1];
-check(ver === '44' && cache === ver, 'APP_VERSION and the service worker cache are both v44');
+check(+ver >= 44 && cache === ver, 'APP_VERSION and the service worker cache match (v' + ver + ', at least v44)');
 
 const LANGS = ['es', 'fr', 'de', 'pt', 'it', 'nl', 'ru', 'tr', 'pl', 'zh', 'ja', 'ko', 'ar', 'hi', 'id'];
 const raw = f => read(f);
@@ -101,7 +101,7 @@ try {
     const body = u ? u.searchParams.get('body') : '';
     check(u && u.protocol === 'mailto:' && u.pathname === 'simpleliftsupport@gmail.com', `${label}: Report is a mailto to support`);
     check(u && u.searchParams.get('subject') === 'AI plan report', `${label}: subject is "AI plan report"`);
-    check(body.includes('Plan: Push & Pull <b>') && body.includes('App version: 44') && body.includes('Describe what was wrong with this AI plan:'), `${label}: body has plan name, app version and a line to describe the issue`);
+    check(body.includes('Plan: Push & Pull <b>') && body.includes('App version: ' + ver) && body.includes('Describe what was wrong with this AI plan:'), `${label}: body has plan name, app version and a line to describe the issue`);
     check(!(await page.$('.ainote b')), `${label}: plan name is escaped in the link`);
     if (label === 'AI plan') {
       // renaming the plan, then tapping Report, uses the new name (the click handler refreshes the href)

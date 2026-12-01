@@ -1,5 +1,8 @@
 // Shell: helpers, navigation, and the render pass. Classic script so live.js can call these globals.
 'use strict';
+// v45: html.lite drops the glass blur on low-end phones (little memory or few cores) and when the OS asks for less transparency.
+function liteFx(n,mm){try{const m=n.deviceMemory,c=n.hardwareConcurrency;return !!((m&&m<=3)||(c&&c<=4)||(mm&&mm('(prefers-reduced-transparency: reduce)').matches))}catch(e){return false}}
+if(liteFx(navigator,window.matchMedia&&window.matchMedia.bind(window)))document.documentElement.classList.add('lite');
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const db=()=>Store.db;

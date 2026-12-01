@@ -8,9 +8,9 @@ Do not merge to `main`, deploy, or upload a store build without the owner's revi
 
 ### PWA (this repo, site root)
 
-Vanilla JavaScript, one HTML shell, and one stylesheet. Scripts are classic globals, not ES modules. `app.js` is split by area into `app-shell.js`, `app-views.js`, `app-workout.js`, `app-session.js`, `app-actions.js`, and `app-boot.js`, loaded in that order from `index.html`. They stay classic scripts because `live.js` and `sync.js` call the same globals and there is no bundler. Data stays in `localStorage` (`simplelift_v1`) through `Store` in `store.js`. The app works offline.
+Vanilla JavaScript, one HTML shell, and one stylesheet. Since v45 the look is "Theme B": a fixed purple-to-blue gradient layer (`body::before`, `--grad`) with dark tinted glass cards (`--card`), opaque surfaces for sheets, toasts and menus (`--surf`, `--surf2`), and the green primary gradient. Only the header, the tab dock and the first-run panel blur; `html.lite` (set in `app-shell.js` on phones with 3 GB or less, 4 cores or fewer, or reduced transparency) turns the blur off. Scripts are classic globals, not ES modules. `app.js` is split by area into `app-shell.js`, `app-views.js`, `app-workout.js`, `app-session.js`, `app-actions.js`, and `app-boot.js`, loaded in that order from `index.html`. They stay classic scripts because `live.js` and `sync.js` call the same globals and there is no bundler. Data stays in `localStorage` (`simplelift_v1`) through `Store` in `store.js`. The app works offline.
 
-The service worker in `sw.js` precaches the shell (`C`, currently `simplelift-v44`) and keeps OCR files in a separate cache (`simplelift-ocr-1`). `APP_VERSION` in `config.js` is `44` and must stay in step with `C`. `delete.html` is the account-deletion page and is in that precache list.
+The service worker in `sw.js` precaches the shell (`C`, currently `simplelift-v45`) and keeps OCR files in a separate cache (`simplelift-ocr-1`). `APP_VERSION` in `config.js` is `45` and must stay in step with `C`. `delete.html` is the account-deletion page and is in that precache list.
 
 English strings live in `i18n.js`. The other languages are `lang-es.js`, `lang-fr.js`, `lang-de.js`, `lang-pt.js`, `lang-it.js`, `lang-nl.js`, `lang-ru.js`, `lang-tr.js`, `lang-pl.js`, `lang-zh.js`, `lang-ja.js`, `lang-ko.js`, `lang-ar.js`, `lang-hi.js`, and `lang-id.js`. Arabic is RTL.
 
@@ -37,6 +37,7 @@ Run the site locally with `python3 -m http.server 8000`.
 - `node test/alts.mjs` (Puppeteer: exercise variants and alternates)
 - `node test/no-dupes.mjs`
 - `node test/play-fixes.mjs` (v44 Play policy fixes: AI Report link, no PayPal link in the Android app, developer name in the privacy policy, error log not uploaded)
+- `node test/theme-b.mjs` (v45 Theme B: the first-run welcome, gradient + glass theme, WCAG AA text on the brightest gradient corner, the `html.lite` no-blur fallback, opaque sheets and toasts, all 16 languages at 360 px)
 
 The Puppeteer files need `puppeteer-core` and Chrome (`CHROME`, or `/usr/local/bin/google-chrome`).
 

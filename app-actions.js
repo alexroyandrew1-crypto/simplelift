@@ -2,10 +2,10 @@
 'use strict';
 const ACT={
  aiReport:b=>{b.setAttribute('href',aiReportHref(draft&&draft.name))}, // refresh the plan name at tap time; the link then opens as usual
- legalDoc:b=>{const c=$('#gateChk');if(c)gate.chk=c.checked;go('legal',{doc:b.dataset.doc})},
+ legalDoc:b=>{const c=$('#gateChk');if(c){gate.chk=c.checked;gate.open=true}go('legal',{doc:b.dataset.doc})},
  gateBack:()=>{gate.doc=null;if(stack.length)back();else{route={v:'home',p:{}};afterNav()}},
  gateYes:()=>{const c=$('#gateChk');if(!c||!c.checked){gate.chk=!!(c&&c.checked);gate.msg=t('lg.tick');render();return}
-   localStorage.setItem(TERMS_KEY,JSON.stringify({v:LEGAL.v,at:new Date().toISOString()}));gate={doc:null,msg:'',chk:false};render()},
+   localStorage.setItem(TERMS_KEY,JSON.stringify({v:LEGAL.v,at:new Date().toISOString()}));gate={doc:null,msg:'',chk:false,open:false};render()},
  gateNo:()=>{gate.msg=t('lg.declined');render()},
  resume:()=>go('session'),start:b=>startWorkout(+b.dataset.i),
  goPlans:()=>tab('plans'),goToday:()=>tab('home'),goHistory:()=>tab('history'),goSettings:()=>tab('settings'),
@@ -192,6 +192,8 @@ document.addEventListener('click',e=>{
     if(!hasRest(ex.rest)||ex.restAuto){ex.rest=L.rest;ex.restAuto=true}render();return}
   if(!e.target.closest('.ac'))document.querySelectorAll('.aclist').forEach(x=>x.hidden=true);
   const b=e.target.closest('[data-act]');if(b&&!b.disabled&&ACT[b.dataset.act])ACT[b.dataset.act](b,e)});
+// v45: remember whether "Review terms and privacy" is open across re-renders (toggle does not bubble, so capture it).
+document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='legalBox')gate.open=e.target.open},true);
 document.addEventListener('change',e=>{if(e.target.id==='gateChk'){gate.chk=e.target.checked;return}if(e.target.id==='customColor'){draft.days[route.p.i].color=e.target.value;render()}
   if(e.target.id==='langSel')ACT.setLang(e.target);
   const kb=e.target.dataset&&e.target.dataset.bind;if(kb){const p=kb.split('.');if(p[0]==='ex'&&p[2]==='name'&&draft&&draft.days[route.p.i]){const ex=draft.days[route.p.i].exercises[+p[1]];if(ex)ex.name=I18N.exKey(e.target.value)}}});
