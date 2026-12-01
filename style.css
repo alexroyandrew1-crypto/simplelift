@@ -425,7 +425,7 @@ nav#tabs button.on{background:rgba(79,224,138,.18);color:#7CF5A8;box-shadow:none
 .pgd.today{color:var(--txt);font-weight:700}.pgd.today b{border:2px solid var(--acc);border-style:solid;box-shadow:0 0 0 4px rgba(94,232,178,.18)}.pgd.today.on b{border:0}
 .pgstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .pgst{background:var(--glass);border:1px solid var(--line2);border-radius:var(--r2);padding:10px 10px 9px;min-width:0}
-.pgv{font-size:calc(22px*var(--fs));font-weight:800;line-height:1.1;white-space:nowrap}.pgv small{font-size:calc(12px*var(--fs));font-weight:600;color:var(--mut)}
+.pgv{font-size:calc(22px*var(--fs));font-weight:800;line-height:1.1;overflow-wrap:anywhere}.pgv small{font-size:calc(12px*var(--fs));font-weight:600;color:var(--mut)}
 .pgl{font-size:calc(11.5px*var(--fs));color:var(--mut);margin-top:3px;overflow-wrap:anywhere}.pgdl{font-size:calc(11.5px*var(--fs));color:var(--acc);font-weight:700;margin-top:2px}
 .pgbar{height:5px;border-radius:3px;background:rgba(255,255,255,.14);margin-top:7px;overflow:hidden}.pgbar i{display:block;height:100%;background:var(--btn-fill)}
 .pgpill{display:inline-block;font-size:calc(10.5px*var(--fs));font-weight:800;letter-spacing:.05em;padding:2px 7px;border-radius:999px;background:var(--warn);color:#2a1d00;margin-inline-start:6px;vertical-align:1px}
