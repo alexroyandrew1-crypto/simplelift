@@ -14,7 +14,6 @@ function convW(n,from,to){if(from===to||n===''||n==null)return n;n=+n;if(!isFini
 function fmtW(n){if(n===''||n==null)return n;n=+n;if(!isFinite(n))return n;return Math.round(n*2)/2}
 function convertAllUnits(from,to){if(from===to)return;
   const walkEx=e=>{if(!e)return;if('weight' in e)e.weight=convW(e.weight,from,to);
-    if(e.sugg&&typeof e.sugg==='object'&&'w' in e.sugg)e.sugg.w=convW(e.sugg.w,from,to);
     if(Array.isArray(e.sets))e.sets.forEach(s=>{if(!s)return;if('w' in s)s.w=convW(s.w,from,to);if('sw' in s)s.sw=convW(s.sw,from,to)})};
   const walkPlan=p=>p&&(p.days||[]).forEach(d=>(d.exercises||[]).forEach(walkEx));
   const src=db();

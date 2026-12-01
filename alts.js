@@ -34,7 +34,7 @@ function applyAlt(j,choice,quiet){const a=db().active,e=a&&a.exercises[j];if(!e)
   else if(e.alt&&!altVariants(e.name).some(v=>altKey(v)===altKey(e.alt)))g=suggest(Object.assign({},pe,{name:e.alt,oldId:undefined,weight:''})); // your own alternate starts fresh
   else if(e.alt)g=suggest(Object.assign({},pe,{_exact:true})); // a variant with no history yet: what was logged under the combined name
   else g=suggest(pe); // the plan exercise: its latest history, whichever variant it was
-  const last=g.last;e.last=last?last.sets.map(s=>`${fmtW(s.w)||0}×${s.r}`).join(', '):'';e.sugg={guess:!!(g.guess&&g.w),w:g.w,k:g.k,inc:g.inc};
+  const last=g.last;e.last=last?last.sets.map(s=>`${fmtW(s.w)||0}×${s.r}`).join(', '):'';delete e.sugg;
   e.sets.forEach((s,n)=>{if(s.done||s.ws==='m')return;const w=g.wAt?(g.wAt(n)||''):(g.w||'');s.w=w;s.sw=w;s.ws='s'});
   if(quiet)return true;Store.save();if(typeof Live!=='undefined')Live.push();return true}
 const altIsTitle=e=>altVariants(e&&e.name).length>1;
