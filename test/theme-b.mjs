@@ -84,7 +84,8 @@ async function main() {
     let page = await open('en', false);
     let st = await page.evaluate(() => ({cls: document.querySelector('#legalGate').className, h2: document.querySelector('#gateTitle').innerHTML, pill: document.querySelector('#langPill').textContent,
       feats: [...document.querySelectorAll('.features li b')].map(b => b.textContent), open: document.querySelector('#legalBox').open, tabs: getComputedStyle(document.querySelector('#tabs')).display,
-      glass: getComputedStyle(document.querySelector('.welcome .glass')).backdropFilter, toast: document.querySelector('#toast').classList.contains('show'),
+      glass: (document.documentElement.classList.remove('lite'), getComputedStyle(document.querySelector('.welcome .glass')).backdropFilter), // CI runners have 4 cores, which turns on lite mode; check the full look here (lite is tested below)
+       toast: document.querySelector('#toast').classList.contains('show'),
       before: getComputedStyle(document.body, '::before').backgroundImage}));
     check(st.cls === 'welcome' && st.h2 === 'Lift smarter.<br>Log faster.', 'the first run is the option B welcome with the two-line headline');
     check(st.pill === 'English · change in Settings' && !st.toast, 'the language pill replaces the language toast');
