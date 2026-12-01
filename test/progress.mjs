@@ -174,8 +174,9 @@ async function main() {
     for (const l of langs) {
       const p = await openApp(browser, {hist: sampleLog(), settings: {pins: ['Bench Press', 'Squat']}, lang: l, width: 360});
       await p.click('#tabs button[data-tab="history"]'); await p.waitForSelector('#pgSummary'); await sleep(120);
-      const r = await p.evaluate(() => ({w: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, raw: /\bpg\.\w+|set\.keepAwake/.test(document.querySelector('#view').textContent), title: document.querySelector('#title').textContent}));
-      check(r.w <= r.cw + 1 && !r.raw, l + ': Progress fits 360 px and has no untranslated keys (title "' + r.title + '")');
+      const r = await p.evaluate(() => ({w: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, raw: /\bpg\.\w+|set\.keepAwake/.test(document.querySelector('#view').textContent), title: document.querySelector('#title').textContent,
+        over: [...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().right > document.documentElement.clientWidth + 1).slice(-3).map(e => e.tagName + (e.id ? '#' + e.id : '') + '.' + e.className + ' "' + e.textContent.trim().slice(0, 30) + '" ' + Math.round(e.getBoundingClientRect().right)).join(' | ')}));
+      check(r.w <= r.cw + 1 && !r.raw, l + ': Progress fits 360 px and has no untranslated keys (title "' + r.title + '")' + (r.over ? ' overflow: ' + r.over : ''));
       if (l === 'ar') await p.screenshot({path: path.join(ART, 'progress-ar.png')});
       await p.close();
     }
