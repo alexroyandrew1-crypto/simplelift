@@ -14,7 +14,7 @@ The service worker in `sw.js` precaches the shell (`C`, currently `simplelift-v4
 
 English strings live in `i18n.js`. The other languages are `lang-es.js`, `lang-fr.js`, `lang-de.js`, `lang-pt.js`, `lang-it.js`, `lang-nl.js`, `lang-ru.js`, `lang-tr.js`, `lang-pl.js`, `lang-zh.js`, `lang-ja.js`, `lang-ko.js`, `lang-ar.js`, `lang-hi.js`, and `lang-id.js`. Arabic is RTL.
 
-`restalert.js` (v42) hands the rest end to the service worker or the wrapper's Capacitor LocalNotifications plugin while the page is hidden, so rest still alerts with the app closed; see `docs/REST-ALERTS.md` for the flow and the iPhone/Android limits. `pins.js` is the Pinned sets card on History and its exercise page (`settings.pins`). `alts.js` is the exercise variant chips ("A or B") and the Alternate page (`settings.exAlts`); the logged exercise is the variant done, with `base` = the plan name. Sets may carry an optional `note` (max 140 characters, always escaped). None of these change the watch formats.
+`restalert.js` (v42) hands the rest end to the service worker or the wrapper's Capacitor LocalNotifications plugin while the page is hidden, so rest still alerts with the app closed; see `docs/REST-ALERTS.md` for the flow and the iPhone/Android limits. `pins.js` is the Pinned sets card on Progress (the tab was History until v45) and its exercise page (`settings.pins`). `progress.js` builds the rest of the Progress tab from `db().history` only (week summary with the plan's training days as the weekly goal and a weekly streak, personal records with an est. 1RM, the 8-week trend chart; no new stored data). `keepawake.js` keeps the screen on while a workout is open (`settings.keepAwake`, default on): the Screen Wake Lock API on the web, and the wrapper's `KeepAwake` plugin (`capacitor/keep-awake`, `FLAG_KEEP_SCREEN_ON`) in the Android app. `alts.js` is the exercise variant chips ("A or B") and the Alternate page (`settings.exAlts`); the logged exercise is the variant done, with `base` = the plan name. Sets may carry an optional `note` (max 140 characters, always escaped). None of these change the watch formats.
 
 `errors.js` keeps a local ring buffer of `window.onerror` and `unhandledrejection`, shown and exported from Settings. Since v44 it uploads nothing (`Errors.upload=false`); the `/errors` route in `docs/ERRORS.md` is not implemented, and Play Data safety says crash logs are not collected. No third-party tracker.
 
@@ -33,10 +33,11 @@ Run the site locally with `python3 -m http.server 8000`.
 - `node test/pair-entry.mjs` (Puppeteer)
 - `node test/rest-alert-sw.mjs` (service worker rest alert, no browser)
 - `node test/timer-notes.mjs` (Puppeteer: background rest alert and per-set notes)
-- `node test/pins.mjs` (Puppeteer: Pinned sets on History)
+- `node test/pins.mjs` (Puppeteer: Pinned sets on Progress)
 - `node test/alts.mjs` (Puppeteer: exercise variants and alternates)
 - `node test/no-dupes.mjs`
 - `node test/play-fixes.mjs` (v44 Play policy fixes: AI Report link, no PayPal link in the Android app, developer name in the privacy policy, error log not uploaded)
+- `node test/progress.mjs` (v45 Progress tab, 15 translations of its strings, keep-screen-awake incl. the Android plugin path)
 - `node test/theme-b.mjs` (v45 Theme B: the first-run welcome, gradient + glass theme, WCAG AA text on the brightest gradient corner, the `html.lite` no-blur fallback, opaque sheets and toasts, all 16 languages at 360 px)
 
 The Puppeteer files need `puppeteer-core` and Chrome (`CHROME`, or `/usr/local/bin/google-chrome`).
@@ -47,7 +48,7 @@ There is no Monkey C test runner in this repo. Garmin snapshot behaviour is cove
 
 ### Android wrapper
 
-A separate Android APK wraps this PWA. It is not in this repository. Do not add Gradle files for that wrapper, manifests, or signing config here. `capacitor/garmin-link` is the optional Capacitor plugin that wrapper includes. `live.js` calls `Capacitor.Plugins.GarminLink` when the plugin is present (live snapshots, watch settings, and pairing over Garmin Bluetooth and the Wear OS data layer). In the browser the plugin is missing and the phone uses the server. Use `isNativeApp()` (app-shell.js) to tell the wrapper from the website; the PayPal donate link is hidden in the wrapper (Play payments policy). A web change that the wrapper loads still has to follow the service-worker and translation rules below.
+A separate Android APK wraps this PWA. It is not in this repository. Do not add Gradle files for that wrapper, manifests, or signing config here. `capacitor/garmin-link` is the optional Capacitor plugin that wrapper includes. `capacitor/keep-awake/KeepAwakePlugin.java` is a one-class plugin the wrapper copies into its app module and registers in `MainActivity` (see its README); without it `keepawake.js` falls back to the Wake Lock API. `live.js` calls `Capacitor.Plugins.GarminLink` when the plugin is present (live snapshots, watch settings, and pairing over Garmin Bluetooth and the Wear OS data layer). In the browser the plugin is missing and the phone uses the server. Use `isNativeApp()` (app-shell.js) to tell the wrapper from the website; the PayPal donate link is hidden in the wrapper (Play payments policy). A web change that the wrapper loads still has to follow the service-worker and translation rules below.
 
 ### Cloudflare Workers + D1 API
 

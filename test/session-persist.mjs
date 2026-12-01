@@ -168,7 +168,7 @@ async function main() {
   await page.screenshot({path: path.join(ART, 'workout-partial.png')});
 
   await page.click('#tabs button[data-tab="history"]');
-  await page.waitForFunction(() => document.querySelector('#title').textContent === 'History');
+  await page.waitForFunction(() => document.querySelector('#title').textContent === 'Progress');
   s = await read();
   check(s.route === 'history' && s.timer, 'timer stays visible on another page while rest is running');
   check(s.sets[0][0].done && s.sets[0][0].r === 12 && s.restEnd === restEnd, 'leaving the workout does not clear sets or the timer end');
@@ -271,7 +271,7 @@ async function main() {
     const b = [...document.querySelectorAll('.sheet button')].find(x => /ticked set/.test(x.textContent));
     b.click();
   });
-  await alarm.waitForFunction(() => document.querySelector('#title').textContent === 'History');
+  await alarm.waitForFunction(() => document.querySelector('#title').textContent === 'Progress');
   await alarm.evaluate(async () => {
     localStorage.setItem('simplelift_owner', 'a@example.com');
     Sync.set({token:'tok-a@example.com', email:'a@example.com', verified:true});

@@ -115,6 +115,7 @@ function render(){
   const m=$('#view');m.style.animation='none';m.offsetHeight;m.style.animation='';
   m.innerHTML=VIEWS[v](route.p);
   resumeRest();renderGate();saveFlow();armBack();updateNet();
+  if(typeof KeepAwake!=='undefined')KeepAwake.sync(); // v45: screen stays on while a workout is open
   afterNav.v=route.v;
 }
 // Entering the workout from another page scrolls to the exercise you were on. Re-rendering a set does not.

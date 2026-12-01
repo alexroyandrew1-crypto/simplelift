@@ -156,6 +156,7 @@ const ACT={
  openHist:b=>go('hist',{id:b.dataset.id}),
  delHist:async b=>{if(await ask(t('h.delQ'),t('h.delMsg'),t('h.delBtn'),'bad')){Store.deleteHistory(b.dataset.id);toast(t('h.deleted'));pop()}},
  copyW:()=>{db().settings.copyWeight=db().settings.copyWeight===false;Store.save();render()},
+ keepAwake:()=>{db().settings.keepAwake=db().settings.keepAwake===false;Store.save();KeepAwake.sync(true);render()},
  units:b=>{const to=b.dataset.v,from=U();if(to&&to!==from){try{convertAllUnits(from,to)}catch(e){toast(errMsg(e),'err');return}db().settings.units=to;db().settings.unitsChosen=true;Store.save()}else if(to){db().settings.units=to;db().settings.unitsChosen=true;Store.save()}render()},
  syncNow:async b=>{if(navigator.onLine===false){toast(t('sy.offline'));updateNet();return}
    if(Sync.wifiBlocked()){toast(t('sy.wifiWait'));updateNet();return}
