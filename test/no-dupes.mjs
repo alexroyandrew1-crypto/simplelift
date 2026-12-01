@@ -96,15 +96,13 @@ async function main() {
         await page.evaluate(() => document.querySelector('#restCard').scrollIntoView());
       }
       if (name === 'today') {
-        const r = await page.evaluate(() => [...document.querySelectorAll('.exlist .lrow')].map(l => ({right: l.querySelector('.right').textContent.trim(), hint: l.querySelector('small.mut') ? l.querySelector('small.mut').textContent : '', green: !!l.querySelector('.dc-txt')})));
-        check(r.length === 2 && r.every(x => !/lb|kg|per hand/.test(x.right) && !x.green), 'today: the plan list shows sets×reps with no green recommended weight (' + r.map(x => x.right).join(', ') + ')');
-        check(r[0].hint === 'Repeat weight, aim for more reps', 'today: the grey progression hint stays (' + r[0].hint + ')');
+        const r = await page.evaluate(() => [...document.querySelectorAll('.exlist .lrow')].map(l => ({text: l.textContent.replace(/\s+/g, ' ').trim(), smalls: l.querySelectorAll('small').length})));
+        check(r.length === 2 && r[0].text === 'Bench Press3×6–8' && r.every(x => !x.smalls && !/lb|kg|per hand/.test(x.text)), 'today: each exercise shows only its name and sets×reps (' + r.map(x => x.text).join(' / ') + ')');
       }
       if (name === 'workout') {
-        const w = await page.evaluate(() => { const c = document.querySelector('.ex-card[data-ex="0"]'), h = c.querySelector('.sugg');
-          return {txt: h ? h.textContent : '', color: h ? getComputedStyle(h).color : '', acc: getComputedStyle(document.body).getPropertyValue('--acc'), w: Store.db.active.exercises[0].sets.map(s => s.w), inp: c.querySelector('[data-bind$=".w"]').value}; });
-        check(w.txt === 'Repeat weight, aim for more reps' && !/Recommended|lb/.test(w.txt), 'workout: only the progression hint shows, no recommended weight (' + w.txt + ')');
-        check(!/61, 207, 151/.test(w.color), 'workout: the hint is not green (' + w.color + ')');
+        const w = await page.evaluate(() => { const c = document.querySelector('.ex-card[data-ex="0"]');
+          return {txt: c.textContent, sugg: c.querySelectorAll('.sugg').length, w: Store.db.active.exercises[0].sets.map(s => s.w), inp: c.querySelector('[data-bind$=".w"]').value}; });
+        check(!w.sugg && !/Recommended|Repeat weight|aim for more reps|top of range|Starting estimate|Suggested start/.test(w.txt), 'workout: no recommended weight or progression hint on the card');
         check(w.w[0] === 185 && w.inp === '185', 'workout: the weight boxes still prefill with the suggested weight (' + w.w + ')');
         await page.evaluate(() => { window.__chimes = []; document.querySelector('[data-act="setDone"]').click(); });
         await sleep(300);

@@ -65,7 +65,7 @@ function todayHTML(plan){
   else if(!d.exercises.length)body+=`<div class="mut pad">${t('t.noEx')}</div></div>`;
   else body+=`<div class="mut">${t('n.exercise',{n:d.exercises.length})} · ${t('n.set',{n:d.exercises.reduce((s,e)=>s+(+e.sets||0),0)})}</div>
     ${live?`<div class="mut">${t('home.inProgress',{day:esc(cur.dayName)})} · ${t('s.progress',{done:liveDone,tot:liveTot})}</div>`:''}
-    <div class="exlist">${d.exercises.map(e=>{const g=suggest(e);return `<div class="between lrow"><span>${esc(I18N.exName(e.name))}<br><small class="mut">${esc(sugText(g))}</small></span><span class="right">${e.sets}×${repTxt(e)}</span></div>`}).join('')}</div>
+    <div class="exlist">${d.exercises.map(e=>`<div class="between lrow"><span>${esc(I18N.exName(e.name))}</span><span class="right">${e.sets}×${repTxt(e)}</span></div>`).join('')}</div>
     ${modePicker()}
     <button class="btn full dc-btn" data-act="start" data-i="${sel}">${live?t('home.resume'):t('t.start')}</button></div>`;
   return tabs+body;
@@ -133,17 +133,6 @@ function suggest(e){const l=Store.lastFor(e.name,e.oldId,!!e._exact);const start
   const at=n=>l.sets[Math.min(n,l.sets.length-1)],perW=inc=>n=>{const v=+at(n).w||0;return v>0?v+inc:v};
   if(top&&w>0){const inc=step(exType(e)==='lower');return{w:perW(inc)(0),k:'top',inc,last:l,up:1,wAt:perW(inc)}}
   return{w:perW(0)(0),k:'repeat',last:l,wAt:perW(0),rAt:n=>+at(n).r||0}}
-// Suggestion reason text, in the current language (kept out of suggest() so a language change applies instantly).
-const sugText=g=>t('sug.'+g.k,{n:g.inc,u:U()});
-// Re-translate at render so a language change (and unit switch) is instant; startWorkout stores meta, not baked English.
-// v43: no green recommended weight (Alex). The weight boxes still prefill with it; only the grey progression hint shows.
-function sessionSugg(e){if(!e)return '';
-  let g=e.sugg&&typeof e.sugg==='object'?e.sugg:null;
-  if(!g){const w0=e.sets&&e.sets[0]&&(e.sets[0].sw??e.sets[0].w);
-    g=suggest({name:e.name,oldId:e.oldId,weight:w0,sets:(e.sets||[]).length,repMin:e.repMin,repMax:e.repMax,type:e.type,lower:e.lower})}
-  if(!(g&&g.k))return '';
-  if(g.k==='top')g={...g,inc:step(exType(e)==='lower')};
-  return `<div class="mut sugg">${esc(sugText(g))}</div>`}
 const createOpts=()=>`<button class="big" data-act="ai">🧭 ${t('co.guided')}<small>${t('co.guidedHint')}</small></button>
   <button class="big" data-act="newPlan">✎ ${t('co.own')}<small>${t('co.ownHint')}</small></button>
   <button class="big" data-act="paste">📷 ${t('co.copy')}<small>${t('co.copyHint')}</small></button>`;
@@ -200,8 +189,8 @@ async function startWorkout(i){
     // v29: reps always start at the plan's target; what was done last time stays visible in the 'Last' line. Weights still recall per set.
     const w=g.w||'',r=+e.repMin||8;
     const wN=n=>g.wAt?(g.wAt(n)||''):w,rN=()=>r;
-    const lastTxt=last?last.sets.map(s=>`${fmtW(s.w)||0}×${s.r}`).join(', '):'',sugg={guess:!!(g.guess&&g.w),w:g.w,k:g.k,inc:g.inc};
-    return{id:e.id,oldId:e.oldId,type:e.type,name:e.name,lower,repMin:+e.repMin,repMax:+e.repMax,rest:restOf(e),note:e.note,last:lastTxt,sugg,sets:[...Array(Math.max(1,+e.sets||1))].map((_,n)=>({w:wN(n),sw:wN(n),r:rN(n),done:false,ws:'s'}))}});
+    const lastTxt=last?last.sets.map(s=>`${fmtW(s.w)||0}×${s.r}`).join(', '):'';
+    return{id:e.id,oldId:e.oldId,type:e.type,name:e.name,lower,repMin:+e.repMin,repMax:+e.repMax,rest:restOf(e),note:e.note,last:lastTxt,sets:[...Array(Math.max(1,+e.sets||1))].map((_,n)=>({w:wN(n),sw:wN(n),r:rN(n),done:false,ws:'s'}))}});
   if(!ex.length){toast(t('t.addFirst'));return}
   stopTimer(); // an old interval must not keep alarming over a new workout
   // Reps and weights below live on the session only. The plan's repMin/repMax/weight stay the saved defaults.

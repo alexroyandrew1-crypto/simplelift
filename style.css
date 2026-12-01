@@ -139,7 +139,7 @@ body.resting .seg.modes.stick{top:calc(118px + env(safe-area-inset-top))}
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
 #appframe.live::before{background:conic-gradient(from -90deg, var(--acc) calc(var(--rest-pct) * 1%), rgba(255,255,255,.08) 0)}
 @media (prefers-reduced-motion:reduce){#appframe::before,main{animation:none;transition:none}}
-.sugg{font-size:calc(14px*var(--fs));margin-top:4px}
+
 
 /* history / progress */
 .weeknav .btn{min-width:48px}
