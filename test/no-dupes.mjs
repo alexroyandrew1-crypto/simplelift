@@ -81,7 +81,7 @@ async function main() {
       await page.evaluate(fn); await sleep(400);
       const a = await page.evaluate(audit);
       check(a.dupIds.length === 0, `${name}: no duplicate element IDs (${a.dupIds.join(', ')})`);
-      check(a.navs === 1 && a.headers === 1 && a.tabs.join('|') === 'Today|Plans|History|Settings', `${name}: one header and one tab bar with four tabs`);
+      check(a.navs === 1 && a.headers === 1 && a.tabs.join('|') === 'Today|Plans|Progress|Settings', `${name}: one header and one tab bar with four tabs`);
       check(a.hubs === 0 && a.tabRepeats.length === 0, `${name}: nothing on the page repeats a bottom tab (${a.tabRepeats.join(', ')})`);
       if (name === 'settings') {
         const n = a.rows.filter(x => /rest starts/i.test(x)).length;

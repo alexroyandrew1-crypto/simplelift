@@ -65,7 +65,7 @@ async function main() {
     await page.waitForFunction(() => document.querySelector('#title') && document.querySelector('#title').textContent === 'Today');
     await page.click('#tabs button[data-tab="history"]');
     await page.waitForSelector('#pinCard');
-    check(await page.$eval('#pinCard', c => c.textContent.includes('Pinned sets') && !!c.querySelector('[data-act="pinPick"]')), 'History shows an empty Pinned sets card with a Pin button');
+    check(await page.$eval('#pinCard', c => c.textContent.includes('Pinned sets') && !!c.querySelector('[data-act="pinPick"]')), 'Progress shows an empty Pinned sets card with a Pin button');
 
     // pick three exercises
     await page.evaluate(() => document.querySelector('[data-act="pinPick"]').click());
@@ -120,7 +120,7 @@ async function main() {
     check(await page.evaluate(() => !Store.db.settings.pins.includes('Bench Press')), 'Unpin on the exercise page removes the pin');
     await page.evaluate(() => document.querySelector('#back').click());
     await page.waitForSelector('#pinCard');
-    check(await page.$$eval('.pinrow', r => r.length) === 3, 'Back returns to History without the unpinned row');
+    check(await page.$$eval('.pinrow', r => r.length) === 3, 'Back returns to Progress without the unpinned row');
     // a pin with no data left (history deleted)
     st = await page.evaluate(() => { savePins(pinList().concat('Deadlift')); render(); return [...document.querySelectorAll('.pinrow')].pop().textContent; });
     check(st.includes('No workouts logged yet'), 'a pin with no workouts says so instead of drawing');

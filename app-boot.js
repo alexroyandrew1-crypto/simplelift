@@ -94,7 +94,7 @@ else{const fl=flowGet();if(fl.at==='ai'&&fl.ai){ai={step:Math.min(+fl.ai.step||0
 const flushNow=()=>{const ae=document.activeElement;if(ae&&ae.dataset&&ae.dataset.bind)ae.dispatchEvent(new Event('input',{bubbles:true}));if(db().active)Store.save(true)};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushNow()});addEventListener('pagehide',flushNow);
 if(typeof Live!=='undefined')Live.start();
-I18N.start(()=>{applyStatic();render()},name=>toast(t('lang.set',{name}))).then(()=>{
+I18N.start(()=>{applyStatic();render()},name=>{if(legalOK())toast(t('lang.set',{name}))}).then(()=>{
   applyStatic();
   if(typeof Live!=='undefined')Live.start();
   render();

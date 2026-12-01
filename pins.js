@@ -1,4 +1,4 @@
-// v42: Pinned sets on History. Pin any exercise from your history; each row shows a sparkline of its top-set weight
+// v42: Pinned sets on Progress (was History). Pin any exercise from your history; each row shows a sparkline of its top-set weight
 // (green) and its volume per workout (blue), each on its own scale. Tapping a row opens the exercise page with a larger
 // chart and every workout of that exercise, newest first, with set notes. Pins live in settings.pins (synced with the
 // account backup like the rest of settings). Names are always escaped.
@@ -45,11 +45,18 @@ function bigChart(rows){const W=340,H=190,L=40,R=46,T=12,B=26,n=rows.length,x=i=
 function ring(rows,key,x,y,color,cls){if(rows.length<2)return '';const i=bestAt(rows,key);const sy=scale(rows.map(r=>r[key]),y[0],y[1]),cx=x(i).toFixed(1),cy=sy(rows[i][key]).toFixed(1);
   return `<g class="${cls}"><circle cx="${cx}" cy="${cy}" r="8" fill="${color}" opacity=".18"/><circle cx="${cx}" cy="${cy}" r="4.5" fill="var(--card)" stroke="${color}" stroke-width="2"/></g>`}
 const legend=()=>`<div class="pinleg mut"><span><i style="background:var(--acc)"></i>${t('pin.weight',{u:esc(U())})}</span><span><i style="background:${PIN_BLUE}"></i>${t('pin.volume',{u:esc(U())})}</span></div>`;
+// v45: Progress layout. Each row: name (PR tag when the latest workout set a new top weight), last and best top set,
+// the change since the first workout, and the two-line sparkline.
+function pinTop(r){const s=r.sets.filter(x=>x.w===r.top);return s.reduce((a,x)=>x.r>a?x.r:a,0)}
 function pinCard(){const pins=pinList(),any=historyExNames().length;
-  const rows=pins.map(n=>{const s=pinSeries(n),last=s[s.length-1];
-    return `<button type="button" class="pinrow" data-act="openPin" data-name="${esc(n)}"><span class="pinname"><b>${esc(I18N.exName(n))}</b><span class="mut">${last?`${esc(fmtN(last.top))} ${esc(U())} · ${t('pin.n',{n:s.length})}`:t('pin.noData')}</span></span>${s.length?sparkline(s):''}<span class="chev" aria-hidden="true">›</span></button>`}).join('');
+  const rows=pins.map(n=>{const s=pinSeries(n),last=s[s.length-1];let meta='',trend='',tag='';
+    if(last){const prev=s.slice(0,-1),best=Math.max(...s.map(r=>r.top)),d=r2(last.top-s[0].top);
+      meta=`${t('pg.lastBest',{a:esc(fmtN(last.top))+' × '+esc(pinTop(last)),b:'<em>'+esc(fmtN(best))+' '+esc(U())+'</em>'})}`;
+      if(prev.length&&last.top>Math.max(...prev.map(r=>r.top)))tag=` <span class="pgpill">${t('pg.pr')}</span>`;
+      if(s.length>1&&d)trend=`<span class="pgtrend${d<0?' dn':''}">${d>0?'▲ +':'▼ −'}${esc(fmtN(Math.abs(d)))} ${esc(U())} ${t('pg.since')}</span>`}
+    return `<button type="button" class="pinrow" data-act="openPin" data-name="${esc(n)}"><span class="pinname"><span class="pgnm"><b>${esc(I18N.exName(n))}</b>${tag}</span><span class="mut">${last?meta:t('pin.noData')}</span>${trend}</span>${s.length?sparkline(s):''}<span class="chev" aria-hidden="true">›</span></button>`}).join('');
   return `<div class="card" id="pinCard"><div class="between"><h3>📌 ${t('pin.title')}</h3>${any?`<button type="button" class="btn sm" data-act="pinPick">${pins.length?t('pin.edit'):'+ '+t('pin.add')}</button>`:''}</div>
-    ${pins.length?legend()+rows:`<div class="mut">${t('pin.empty')}</div>`}</div>`}
+    ${pins.length?legend()+rows+(any?`<button type="button" class="pgadd" data-act="pinPick">+ ${t('pg.pinMore')}</button>`:''):`<div class="mut">${t('pin.empty')}</div>`}</div>`}
 VIEWS.pin=function({name}){const rows=pinSeries(name),nm=I18N.exName(name);
   const head=`<div class="between"><h2 class="m0">${esc(nm)}</h2><button type="button" class="btn sm" data-act="pinToggle" data-name="${esc(name)}" aria-pressed="${isPinned(name)}">${isPinned(name)?t('pin.unpin'):'📌 '+t('pin.pin')}</button></div>`;
   if(!rows.length)return head+`<div class="card mut">${t('pin.noData')}</div>`;

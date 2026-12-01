@@ -79,18 +79,27 @@ function legalAcc(){try{const a=JSON.parse(localStorage.getItem(TERMS_KEY)||'nul
 const legalOK=()=>{const a=legalAcc();return!!a&&a.v===LEGAL.v};
 function legalAccText(){const a=legalAcc();if(!a)return '—';let d=a.at;try{d=new Intl.DateTimeFormat(I18N.locale(),{dateStyle:'medium'}).format(new Date(a.at))}catch(e){}return t('lg.acceptedOn',{v:esc(a.v),d:esc(d)})}
 function legalLinks(cur){return `<div class="doclinks">${['terms','health','privacy'].filter(k=>k!==cur).map(k=>`<button type="button" class="doclink" data-act="legalDoc" data-doc="${k}"><span>${t('lg.'+k)}</span><span class="chev" aria-hidden="true">›</span></button>`).join('')}</div>`}
-function legalNotice(){const prev=legalAcc();
-  return `<section class="card ack" id="legalGate"><div class="ack-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/></svg></div>
-    <h2 id="gateTitle">${t('lg.title')}</h2>
-    ${prev?`<div class="note warn">${t('lg.changed')}</div>`:''}<p class="mut">${t('lg.intro')}</p>
-    ${legalLinks()}${I18N.lang()!=='en'?`<div class="mut mt2">${t('lg.enNote')}</div>`:''}
+// v45: first-run welcome (Theme B, picked from mockup option B). Same gate as before: the box must be ticked before Accept,
+// the three documents open from "Review terms and privacy", and Decline explains why the app can't continue.
+const WELCOME_ICO={log:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 1.8"/>',plan:'<rect x="6" y="4" width="12" height="16" rx="2"/><path d="M9 2.5h6V6H9zM8 11h8M8 15h5"/>',watch:'<rect x="7" y="3.5" width="10" height="17" rx="3"/><path d="M12 9v3.2l2 1.2"/>'};
+function legalNotice(){const prev=legalAcc(),open=gate.open||!!prev;
+  const ico=k=>`<span class="fico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${WELCOME_ICO[k]}</svg></span>`;
+  return `<section class="welcome" id="legalGate">
+    <div class="hero"><div class="langpill" id="langPill">${t('lg.langPill',{name:esc(I18N.name(I18N.lang()))})}</div>
+    <img class="logo" src="icon.svg" width="80" height="80" alt="">
+    <h2 id="gateTitle">${t('lg.hl').split('\n').map(esc).join('<br>')}</h2><p class="sub">${t('lg.sub')}</p></div>
+    <div class="mid" aria-hidden="true"></div>
+    <div class="glass"><ul class="features">${[['log','lg.f1'],['plan','lg.f2'],['watch','lg.f3']].map(([k,s])=>`<li>${ico(k)}<b>${t(s)}</b></li>`).join('')}</ul>
+    ${prev?`<div class="note warn">${t('lg.changed')}</div>`:''}
+    <details class="legalbox" id="legalBox"${open?' open':''}><summary><span>${t('lg.review')}</span><span class="chev" aria-hidden="true">›</span></summary>
+    <p class="intro">${t('lg.intro')}</p>${legalLinks()}${I18N.lang()!=='en'?`<p class="ennote">${t('lg.enNote')}</p>`:''}</details>
     <label class="gate-chk"><input type="checkbox" id="gateChk"${gate.chk?' checked':''}> <span>${t('lg.agree')}</span></label>
-    <div class="gate-msg" id="gateMsg" role="alert">${gate.msg?esc(gate.msg):''}</div>
-    <button class="btn acc full" data-act="gateYes">${t('lg.accept')}</button>
-    <button class="btn full" data-act="gateNo">${t('lg.decline')}</button></section>`}
+    <div class="gate-msg" id="gateMsg" role="alert">${gate.msg?esc(gate.msg):''}</div></div>
+    <div class="acts"><button class="btn acc full btn-go" data-act="gateYes">${t('lg.accept')}</button>
+    <button class="btn-no" data-act="gateNo">${t('lg.decline')}</button></div></section>`}
 // v43: the Today tile row (Plans, History, Pair a watch, Settings) is gone: it repeated the bottom tabs.
 // Pair a watch stays in Settings > Watch and in the workout's ⋯ menu.
-let gate={doc:null,msg:'',chk:false};
+let gate={doc:null,msg:'',chk:false,open:false};
 function renderGate(){const g=$('#gate');if(g)g.remove();document.body.classList.remove('gated')}
 /* Watch settings live on the account. Saving PUTs them; the watch reads them on its next sync. */
 const WS_KEYS=['chime','vibration','autoDetectSets','showHr','repDetect','saveActivity'];

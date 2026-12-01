@@ -33,7 +33,7 @@ editor(){
     <label for="crText">${t('cr.label')}</label><textarea id="crText" rows="3" placeholder="${tA('cr.ph')}"></textarea><button class="btn acc full" data-act="applyCR">${t('cr.apply')}</button>
     ${CR?`<div class="mt3">${CR.changes.length?`<b>${t('cr.changed')}</b><ul class="list">${CR.changes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:`<b>${t('cr.nothing')}</b>`}
     ${CR.notUnderstood.length?`<div class="warn-txt">${t('cr.notDone')}</div><ul class="mut list">${CR.notUnderstood.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="mut">${t('cr.try')}</div>`:''}</div>`:''}</details>`;
-  const A=p._ai;const aiN=A&&(A.ai||A.note)?`<div class="mut ainote">${A.ai?`${AI_TAG} ${t('ai.madeWith')}${A.remaining!=null?` · ${t('ai.left',{n:A.remaining})}`:''}`:`ⓘ ${esc(A.note)}`}</div>`:'';
+  const A=p._ai;const aiN=A&&(A.ai||A.note)?`<div class="mut ainote">${A.ai?`${AI_TAG} ${t('ai.madeWith')}${A.remaining!=null?` · ${t('ai.left',{n:A.remaining})}`:''} · <a class="aireport" data-act="aiReport" href="${esc(aiReportHref(p.name))}">⚑ ${t('ai.report')}</a>`:`ⓘ ${esc(A.note)}`}</div>`:'';
   return aiN+iss+`<label for="plName">${t('ed.name')}</label><input id="plName" data-bind="name" value="${esc(p.name)}" placeholder="${tA('ed.namePh')}">
   <label for="plNotes">${t('ed.notes')}</label><textarea id="plNotes" data-bind="notes" rows="2" placeholder="${tA('optional')}">${esc(p.notes||'')}</textarea>
   <h3 class="sec-sm">${t('ed.days')}</h3><div class="mut">${t('ed.daysHint')}</div>
@@ -179,7 +179,8 @@ history(p){
   if(!h.length)return`<div class="card empty"><div class="empty-ico" aria-hidden="true">📈</div><h3>${t('h.none')}</h3><div class="mut">${t('h.noneHint')}</div>
     ${Store.activePlan()?`<button class="btn acc full" data-act="goToday">${t('h.goToday')}</button>`:''}</div>`;
   const kind=p.kind==='exercises'?'exercises':'workouts',prefs=trackPrefs();
-  const seg=(typeof pinCard==='function'?pinCard():'')+`<div class="seg modes" role="tablist" aria-label="${tA('tab.history')}"><button type="button" role="tab" data-act="trackKind" data-v="workouts" aria-selected="${kind==='workouts'}" aria-pressed="${kind==='workouts'}">${t('h.trackWorkouts')}</button><button type="button" role="tab" data-act="trackKind" data-v="exercises" aria-selected="${kind==='exercises'}" aria-pressed="${kind==='exercises'}">${t('h.trackExercises')}</button></div>`;
+  const S=pgStats(),dash=(kind==='exercises'&&p.ex)?'':pgSummary(S)+pinCard()+pgRecords(S,p)+pgTrends(S,p);
+  const seg=(dash?dash:pinCard())+`<h2 class="sec">${t('pg.hist')}</h2><div class="seg modes" role="tablist" aria-label="${tA('pg.hist')}"><button type="button" role="tab" data-act="trackKind" data-v="workouts" aria-selected="${kind==='workouts'}" aria-pressed="${kind==='workouts'}">${t('h.trackWorkouts')}</button><button type="button" role="tab" data-act="trackKind" data-v="exercises" aria-selected="${kind==='exercises'}" aria-pressed="${kind==='exercises'}">${t('h.trackExercises')}</button></div>`;
   if(kind==='exercises'&&p.ex)return seg+exerciseTrack(p.ex);
   if(kind==='exercises'){
     const all=planExerciseNames();
@@ -190,10 +191,9 @@ history(p){
   const days=planDayNames();
   const chips=days.map(n=>{const on=prefs.days.some(x=>x.toLowerCase()===n.toLowerCase());
     return `<button class="chip ${on?'on':''}" data-act="trackDay" data-name="${esc(n)}" aria-pressed="${on}">${esc(n)}</button>`}).join('');
-  const list=prefs.days.length?h.filter(w=>prefs.days.some(d=>d.toLowerCase()===String(w.dayName||'').toLowerCase())):[];
-  const rows=list.map(w=>`<button class="card plain hrow" data-act="openHist" data-id="${w.id}"><div class="between"><div><div class="mut">${fmtDate(w.date)}</div><h3>${esc(w.dayName)}</h3></div><span aria-hidden="true">›</span></div>
-    <div class="mut">${t('n.exercise',{n:w.exercises.length})} · ${t('n.set',{n:sets(w)})} · ${t('h.volume',{v:num(Math.round(vol(w))),u:esc(w.units)})}${w.minutes?` · ${t('unit.min',{n:w.minutes})}`:''}</div></button>`).join('');
-  return seg+`<div class="mut">${t('h.pickDays')}</div><div class="chips mt2">${chips||`<span class="mut">${t('h.noPlanEx')}</span>`}</div>`+(prefs.days.length?rows||`<div class="card mut">${t('h.noneHint')}</div>`:'');
+  const list=prefs.days.length?h.filter(w=>prefs.days.some(d=>d.toLowerCase()===String(w.dayName||'').toLowerCase())):h; // nothing picked yet: show every workout
+  const rows=pgRows(list,S,p);
+  return seg+`<div class="mut">${t('h.pickDays')}</div><div class="chips mt2">${chips||`<span class="mut">${t('h.noPlanEx')}</span>`}</div>`+(rows||`<div class="card mut">${t('h.noneHint')}</div>`);
 },
 hist({id}){
   const w=db().history.find(x=>x.id===id);if(!w)return`<div class="card">${t('h.notFound')}</div>`;
@@ -207,7 +207,8 @@ settings(){
   const acct=accountCard()||`<div class="card mut">${t('set.noAccounts')}</div>`;
   const work=`<div class="card"><h3>${t('set.units')}</h3><div class="chips"><button class="chip ${U()==='lb'?'on':''}" data-act="units" data-v="lb" aria-pressed="${U()==='lb'}">lb</button><button class="chip ${U()==='kg'?'on':''}" data-act="units" data-v="kg" aria-pressed="${U()==='kg'}">kg</button></div>
     <div class="mut mt2">${t('set.unitsHint')}</div></div>
-    <div class="card"><div class="between"><div><h3>${t('set.copyW')}</h3><div class="mut">${t('set.copyWHint')}</div></div><button class="chip ${db().settings.copyWeight!==false?'on':''}" data-act="copyW" aria-pressed="${db().settings.copyWeight!==false}">${db().settings.copyWeight!==false?t('on'):t('off')}</button></div></div>`+alertCard();
+    <div class="card"><div class="between"><div><h3>${t('set.copyW')}</h3><div class="mut">${t('set.copyWHint')}</div></div><button class="chip ${db().settings.copyWeight!==false?'on':''}" data-act="copyW" aria-pressed="${db().settings.copyWeight!==false}">${db().settings.copyWeight!==false?t('on'):t('off')}</button></div></div>
+    <div class="card" id="keepAwakeCard"><div class="between"><div><h3>${t('set.keepAwake')}</h3><div class="mut">${t('set.keepAwakeHint')}</div></div><button class="chip ${db().settings.keepAwake!==false?'on':''}" data-act="keepAwake" aria-pressed="${db().settings.keepAwake!==false}">${db().settings.keepAwake!==false?t('on'):t('off')}</button></div></div>`+alertCard();
   const look=langCard()+fsCard()+`<div class="card"><h3>${t('set.bg')}</h3><div class="mut">${t('set.bgHint')}</div>
    <div class="bggrid"><button class="bgopt ${bs.kind==='none'?'on':''}" data-act="bgNone" aria-pressed="${bs.kind==='none'}">${t('set.none')}</button>
    ${Object.entries(BGS).map(([k,v])=>`<button class="bgopt ${bs.kind==='preset'&&bs.id===k?'on':''}" style="background:${v}" data-act="bgPreset" data-id="${k}" aria-label="${tA('bg.'+k)}" aria-pressed="${bs.kind==='preset'&&bs.id===k}"><span>${t('bg.'+k)}</span></button>`).join('')}
@@ -229,7 +230,7 @@ settings(){
     ${on?`<h3 class="mt3">${t('watch.mine')}</h3>${wrows||`<div class="mut" id="watchNone">${t('watch.none')}</div>`}${wsBtn}`:''}
     <button class="btn acc full" data-act="pair">${t('watch.pair')}</button></div>`;
   const about=`<div class="card"><h3>Simple Lift</h3><div class="mut">${t('set.aboutText')}</div>
-    <div class="row wrap mt2">${/^https:\/\//.test(DONATE_URL)?`<a class="btn sm" href="${esc(DONATE_URL)}" target="_blank" rel="noopener noreferrer">${t('set.donate')}</a>`:''}
+    <div class="row wrap mt2">${/^https:\/\//.test(DONATE_URL)&&!isNativeApp()?`<a class="btn sm" href="${esc(DONATE_URL)}" target="_blank" rel="noopener noreferrer">${t('set.donate')}</a>`:''}
     ${/^[^@\s]+@[^@\s]+$/.test(SUPPORT_EMAIL)?`<a class="btn sm" href="mailto:${esc(SUPPORT_EMAIL)}?subject=Simple%20Lift%20support">${t('set.email')}</a>`:''}
     </div></div>
   <div class="card" id="legalCard"><h3>⚖️ ${t('lg.legal')}</h3>${legalLinks()}<div class="mut mt2" id="legalAcc"><b>${t('lg.yours')}:</b> ${legalAccText()}</div></div>`;

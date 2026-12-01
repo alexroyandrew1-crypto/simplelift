@@ -194,7 +194,7 @@ async function main() {
   await sleep(150);
   check(!!(await page.$('#timer')), 'manual rest starts the timer');
   await page.click('[data-act="finish"]');
-  await page.waitForFunction(() => document.querySelector('#title') && document.querySelector('#title').textContent === 'History');
+  await page.waitForFunction(() => document.querySelector('#title') && document.querySelector('#title').textContent === 'Progress');
   const hist = await page.evaluate(() => {
     const w = Store.db.history[0];
     return { n: w.exercises.reduce((s, e) => s + e.sets.length, 0), bench: w.exercises[0].sets.map(s => s.w), row: w.exercises[1].sets.map(s => s.w) };

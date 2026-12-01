@@ -1,0 +1,248 @@
+// v45: the Progress tab (was History) and keep-screen-awake (Puppeteer + file checks).
+// Progress: summary (goal from the plan, weekly streak and best), Pinned sets near the top, personal records with est. 1RM and NEW,
+// the 8-week trend chart with its three toggles, the full history list (filters, month headings, PR lines, detail/delete, show more),
+// kg conversion, a big log, and every language. Keep awake: Wake Lock on during a workout, released on finish, Settings switch,
+// re-acquired when the page returns, and the Android plugin path.
+// Run: npm install --no-save puppeteer-core@23.11.1 && node test/progress.mjs   (screenshots go to ARTIFACTS_DIR/progress)
+import {createRequire} from 'module';
+import http from 'http';
+import fs from 'fs';
+import path from 'path';
+import os from 'os';
+import {fileURLToPath} from 'url';
+import {artifactDir, chromePath} from './browser-env.mjs';
+
+const require = createRequire(import.meta.url);
+const puppeteer = require('puppeteer-core');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ART = artifactDir('progress');
+const PORT = 8781;
+const server = http.createServer((req, res) => {
+  let u = decodeURIComponent(req.url.split('?')[0]); if (u === '/') u = '/index.html';
+  const file = path.join(ROOT, u);
+  if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end('no'); return; }
+  const types = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.json':'application/json'};
+  res.writeHead(200, {'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store'});
+  fs.createReadStream(file).pipe(res);
+});
+let failed = 0;
+const check = (c, m) => { if (!c) { failed++; console.error('FAIL:', m); } else console.log('ok:', m); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// every new string exists in all 15 translations, and the tab is renamed in each
+const en = fs.readFileSync(path.join(ROOT, 'i18n.js'), 'utf8');
+const keys = [...en.matchAll(/^"((?:pg\.|set\.keepAwake)[^"]*)":/gm)].map(m => m[1]);
+check(keys.length >= 38 && /^"tab\.history": "Progress"/m.test(en), 'English has the Progress strings (' + keys.length + ') and the tab is named Progress');
+for (const f of fs.readdirSync(ROOT).filter(f => /^lang-\w+\.js$/.test(f))) {
+  const s = fs.readFileSync(path.join(ROOT, f), 'utf8');
+  const miss = keys.filter(k => !s.includes('"' + k + '":'));
+  const tab = (s.match(/^"tab\.history": "([^"]*)"/m) || [])[1];
+  check(!miss.length && tab && tab !== 'History', f + ': all Progress strings translated, tab "' + tab + '"' + (miss.length ? ' missing ' + miss.join(',') : ''));
+}
+
+// Weekly log relative to now: this week and the 5 before it (a 6-week streak), a gap, then 9 weeks in a row (best 9).
+const DAY = 864e5, WEEK = 7 * DAY, NOW = Date.now();
+function workout(id, date, k, extra = {}) {
+  const bench = 135 + (20 - k) * 2.5, squat = 185 + (20 - k) * 5;
+  return Object.assign({id, date, planId: 'p1', planName: 'PPL', dayName: k % 2 ? 'Pull' : 'Push', units: 'lb', minutes: 40 + (k % 5) * 5,
+    exercises: [{name: 'Bench Press', sets: [{w: bench, r: 5}, {w: bench, r: 5}]}, {name: 'Squat', sets: [{w: squat, r: 5}]}, {name: 'Plank', sets: [{w: 0, r: 60}]}]}, extra);
+}
+function sampleLog() {
+  const h = [];
+  for (let k = 0; k < 6; k++) h.push(workout('a' + k, NOW - k * WEEK - 60e3, k));
+  for (let k = 8; k < 17; k++) h.push(workout('b' + k, NOW - k * WEEK - 60e3, k));
+  return h;
+}
+const PLAN = {id: 'p1', name: 'PPL', created: 1, next: 0, days: [
+  {id: 'd1', name: 'Push', rest: false, exercises: [{id: 'e1', name: 'Bench Press', sets: 3, repMin: 6, repMax: 8, weight: 155, rest: 120, note: ''}]},
+  {id: 'd2', name: 'Pull', rest: false, exercises: [{id: 'e2', name: 'Barbell Row', sets: 3, repMin: 6, repMax: 8, weight: 115, rest: 120, note: ''}]},
+  {id: 'd3', name: 'Legs', rest: false, exercises: [{id: 'e3', name: 'Squat', sets: 3, repMin: 5, repMax: 5, weight: 185, rest: 120, note: ''}]},
+  {id: 'd4', name: 'Rest', rest: true, exercises: []}]};
+
+async function openApp(browser, {hist, settings = {}, lang = 'en', width = 390, mock = false}) {
+  const page = await browser.newPage();
+  await page.setViewport({width, height: 844, deviceScaleFactor: 2});
+  page.on('pageerror', e => { failed++; console.log('PAGEERROR', e.message); });
+  await page.evaluateOnNewDocument((mock) => {
+    window.fetch = async () => new Response('{}', {status: 200});
+    if (mock) { // a recording Screen Wake Lock
+      window.__wl = {requests: 0, releases: 0, live: 0};
+      Object.defineProperty(navigator, 'wakeLock', {configurable: true, value: {request: async () => {
+        window.__wl.requests++; window.__wl.live++;
+        const l = {}; let on = true;
+        const s = {addEventListener: (e, f) => { l[e] = f; }, release: async () => { if (on) { on = false; window.__wl.releases++; window.__wl.live--; l.release && l.release(); } }};
+        return s; }}});
+    }
+  }, mock);
+  await page.goto('http://127.0.0.1:' + PORT + '/', {waitUntil: 'domcontentloaded'});
+  await page.evaluate((plan, hist, lang, settings) => {
+    localStorage.clear();
+    localStorage.setItem('simplelift_terms', JSON.stringify({v: LEGAL.v, at: new Date().toISOString()}));
+    localStorage.setItem('simplelift_lang', lang); localStorage.setItem('simplelift_lang_toast', lang);
+    localStorage.setItem('simplelift_v1', JSON.stringify({version: 1, settings: Object.assign({units: 'lb', unitsChosen: true}, settings), plans: [plan], activePlanId: 'p1', history: hist, active: null, updatedAt: 1}));
+  }, PLAN, hist, lang, settings);
+  await page.reload({waitUntil: 'domcontentloaded'});
+  await page.waitForFunction(() => document.querySelector('#view') && document.querySelector('#view').children.length > 0);
+  return page;
+}
+
+async function main() {
+  fs.mkdirSync(ART, {recursive: true});
+  await new Promise(r => server.listen(PORT, '127.0.0.1', r));
+  const browser = await puppeteer.launch({executablePath: chromePath(), headless: 'new', userDataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'sl-prog-')), args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu']});
+  try {
+    const page = await openApp(browser, {hist: sampleLog(), settings: {pins: ['Bench Press', 'Squat']}});
+    await page.click('#tabs button[data-tab="history"]');
+    await page.waitForSelector('#pgSummary');
+    let st = await page.evaluate(() => ({title: document.querySelector('#title').textContent, tab: document.querySelector('#tabs button[data-tab="history"] span').textContent,
+      order: [...document.querySelectorAll('#view > *')].map(e => e.id || e.className.split(' ')[0]).filter(x => /^(pgSummary|pinCard|pgRecords|pgTrends|sec|seg)$/.test(x))}));
+    check(st.title === 'Progress' && st.tab === 'Progress', 'the tab and its header say Progress');
+    check(st.order.join('>') === 'pgSummary>pinCard>sec>pgRecords>sec>pgTrends>sec>seg', 'order: summary, pinned sets, records, trends, history (' + st.order.join('>') + ')');
+    st = await page.evaluate(() => { const S = pgStats(); return {streak: S.streak, best: S.best, goal: S.goal, n: S.n, recs: S.recs.length, bench: S.recs.find(r => r.name === 'Bench Press'), plank: S.recs.some(r => r.name === 'Plank')}; });
+    check(st.streak === 6 && st.best === 9, 'weekly streak is 6 and the best, found by scanning the whole log, is 9 (' + st.streak + '/' + st.best + ')');
+    check(st.goal === 3 && st.n === 1, 'the weekly goal is the plan\'s training days (3, the rest day is not counted); 1 workout this week');
+    check(st.recs === 2 && !st.plank && st.bench.w === 185 && st.bench.sessions === 15, 'records: best set per weighted exercise (bodyweight Plank has none): bench 185 over 15 sessions');
+    st = await page.evaluate(() => ({kick: document.querySelector('.pgkick').textContent.trim(), head: document.querySelector('.pghead').textContent, vals: [...document.querySelectorAll('.pgst .pgv')].map(e => e.textContent.replace(/\s+/g, ' ')),
+      dots: document.querySelectorAll('.pgd').length, onDots: document.querySelectorAll('.pgd.on').length, today: document.querySelectorAll('.pgd.today').length, bar: document.querySelector('.pgbar').getAttribute('aria-valuenow')}));
+    check(/6-week streak/.test(st.kick) && /1 of 3 workouts/.test(st.head) && st.vals[0] === '1 / 3' && st.vals[1].startsWith('6') && st.dots === 7 && st.onDots === 1 && st.today === 1 && st.bar === '33', 'summary card: streak, headline, goal bar and the week dots (' + st.kick + ' | ' + st.head + ' | ' + st.vals.join(' ; ') + ')');
+    st = await page.evaluate(() => { const r = document.querySelector('#pinCard .pinrow'); return {t: r.textContent.replace(/\s+/g, ' '), pr: !!r.querySelector('.pgpill'), trend: !!r.querySelector('.pgtrend'), svg: r.querySelectorAll('polyline').length, n: document.querySelectorAll('#pinCard .pinrow').length, add: !!document.querySelector('#pinCard .pgadd')}; });
+    check(st.n === 2 && st.pr && st.trend && st.svg === 2 && st.add && /Last 185 × 5/.test(st.t) && /Best 185 lb/.test(st.t), 'pinned rows keep the two-line sparkline and add last/best, PR tag and the change since the first workout (' + st.t + ')');
+    st = await page.evaluate(() => ({first: document.querySelector('#pgRecords .pgrec').textContent.replace(/\s+/g, ' '), all2: document.querySelector('#pgRecords').textContent.replace(/\s+/g, ' '), new: document.querySelectorAll('#pgRecords .pgpill').length, all: !!document.querySelector('#pgRecords [data-act="recAll"]')}));
+    check(/Squat NEW/.test(st.first) && /285 × 5/.test(st.first) && /est\. 1RM 333/.test(st.first) && /Bench Press NEW/.test(st.all2) && st.new === 2 && !st.all, 'records show the best set, est. 1RM (285×5 → 333) and NEW for fresh PRs; no "See all" with 2 records (' + st.first + ')');
+    // trend chart + toggles
+    st = await page.evaluate(() => ({bars: document.querySelectorAll('#pgTrends .pgwk > div').length, cur: document.querySelectorAll('#pgTrends .pgwk .cur').length, big: document.querySelector('.pgbig').textContent.replace(/\s+/g, ' '), sub: document.querySelector('#pgTrends .mut').textContent}));
+    check(st.bars === 8 && st.cur === 1 && /lb \/ week avg/.test(st.big) && /Last 8 weeks/.test(st.sub), '8-week chart with the current week marked (' + st.big + ' | ' + st.sub + ')');
+    await page.evaluate(s => document.querySelector(s).click(), '#pgTrends [data-v="w"]');
+    st = await page.evaluate(() => ({big: document.querySelector('.pgbig').textContent.replace(/\s+/g, ' '), on: document.querySelector('#pgTrends [aria-pressed="true"]').dataset.v, vals: [...document.querySelectorAll('#pgTrends .pgwk span')].map(s => s.textContent).join(',')}));
+    check(st.on === 'w' && /workouts \/ week/.test(st.big) && st.vals === ',,1,1,1,1,1,1', 'Workouts toggle (' + st.big + ' | ' + st.vals + ')');
+    await page.evaluate(s => document.querySelector(s).click(), '#pgTrends [data-v="m"]');
+    st = await page.evaluate(() => document.querySelector('.pgbig').textContent.replace(/\s+/g, ' '));
+    check(/min \/ workout/.test(st), 'Avg time toggle (' + st + ')');
+    await page.evaluate(s => document.querySelector(s).click(), '#pgTrends [data-v="v"]');
+    // history list
+    st = await page.evaluate(() => ({rows: document.querySelectorAll('.hrow').length, months: document.querySelectorAll('.pgmonth').length, pr: document.querySelectorAll('.pgprl').length, firstPr: (document.querySelector('.pgprl') || {}).textContent, chips: [...document.querySelectorAll('[data-act="trackDay"]')].map(c => c.textContent).join('|')}));
+    check(st.rows === 15 && st.months >= 3 && st.pr >= 1, 'history lists every workout (' + st.rows + ') with month headings (' + st.months + ') and PR lines (' + st.pr + ')');
+    check(/New PR: Bench Press 185×5, Squat 285×5/.test(st.firstPr || '') && st.chips === 'Push|Pull|Legs', 'the newest workout shows its PRs; the day filter chips are still there (' + st.firstPr + ')');
+    await page.screenshot({path: path.join(ART, 'progress-top.png')});
+    await page.evaluate(s => document.querySelector(s).click(), '[data-act="trackDay"][data-name="Pull"]');
+    st = await page.evaluate(() => [...document.querySelectorAll('.hrow h3')].map(h => h.textContent));
+    check(st.length > 0 && st.every(x => x === 'Pull'), 'a day chip filters the list to that workout (' + st.length + ' Pull rows)');
+    await page.evaluate(s => document.querySelector(s).click(), '[data-act="trackDay"][data-name="Pull"]');
+    await page.evaluate(s => document.querySelector(s).click(), '.hrow'); await page.waitForSelector('[data-act="delHist"]');
+    check(await page.evaluate(() => document.querySelector('#title').textContent === 'Workout' && !!document.querySelector('[data-act="delHist"]')), 'tapping a row opens the workout with its delete button');
+    await page.evaluate(() => document.querySelector('#back').click());
+    await page.waitForSelector('#pgSummary');
+    await page.evaluate(s => document.querySelector(s).click(), '[data-act="trackKind"][data-v="exercises"]');
+    check(await page.evaluate(() => !!document.querySelector('#pgSummary') && !!document.querySelector('[data-act="trackEx"]')), 'Tracked exercises view is kept');
+    await page.evaluate(s => document.querySelector(s).click(), '[data-act="trackEx"]'); await page.evaluate(s => document.querySelector(s).click(), '[data-act="openTrack"]');
+    check(await page.evaluate(() => !document.querySelector('#pgSummary') && !!document.querySelector('#pinCard') && document.body.textContent.includes('Bench Press')), 'an exercise track page opens without the dashboard above it');
+    await page.close();
+
+    // kg: volume is converted, not just relabelled
+    const pk = await openApp(browser, {hist: sampleLog(), settings: {units: 'kg', unitsChosen: true}});
+    st = await pk.evaluate(() => { const S = pgStats(); return [S.vol, S.recs.find(r => r.name === 'Squat').w]; });
+    check(Math.abs(st[1] - 129.27) < 0.05, 'kg: a 285 lb squat reads 129.27 kg in the records (' + st[1] + ')');
+    await pk.close();
+
+    // many records, show more, a big log
+    const big = [];
+    const names = ['Bench Press', 'Squat', 'Deadlift', 'Overhead Press', 'Barbell Row', 'Curl', 'Lunge'];
+    for (let i = 0; i < 4000; i++) big.push({id: 'x' + i, date: NOW - i * 0.4 * DAY, planId: 'p1', planName: 'PPL', dayName: ['Push', 'Pull', 'Legs'][i % 3], units: i % 5 ? 'lb' : 'kg', minutes: 45,
+      exercises: names.map((n, j) => ({name: n, sets: [{w: 50 + j * 10 + (4000 - i) / 40, r: 5}, {w: 50 + j * 10, r: 8}]}))});
+    const pb = await openApp(browser, {hist: big, settings: {pins: names.slice(0, 3)}});
+    await pb.click('#tabs button[data-tab="history"]'); await pb.waitForSelector('#pgSummary');
+    st = await pb.evaluate(() => { const t0 = performance.now(); for (let i = 0; i < 3; i++) { render(); } return {ms: (performance.now() - t0) / 3, rows: document.querySelectorAll('.hrow').length, recs: document.querySelectorAll('#pgRecords .pgrec').length, all: !!document.querySelector('[data-act="recAll"]'), more: !!document.querySelector('[data-act="histMore"]')}; });
+    check(st.ms < 600, 'a log of 4000 workouts renders the Progress tab in ' + Math.round(st.ms) + ' ms');
+    check(st.rows === 30 && st.more && st.recs === 5 && st.all, 'big log: 30 rows with Show more, 5 records with See all');
+    await pb.evaluate(s => document.querySelector(s).click(), '[data-act="histMore"]'); await pb.evaluate(s => document.querySelector(s).click(), '[data-act="recAll"]');
+    st = await pb.evaluate(() => ({rows: document.querySelectorAll('.hrow').length, recs: document.querySelectorAll('#pgRecords .pgrec').length}));
+    check(st.rows === 60 && st.recs === 7, 'Show more adds 30 workouts and See all lists every record (' + st.rows + '/' + st.recs + ')');
+    await pb.close();
+
+    // an empty log, and a log with hostile names
+    const pe = await openApp(browser, {hist: []});
+    await pe.click('#tabs button[data-tab="history"]'); await pe.waitForSelector('.empty');
+    check(await pe.evaluate(() => document.querySelector('.empty h3').textContent === 'No workouts yet'), 'no workouts: the friendly empty state');
+    await pe.close();
+    const px = await openApp(browser, {hist: [workout('h1', NOW - 5 * DAY, 3, {dayName: '<img src=x onerror=alert(1)>', exercises: [{name: '<b>Bench</b>', sets: [{w: 100, r: 5}]}]}), workout('h2', NOW - 2 * DAY, 2, {exercises: [{name: '<b>Bench</b>', sets: [{w: 110, r: 5}]}]})]});
+    await px.click('#tabs button[data-tab="history"]'); await px.waitForSelector('#pgSummary');
+    check(await px.evaluate(() => !document.querySelector('#view img') && ![...document.querySelectorAll('#view b')].some(b => b.textContent === 'Bench') && document.querySelector('#pgRecords').textContent.includes('<b>Bench</b>')), 'exercise and day names are escaped');
+    await px.close();
+
+    // every language: no overflow at 360 px, no raw keys
+    const langs = fs.readdirSync(ROOT).filter(f => /^lang-\w+\.js$/.test(f)).map(f => f.slice(5, -3)).concat('en');
+    for (const l of langs) {
+      const p = await openApp(browser, {hist: sampleLog(), settings: {pins: ['Bench Press', 'Squat']}, lang: l, width: 360});
+      await p.click('#tabs button[data-tab="history"]'); await p.waitForSelector('#pgSummary'); await sleep(120);
+      const r = await p.evaluate(() => ({w: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, raw: /\bpg\.\w+|set\.keepAwake/.test(document.querySelector('#view').textContent), title: document.querySelector('#title').textContent,
+        over: [...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().right > document.documentElement.clientWidth + 1).slice(-3).map(e => e.tagName + (e.id ? '#' + e.id : '') + '.' + e.className + ' "' + e.textContent.trim().slice(0, 30) + '" ' + Math.round(e.getBoundingClientRect().right)).join(' | ')}));
+      check(r.w <= r.cw + 1 && !r.raw, l + ': Progress fits 360 px and has no untranslated keys (title "' + r.title + '")' + (r.over ? ' overflow: ' + r.over : ''));
+      if (l === 'ar') await p.screenshot({path: path.join(ART, 'progress-ar.png')});
+      await p.close();
+    }
+
+    // ---- keep screen awake ----
+    const pa = await openApp(browser, {hist: sampleLog(), mock: true});
+    const wl = () => pa.evaluate(() => Object.assign({}, window.__wl, {held: KeepAwake.held(), want: KeepAwake.want()}));
+    let w = await wl();
+    check(w.requests === 0 && !w.held, 'no workout: no wake lock');
+    await pa.evaluate(() => startWorkout(0)); await sleep(150);
+    w = await wl();
+    check(w.requests === 1 && w.live === 1 && w.held, 'starting a workout takes the screen wake lock (' + JSON.stringify(w) + ')');
+    await pa.evaluate(() => { render(); render(); }); await sleep(100);
+    check((await wl()).requests === 1, 'a re-render does not take a second lock');
+    // finish: released
+    await pa.evaluate(() => finishWorkout()); await sleep(150);
+    w = await wl();
+    check(w.live === 0 && !w.held && w.releases === 1, 'finishing the workout releases the lock (' + JSON.stringify(w) + ')');
+    // Settings switch
+    await pa.click('#tabs button[data-tab="settings"]'); await pa.waitForSelector('#keepAwakeCard');
+    st = await pa.evaluate(() => ({txt: document.querySelector('#keepAwakeCard h3').textContent, on: document.querySelector('#keepAwakeCard .chip').getAttribute('aria-pressed'), def: Store.db.settings.keepAwake}));
+    check(st.txt === 'Keep screen on during workouts' && st.on === 'true' && st.def === undefined, 'Settings has "Keep screen on during workouts", on by default');
+    await pa.screenshot({path: path.join(ART, 'settings-keepawake.png')});
+    await pa.evaluate(s => document.querySelector(s).click(), '#keepAwakeCard .chip');
+    check(await pa.evaluate(() => Store.db.settings.keepAwake === false && document.querySelector('#keepAwakeCard .chip').getAttribute('aria-pressed') === 'false'), 'the switch turns it off and saves it');
+    const before = (await wl()).requests;
+    await pa.evaluate(() => startWorkout(0)); await sleep(150);
+    check((await wl()).requests === before && !(await wl()).held, 'with the switch off a workout does not take the lock');
+    await pa.evaluate(() => { Store.db.settings.keepAwake = true; KeepAwake.sync(true); }); await sleep(100);
+    check((await wl()).held, 'turning the switch on during a workout takes the lock');
+    await pa.evaluate(() => { Store.db.settings.keepAwake = false; KeepAwake.sync(true); }); await sleep(100);
+    check(!(await wl()).held, 'turning it off during a workout releases it');
+    await pa.evaluate(() => { Store.db.settings.keepAwake = true; KeepAwake.sync(); }); await sleep(100);
+    // the browser can drop the lock (page hidden); coming back takes it again
+    await pa.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); }); await sleep(100);
+    check((await wl()).held, 'still held after the page returns to the foreground');
+    await pa.evaluate(() => { endSession(); render(); }); await sleep(100);
+    check(!(await wl()).held && (await wl()).live === 0, 'discarding the workout releases the lock');
+    await pa.close();
+
+    // Android wrapper: the KeepAwake plugin is used (FLAG_KEEP_SCREEN_ON) and the Wake Lock API is left alone
+    const pn = await browser.newPage();
+    await pn.evaluateOnNewDocument(() => {
+      window.fetch = async () => new Response('{}', {status: 200});
+      window.__calls = [];
+      window.Capacitor = {isNativePlatform: () => true, getPlatform: () => 'android', Plugins: {KeepAwake: {enable: async () => { window.__calls.push('enable'); }, disable: async () => { window.__calls.push('disable'); }}}};
+      window.__wl = {requests: 0};
+      Object.defineProperty(navigator, 'wakeLock', {configurable: true, value: {request: async () => { window.__wl.requests++; return {release: async () => {}, addEventListener() {}}; }}});
+    });
+    await pn.setViewport({width: 390, height: 844});
+    await pn.goto('http://127.0.0.1:' + PORT + '/', {waitUntil: 'domcontentloaded'});
+    await pn.evaluate((plan, hist) => { localStorage.clear(); localStorage.setItem('simplelift_terms', JSON.stringify({v: LEGAL.v, at: new Date().toISOString()})); localStorage.setItem('simplelift_lang', 'en'); localStorage.setItem('simplelift_lang_toast', 'en');
+      localStorage.setItem('simplelift_v1', JSON.stringify({version: 1, settings: {units: 'lb', unitsChosen: true}, plans: [plan], activePlanId: 'p1', history: hist, active: null, updatedAt: 1})); }, PLAN, sampleLog());
+    await pn.reload({waitUntil: 'domcontentloaded'});
+    await pn.waitForFunction(() => document.querySelector('#view') && document.querySelector('#view').children.length > 0);
+    await pn.evaluate(() => startWorkout(0)); await sleep(150);
+    await pn.evaluate(() => { render(); render(); });
+    let c = await pn.evaluate(() => ({calls: window.__calls.join(','), wl: window.__wl.requests}));
+    check(c.calls === 'enable' && c.wl === 0, 'Android: the plugin is enabled once for the workout, no Web lock (' + c.calls + ')');
+    await pn.evaluate(() => finishWorkout()); await sleep(150);
+    c = await pn.evaluate(() => window.__calls.join(','));
+    check(c === 'enable,disable', 'Android: finishing the workout disables the plugin (' + c + ')');
+    await pn.close();
+  } finally { await browser.close(); server.close(); }
+  console.log('screenshots in', ART);
+  if (failed) { console.error(failed + ' failed'); process.exit(1); }
+  console.log('progress ok');
+}
+main().catch(e => { console.error(e); process.exit(1); });

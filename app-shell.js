@@ -1,5 +1,8 @@
 // Shell: helpers, navigation, and the render pass. Classic script so live.js can call these globals.
 'use strict';
+// v45: html.lite drops the glass blur on low-end phones (little memory or few cores) and when the OS asks for less transparency.
+function liteFx(n,mm){try{const m=n.deviceMemory,c=n.hardwareConcurrency;return !!((m&&m<=3)||(c&&c<=4)||(mm&&mm('(prefers-reduced-transparency: reduce)').matches))}catch(e){return false}}
+if(liteFx(navigator,window.matchMedia&&window.matchMedia.bind(window)))document.documentElement.classList.add('lite');
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const db=()=>Store.db;
@@ -112,6 +115,7 @@ function render(){
   const m=$('#view');m.style.animation='none';m.offsetHeight;m.style.animation='';
   m.innerHTML=VIEWS[v](route.p);
   resumeRest();renderGate();saveFlow();armBack();updateNet();
+  if(typeof KeepAwake!=='undefined')KeepAwake.sync(); // v45: screen stays on while a workout is open
   afterNav.v=route.v;
 }
 // Entering the workout from another page scrolls to the exercise you were on. Re-rendering a set does not.
@@ -140,5 +144,9 @@ function nextDayIndex(plan){if(!plan||!plan.days.some(d=>!d.rest&&d.exercises.le
 const repTxt=e=>e.repMin===e.repMax?e.repMin:`${e.repMin}–${e.repMax}`;
 const restTxt=s=>s>=60?`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`:t('unit.sec',{n:s});
 const AI_TAG='<span class="tag ai">✨ AI</span>';
+// v44: true inside the Android (Capacitor) wrapper, false on the website. Play forbids links to outside payment methods in the app.
+const isNativeApp=()=>{try{const C=window.Capacitor;return !!(C&&(typeof C.isNativePlatform==='function'?C.isNativePlatform():(typeof C.getPlatform==='function'&&C.getPlatform()!=='web')))}catch(e){return false}};
+// v44: Play's AI-generated content policy needs an in-app way to report AI output. Opens a pre-filled email to support.
+const aiReportHref=name=>'mailto:'+SUPPORT_EMAIL+'?subject='+encodeURIComponent('AI plan report')+'&body='+encodeURIComponent(`Plan: ${String(name||'').slice(0,80)}\nApp version: ${APP_VERSION}\n\n${t('ai.reportAsk')}\n`);
 const isPaidLocked=w=>['paid','signin','verify'].includes(w);
 
