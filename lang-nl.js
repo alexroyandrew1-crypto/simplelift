@@ -90,6 +90,8 @@ I18N.add('nl',{
 "cr.notDone": "Niet begrepen of niet gelukt:",
 "cr.try": "Probeer \"vervang X door Y\", \"verwijder X\", \"voeg X toe op dag 2\", \"meer borst\", \"korter\".",
 "ai.madeWith": "Gemaakt met AI (Grok)",
+"ai.report": "Melden",
+"ai.reportAsk": "Beschrijf wat er mis was met dit AI-schema:",
 "ai.left": {
 "one": "Nog {n} AI-schema vandaag",
 "other": "Nog {n} AI-schema's vandaag"
@@ -823,7 +825,7 @@ I18N.add('nl',{
 "timer.remain": "Rust: nog {t}",
 "sec.errors": "Fouten",
 "errlog.title": "Foutenlog",
-"errlog.hint": "Problemen op deze telefoon blijven hier. Als je bent aangemeld, gaat er ook een kopie naar je account. Geen andere dienst ziet die.",
+"errlog.hint": "Problemen op deze telefoon blijven op deze telefoon. Er wordt niets verstuurd, tenzij je het logboek zelf exporteert.",
 "errlog.empty": "Geen fouten opgeslagen.",
 "errlog.export": "Foutenlog exporteren",
 "errlog.clear": "Foutenlog wissen",

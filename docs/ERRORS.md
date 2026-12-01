@@ -2,7 +2,7 @@
 
 The phone keeps a local log of `window.onerror` and `unhandledrejection` in `localStorage` (`simplelift_errors`, 40 entries). Settings shows the newest ones and can export or clear the log. Nothing is sent to a third party.
 
-When `API_URL` in `config.js` is set and the user is signed in (`Sync.on()`), each new entry is also POSTed to the account API. This repository does not implement that route. The client already calls it.
+Since v44 nothing is uploaded: `Errors.upload` is `false`, so the client does not call `/errors` (the route was never implemented, and the Play Data safety form says crash logs are not collected). If the route is built, set `Errors.upload = true`, declare "Crash logs" in Play Data safety, add it to the privacy policy, and restore the Settings hint. The contract below is kept for that case: with upload on, `API_URL` set and the user signed in (`Sync.on()`), each new entry is POSTed to the account API.
 
 ## `POST /errors`
 

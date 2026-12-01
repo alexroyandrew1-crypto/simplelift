@@ -106,6 +106,8 @@ I18N.add('pl',{
 "cr.notDone": "Nie zrozumiałem lub nie mogłem wykonać:",
 "cr.try": "Spróbuj „zamień X na Y”, „usuń X”, „dodaj X w dniu 2”, „więcej klatki”, „krócej”.",
 "ai.madeWith": "Utworzone z AI (Grok)",
+"ai.report": "Zgłoś",
+"ai.reportAsk": "Opisz, co było nie tak z tym planem AI:",
 "ai.left": {
 "one": "Dziś został {n} plan AI",
 "few": "Dziś zostały {n} plany AI",
@@ -865,7 +867,7 @@ I18N.add('pl',{
 "timer.remain": "Przerwa: zostało {t}",
 "sec.errors": "Błędy",
 "errlog.title": "Dziennik błędów",
-"errlog.hint": "Problemy na tym telefonie zostają tutaj. Po zalogowaniu kopia trafia też na konto. Żadna inna usługa jej nie widzi.",
+"errlog.hint": "Problemy na tym telefonie zostają na tym telefonie. Nic nie jest wysyłane, chyba że sam wyeksportujesz dziennik.",
 "errlog.empty": "Brak zapisanych błędów.",
 "errlog.export": "Eksportuj dziennik błędów",
 "errlog.clear": "Wyczyść dziennik błędów",

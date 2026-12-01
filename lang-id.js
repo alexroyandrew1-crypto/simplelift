@@ -82,6 +82,8 @@ I18N.add('id',{
 "cr.notDone": "Tidak dipahami atau tidak bisa dilakukan:",
 "cr.try": "Coba \"ganti X dengan Y\", \"hapus X\", \"tambah X di hari 2\", \"lebih banyak dada\", \"lebih singkat\".",
 "ai.madeWith": "Dibuat dengan AI (Grok)",
+"ai.report": "Laporkan",
+"ai.reportAsk": "Jelaskan apa yang salah dengan rencana AI ini:",
 "ai.left": {
 "other": "Sisa {n} program AI hari ini"
 },
@@ -802,7 +804,7 @@ I18N.add('id',{
 "timer.remain": "Istirahat tersisa {t}",
 "sec.errors": "Kesalahan",
 "errlog.title": "Catatan kesalahan",
-"errlog.hint": "Masalah di ponsel ini tetap di sini. Jika Anda masuk, salinannya juga dikirim ke akun Anda. Layanan lain tidak melihatnya.",
+"errlog.hint": "Masalah di ponsel ini tetap di ponsel ini. Tidak ada yang dikirim kecuali Anda sendiri mengekspor log.",
 "errlog.empty": "Tidak ada kesalahan tersimpan.",
 "errlog.export": "Ekspor catatan kesalahan",
 "errlog.clear": "Hapus catatan kesalahan",

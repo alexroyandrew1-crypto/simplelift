@@ -45,9 +45,14 @@ sandbox.Sync = { on() { return false; }, a: { token: 'secret-token' } };
 Errors.push({ msg: 'signed-out' });
 check(calls.length === 0, 'a signed-out phone does not post');
 sandbox.Sync.on = () => true;
+Errors.push({ msg: 'signed-in default' });
+await new Promise(r => setTimeout(r, 20));
+check(Errors.upload === false && calls.length === 0, 'v44: upload is off by default, so a signed-in phone does not post');
+// The upload path still works if it is turned on again with a server route.
+Errors.upload = true;
 Errors.push({ msg: 'signed-in Bearer secret-token leaked' });
 await new Promise(r => setTimeout(r, 20));
-check(calls.length === 1 && calls[0].url.endsWith('/errors'), 'a signed-in phone posts to /errors');
+check(calls.length === 1 && calls[0].url.endsWith('/errors'), 'with upload on, a signed-in phone posts to /errors');
 check(calls[0].opts.headers.Authorization === 'Bearer secret-token', 'the post uses the account token');
 const body = JSON.parse(calls[0].opts.body);
 check(body.errors[0].msg.includes('[redacted]') && !body.errors[0].msg.includes('secret-token'), 'the body does not keep a bearer token');

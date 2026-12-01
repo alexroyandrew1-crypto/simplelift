@@ -33,7 +33,7 @@ editor(){
     <label for="crText">${t('cr.label')}</label><textarea id="crText" rows="3" placeholder="${tA('cr.ph')}"></textarea><button class="btn acc full" data-act="applyCR">${t('cr.apply')}</button>
     ${CR?`<div class="mt3">${CR.changes.length?`<b>${t('cr.changed')}</b><ul class="list">${CR.changes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:`<b>${t('cr.nothing')}</b>`}
     ${CR.notUnderstood.length?`<div class="warn-txt">${t('cr.notDone')}</div><ul class="mut list">${CR.notUnderstood.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="mut">${t('cr.try')}</div>`:''}</div>`:''}</details>`;
-  const A=p._ai;const aiN=A&&(A.ai||A.note)?`<div class="mut ainote">${A.ai?`${AI_TAG} ${t('ai.madeWith')}${A.remaining!=null?` · ${t('ai.left',{n:A.remaining})}`:''}`:`ⓘ ${esc(A.note)}`}</div>`:'';
+  const A=p._ai;const aiN=A&&(A.ai||A.note)?`<div class="mut ainote">${A.ai?`${AI_TAG} ${t('ai.madeWith')}${A.remaining!=null?` · ${t('ai.left',{n:A.remaining})}`:''} · <a class="aireport" data-act="aiReport" href="${esc(aiReportHref(p.name))}">⚑ ${t('ai.report')}</a>`:`ⓘ ${esc(A.note)}`}</div>`:'';
   return aiN+iss+`<label for="plName">${t('ed.name')}</label><input id="plName" data-bind="name" value="${esc(p.name)}" placeholder="${tA('ed.namePh')}">
   <label for="plNotes">${t('ed.notes')}</label><textarea id="plNotes" data-bind="notes" rows="2" placeholder="${tA('optional')}">${esc(p.notes||'')}</textarea>
   <h3 class="sec-sm">${t('ed.days')}</h3><div class="mut">${t('ed.daysHint')}</div>
@@ -229,7 +229,7 @@ settings(){
     ${on?`<h3 class="mt3">${t('watch.mine')}</h3>${wrows||`<div class="mut" id="watchNone">${t('watch.none')}</div>`}${wsBtn}`:''}
     <button class="btn acc full" data-act="pair">${t('watch.pair')}</button></div>`;
   const about=`<div class="card"><h3>Simple Lift</h3><div class="mut">${t('set.aboutText')}</div>
-    <div class="row wrap mt2">${/^https:\/\//.test(DONATE_URL)?`<a class="btn sm" href="${esc(DONATE_URL)}" target="_blank" rel="noopener noreferrer">${t('set.donate')}</a>`:''}
+    <div class="row wrap mt2">${/^https:\/\//.test(DONATE_URL)&&!isNativeApp()?`<a class="btn sm" href="${esc(DONATE_URL)}" target="_blank" rel="noopener noreferrer">${t('set.donate')}</a>`:''}
     ${/^[^@\s]+@[^@\s]+$/.test(SUPPORT_EMAIL)?`<a class="btn sm" href="mailto:${esc(SUPPORT_EMAIL)}?subject=Simple%20Lift%20support">${t('set.email')}</a>`:''}
     </div></div>
   <div class="card" id="legalCard"><h3>⚖️ ${t('lg.legal')}</h3>${legalLinks()}<div class="mut mt2" id="legalAcc"><b>${t('lg.yours')}:</b> ${legalAccText()}</div></div>`;

@@ -90,6 +90,8 @@ I18N.add('de',{
 "cr.notDone": "Konnte ich nicht verstehen oder umsetzen:",
 "cr.try": "Versuch „tausche X gegen Y“, „entferne X“, „füge X zu Tag 2 hinzu“, „mehr Brust“, „kürzer machen“.",
 "ai.madeWith": "Mit KI erstellt (Grok)",
+"ai.report": "Melden",
+"ai.reportAsk": "Beschreibe, was an diesem KI-Plan falsch war:",
 "ai.left": {
 "one": "Heute noch {n} KI-Plan übrig",
 "other": "Heute noch {n} KI-Pläne übrig"
@@ -823,7 +825,7 @@ I18N.add('de',{
 "timer.remain": "Pause: noch {t}",
 "sec.errors": "Fehler",
 "errlog.title": "Fehlerprotokoll",
-"errlog.hint": "Probleme auf diesem Telefon bleiben hier. Wenn du angemeldet bist, geht eine Kopie auch an dein Konto. Kein anderer Dienst sieht sie.",
+"errlog.hint": "Probleme auf diesem Telefon bleiben auf diesem Telefon. Es wird nichts gesendet, außer du exportierst das Protokoll selbst.",
 "errlog.empty": "Keine Fehler gespeichert.",
 "errlog.export": "Fehlerprotokoll exportieren",
 "errlog.clear": "Fehlerprotokoll löschen",

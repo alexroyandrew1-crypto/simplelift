@@ -82,6 +82,8 @@ I18N.add('zh',{
 "cr.notDone": "没看懂或无法完成：",
 "cr.try": "试试“把 X 换成 Y”“删除 X”“第 2 天加 X”“多练胸”“缩短”。",
 "ai.madeWith": "由 AI（Grok）生成",
+"ai.report": "举报",
+"ai.reportAsk": "请描述这个 AI 计划的问题：",
 "ai.left": {
 "other": "今天还剩 {n} 次 AI 计划"
 },
@@ -802,7 +804,7 @@ I18N.add('zh',{
 "timer.remain": "休息还剩 {t}",
 "sec.errors": "错误",
 "errlog.title": "错误记录",
-"errlog.hint": "这台手机上的问题留在这里。登录后，一份副本也会发到你的账户。其他服务看不到。",
+"errlog.hint": "这台手机上的问题只留在这台手机上。除非你自己导出日志，否则不会发送到任何地方。",
 "errlog.empty": "没有已保存的错误。",
 "errlog.export": "导出错误记录",
 "errlog.clear": "清除错误记录",

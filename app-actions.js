@@ -1,6 +1,7 @@
 // Button handlers and the input listeners.
 'use strict';
 const ACT={
+ aiReport:b=>{b.setAttribute('href',aiReportHref(draft&&draft.name))}, // refresh the plan name at tap time; the link then opens as usual
  legalDoc:b=>{const c=$('#gateChk');if(c)gate.chk=c.checked;go('legal',{doc:b.dataset.doc})},
  gateBack:()=>{gate.doc=null;if(stack.length)back();else{route={v:'home',p:{}};afterNav()}},
  gateYes:()=>{const c=$('#gateChk');if(!c||!c.checked){gate.chk=!!(c&&c.checked);gate.msg=t('lg.tick');render();return}

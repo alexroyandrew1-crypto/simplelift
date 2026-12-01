@@ -90,6 +90,8 @@ I18N.add('tr',{
 "cr.notDone": "Anlayamadığım veya yapamadığım:",
 "cr.try": "\"X yerine Y\", \"X'i çıkar\", \"2. güne X ekle\", \"daha çok göğüs\", \"kısalt\" gibi dene.",
 "ai.madeWith": "Yapay zekâ ile yapıldı (Grok)",
+"ai.report": "Bildir",
+"ai.reportAsk": "Bu yapay zekâ planında neyin yanlış olduğunu açıklayın:",
 "ai.left": {
 "one": "Bugün {n} YZ programı hakkın kaldı",
 "other": "Bugün {n} YZ programı hakkın kaldı"
@@ -823,7 +825,7 @@ I18N.add('tr',{
 "timer.remain": "Dinlenme: {t} kaldı",
 "sec.errors": "Hatalar",
 "errlog.title": "Hata günlüğü",
-"errlog.hint": "Bu telefondaki sorunlar burada kalır. Oturum açtıysanız bir kopya hesabınıza da gider. Başka bir hizmet bunu görmez.",
+"errlog.hint": "Bu telefondaki sorunlar bu telefonda kalır. Günlüğü kendiniz dışa aktarmadıkça hiçbir şey gönderilmez.",
 "errlog.empty": "Kayıtlı hata yok.",
 "errlog.export": "Hata günlüğünü dışa aktar",
 "errlog.clear": "Hata günlüğünü temizle",

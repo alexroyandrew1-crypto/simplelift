@@ -90,6 +90,8 @@ I18N.add('fr',{
 "cr.notDone": "Je n'ai pas pu comprendre ou faire :",
 "cr.try": "Essayez « remplace X par Y », « retire X », « ajoute X au jour 2 », « plus de pectoraux », « raccourcis ».",
 "ai.madeWith": "Créé avec l'IA (Grok)",
+"ai.report": "Signaler",
+"ai.reportAsk": "Décrivez ce qui n'allait pas dans ce programme IA :",
 "ai.left": {
 "one": "{n} programme IA restant aujourd'hui",
 "other": "{n} programmes IA restants aujourd'hui"
@@ -823,7 +825,7 @@ I18N.add('fr',{
 "timer.remain": "Repos : {t} restantes",
 "sec.errors": "Erreurs",
 "errlog.title": "Journal des erreurs",
-"errlog.hint": "Les problèmes sur ce téléphone restent ici. Si vous êtes connecté, une copie part aussi vers votre compte. Aucun autre service ne la voit.",
+"errlog.hint": "Les problèmes sur ce téléphone restent sur ce téléphone. Rien n'est envoyé, sauf si vous exportez vous-même le journal.",
 "errlog.empty": "Aucune erreur enregistrée.",
 "errlog.export": "Exporter le journal",
 "errlog.clear": "Effacer le journal",

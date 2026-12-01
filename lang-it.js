@@ -90,6 +90,8 @@ I18N.add('it',{
 "cr.notDone": "Non ho capito o non ho potuto fare:",
 "cr.try": "Prova \"sostituisci X con Y\", \"rimuovi X\", \"aggiungi X al giorno 2\", \"più petto\", \"più corto\".",
 "ai.madeWith": "Creato con IA (Grok)",
+"ai.report": "Segnala",
+"ai.reportAsk": "Descrivi cosa non andava in questo piano IA:",
 "ai.left": {
 "one": "Ti resta {n} piano IA oggi",
 "other": "Ti restano {n} piani IA oggi"
@@ -823,7 +825,7 @@ I18N.add('it',{
 "timer.remain": "Recupero: restano {t}",
 "sec.errors": "Errori",
 "errlog.title": "Registro errori",
-"errlog.hint": "I problemi su questo telefono restano qui. Se hai effettuato l'accesso, una copia va anche al tuo account. Nessun altro servizio la vede.",
+"errlog.hint": "I problemi su questo telefono restano su questo telefono. Non viene inviato nulla, a meno che tu non esporti il registro.",
 "errlog.empty": "Nessun errore salvato.",
 "errlog.export": "Esporta registro errori",
 "errlog.clear": "Cancella registro errori",

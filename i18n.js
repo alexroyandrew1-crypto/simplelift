@@ -110,6 +110,8 @@ const D={en:{
 "cr.notDone": "I couldn't understand or do:",
 "cr.try": "Try \"swap X for Y\", \"remove X\", \"add X to day 2\", \"more chest\", \"make it shorter\".",
 "ai.madeWith": "Made with AI (Grok)",
+"ai.report": "Report",
+"ai.reportAsk": "Describe what was wrong with this AI plan:",
 "ai.left": {
 "one": "{n} AI plan left today",
 "other": "{n} AI plans left today"
@@ -843,7 +845,7 @@ const D={en:{
 "ws.retry": "Try again",
 "sec.errors": "Errors",
 "errlog.title": "Error log",
-"errlog.hint": "Problems on this phone stay here. If you are signed in, a copy is also sent to your account. No other service sees it.",
+"errlog.hint": "Problems on this phone stay on this phone. Nothing is sent anywhere unless you export the log yourself.",
 "errlog.empty": "No errors saved.",
 "errlog.export": "Export error log",
 "errlog.clear": "Clear error log",

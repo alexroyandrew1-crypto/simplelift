@@ -140,5 +140,9 @@ function nextDayIndex(plan){if(!plan||!plan.days.some(d=>!d.rest&&d.exercises.le
 const repTxt=e=>e.repMin===e.repMax?e.repMin:`${e.repMin}–${e.repMax}`;
 const restTxt=s=>s>=60?`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`:t('unit.sec',{n:s});
 const AI_TAG='<span class="tag ai">✨ AI</span>';
+// v44: true inside the Android (Capacitor) wrapper, false on the website. Play forbids links to outside payment methods in the app.
+const isNativeApp=()=>{try{const C=window.Capacitor;return !!(C&&(typeof C.isNativePlatform==='function'?C.isNativePlatform():(typeof C.getPlatform==='function'&&C.getPlatform()!=='web')))}catch(e){return false}};
+// v44: Play's AI-generated content policy needs an in-app way to report AI output. Opens a pre-filled email to support.
+const aiReportHref=name=>'mailto:'+SUPPORT_EMAIL+'?subject='+encodeURIComponent('AI plan report')+'&body='+encodeURIComponent(`Plan: ${String(name||'').slice(0,80)}\nApp version: ${APP_VERSION}\n\n${t('ai.reportAsk')}\n`);
 const isPaidLocked=w=>['paid','signin','verify'].includes(w);
 

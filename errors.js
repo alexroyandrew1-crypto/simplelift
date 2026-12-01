@@ -1,6 +1,6 @@
 // Local error log. window.onerror and unhandledrejection stay on this phone.
-// A copy is POSTed to /errors only when API_URL is set and the user is signed in.
-// The server route is documented in docs/ERRORS.md and is not implemented here.
+// v44: nothing is uploaded. The POST to /errors is off (Errors.upload=false) because the server route does not exist
+// and the Play Data safety form says crash logs are not collected. See docs/ERRORS.md before turning it on.
 var Errors=(function(){
   var KEY='simplelift_errors',MAX=40;
   function storage(){try{return typeof localStorage!=='undefined'?localStorage:null}catch(e){return null}}
@@ -22,6 +22,7 @@ var Errors=(function(){
     var a=read();a.push(row);write(a);report(row);return row}
   function report(row){
     var api=typeof API_URL==='string'?API_URL:'';
+    if(!Errors.upload)return;
     if(!api||typeof Sync==='undefined'||!Sync.on||!Sync.on()||!Sync.a||!Sync.a.token||typeof fetch!=='function')return;
     try{
       var p=fetch(api.replace(/\/+$/,'')+'/errors',{
@@ -41,7 +42,7 @@ var Errors=(function(){
       var r=e&&e.reason;
       push({kind:'rejection',msg:r&&r.message?r.message:r,stack:r&&r.stack})})}
   return {push:push,list:read,clear:function(){var s=storage();if(s){try{s.removeItem(KEY)}catch(e){}}},
-    exportJSON:function(){return JSON.stringify(read(),null,2)},install:install,MAX:MAX};
+    exportJSON:function(){return JSON.stringify(read(),null,2)},install:install,MAX:MAX,upload:false};
 })();
 function errorLogCard(){
   if(typeof Errors==='undefined'||typeof t!=='function')return '';

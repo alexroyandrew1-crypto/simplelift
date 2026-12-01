@@ -82,6 +82,8 @@ I18N.add('ko',{
 "cr.notDone": "이해하지 못했거나 할 수 없었던 것:",
 "cr.try": "\"X를 Y로 바꾸기\", \"X 삭제\", \"2일차에 X 추가\", \"가슴 더\", \"더 짧게\"처럼 써 보세요.",
 "ai.madeWith": "AI(Grok)로 만듦",
+"ai.report": "신고",
+"ai.reportAsk": "이 AI 플랜의 문제를 설명해 주세요:",
 "ai.left": {
 "other": "오늘 AI 플랜 {n}회 남음"
 },
@@ -802,7 +804,7 @@ I18N.add('ko',{
 "timer.remain": "휴식 {t} 남음",
 "sec.errors": "오류",
 "errlog.title": "오류 기록",
-"errlog.hint": "이 휴대폰의 문제는 여기에 남습니다. 로그인한 경우 계정으로도 사본이 전송됩니다. 다른 서비스는 보지 않습니다.",
+"errlog.hint": "이 휴대폰의 문제는 이 휴대폰에만 남습니다. 직접 로그를 내보내지 않는 한 아무것도 전송되지 않습니다.",
 "errlog.empty": "저장된 오류가 없습니다.",
 "errlog.export": "오류 기록 내보내기",
 "errlog.clear": "오류 기록 지우기",
