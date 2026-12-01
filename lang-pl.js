@@ -741,7 +741,6 @@ I18N.add('pl',{
 "rs.buzz": "Wibracja",
 "rt.end": "Gdy kończy się przerwa",
 "rs.startChime": "Dzwonek, gdy zaczyna się przerwa",
-"rs.setChime": "Dzwonek po zapisaniu serii",
 "bn.title": "Alert, gdy aplikacja jest zamknięta",
 "bn.hint": "Pokazuje powiadomienie po końcu przerwy, nawet gdy przełączysz aplikację lub zablokujesz telefon. Niektóre telefony, zwłaszcza iPhone, mogą je opóźnić lub pominąć.",
 "bn.blocked": "Powiadomienia Simple Lift są zablokowane. Zezwól na nie w ustawieniach telefonu lub przeglądarki.",

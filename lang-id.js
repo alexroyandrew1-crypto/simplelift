@@ -678,7 +678,6 @@ I18N.add('id',{
 "rs.buzz": "Getar",
 "rt.end": "Saat istirahat selesai",
 "rs.startChime": "Denting saat istirahat mulai",
-"rs.setChime": "Denting saat set dicatat",
 "bn.title": "Peringatan saat aplikasi ditutup",
 "bn.hint": "Menampilkan notifikasi saat istirahat selesai, meski Anda pindah aplikasi atau mengunci ponsel. Beberapa ponsel, terutama iPhone, bisa menundanya atau melewatkannya.",
 "bn.blocked": "Notifikasi Simple Lift diblokir. Izinkan di pengaturan ponsel atau browser.",

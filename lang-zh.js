@@ -678,7 +678,6 @@ I18N.add('zh',{
 "rs.buzz": "振动",
 "rt.end": "休息结束时",
 "rs.startChime": "休息开始时提示音",
-"rs.setChime": "记录一组时提示音",
 "bn.title": "应用关闭时提醒",
 "bn.hint": "休息结束时显示通知，即使你切换了应用或锁屏。部分手机（尤其是 iPhone）可能会延迟或不显示。",
 "bn.blocked": "Simple Lift 的通知已被阻止。请在手机或浏览器设置中允许。",

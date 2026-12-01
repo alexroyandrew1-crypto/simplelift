@@ -699,7 +699,6 @@ I18N.add('nl',{
 "rs.buzz": "Trilling",
 "rt.end": "Als de rust eindigt",
 "rs.startChime": "Belletje als de rust begint",
-"rs.setChime": "Belletje als een set is gelogd",
 "bn.title": "Melding als de app dicht is",
 "bn.hint": "Toont een melding als de rust voorbij is, ook als je van app wisselt of je telefoon vergrendelt. Sommige telefoons, vooral de iPhone, kunnen die vertragen of overslaan.",
 "bn.blocked": "Meldingen voor Simple Lift zijn geblokkeerd. Sta ze toe in de instellingen van je telefoon of browser.",

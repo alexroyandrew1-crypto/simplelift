@@ -699,7 +699,6 @@ I18N.add('tr',{
 "rs.buzz": "Titreşim",
 "rt.end": "Dinlenme bittiğinde",
 "rs.startChime": "Dinlenme başlayınca zil",
-"rs.setChime": "Set kaydedilince zil",
 "bn.title": "Uygulama kapalıyken uyar",
 "bn.hint": "Dinlenme bitince, uygulama değiştirsen veya telefonu kilitlesen bile bildirim gösterir. Bazı telefonlar, özellikle iPhone, bunu geciktirebilir veya atlayabilir.",
 "bn.blocked": "Simple Lift bildirimleri engellendi. Telefon veya tarayıcı ayarlarından izin ver.",

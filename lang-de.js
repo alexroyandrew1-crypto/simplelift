@@ -699,7 +699,6 @@ I18N.add('de',{
 "rs.buzz": "Vibration",
 "rt.end": "Wenn die Pause endet",
 "rs.startChime": "Glockenton, wenn die Pause beginnt",
-"rs.setChime": "Glockenton, wenn ein Satz eingetragen wird",
 "bn.title": "Hinweis bei geschlossener App",
 "bn.hint": "Zeigt eine Benachrichtigung, wenn die Pause endet, auch wenn du die App wechselst oder das Handy sperrst. Manche Handys, vor allem das iPhone, verzögern oder überspringen sie.",
 "bn.blocked": "Benachrichtigungen für Simple Lift sind blockiert. Erlaube sie in den Handy- oder Browsereinstellungen.",

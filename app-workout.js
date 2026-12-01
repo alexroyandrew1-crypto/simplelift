@@ -58,7 +58,7 @@ function todayHTML(plan){
   const liveDone=live?cur.exercises.reduce((s,e)=>s+e.sets.filter(x=>x.done).length,0):0;
   const liveTot=live?cur.exercises.reduce((s,e)=>s+e.sets.length,0):0;
   const tabs=`<div class="daytabs" role="tablist" aria-label="${tA('t.days',{name:plan.name})}">${plan.days.map((x,j)=>`<button class="daytab ${j===sel?'on':''}" role="tab" aria-selected="${j===sel}" style="--dc:${esc(dayColor(x))}" data-act="selDay" data-i="${j}">${esc(x.name)}${x.rest?' 💤':''}</button>`).join('')}</div>`;
-  if(!d)return tabs+homeHub();
+  if(!d)return tabs;
   let body=`<div class="card daycard" style="--dc:${esc(c)}"><div class="between"><div class="grow"><div class="mut">${t('t.plan',{name:esc(plan.name)})}</div><h2 class="dayname">${esc(d.name)} ${sel===nx?`<span class="tag">${t('t.upNext')}</span>`:''}</h2></div>
     <button class="btn sm" data-act="editDay" data-i="${sel}">✎ ${t('title.editDay')}</button></div>`;
   if(d.rest)body+=`<div class="center restbox"><div class="empty-ico" aria-hidden="true">💤</div><h3>${t('day.rest')}</h3><div class="mut">${t('t.restHint')}</div></div></div>`;
@@ -68,7 +68,7 @@ function todayHTML(plan){
     <div class="exlist">${d.exercises.map(e=>{const g=suggest(e),show=firstSug(g),hand=show&&isHand(e)?' '+t('sug.perHand'):'';return `<div class="between lrow"><span>${esc(I18N.exName(e.name))}<br><small class="mut">${esc(sugText(g))}</small></span><span class="right">${e.sets}×${repTxt(e)}<br><small class="dc-txt">${show?esc(num(fmtW(show)))+' '+U()+esc(hand):''}</small></span></div>`}).join('')}</div>
     ${modePicker()}
     <button class="btn full dc-btn" data-act="start" data-i="${sel}">${live?t('home.resume'):t('t.start')}</button></div>`;
-  return tabs+homeHub()+body;
+  return tabs+body;
 }
 function uniqueNames(list){const out=[];list.forEach(n=>{const s=String(n||'').trim();if(!s)return;if(!out.some(x=>x.toLowerCase()===s.toLowerCase()))out.push(s)});return out}
 function planDayNames(){const names=[];(db().plans||[]).forEach(p=>(p.days||[]).forEach(d=>{if(!d.rest)names.push(d.name)}));return uniqueNames(names)}

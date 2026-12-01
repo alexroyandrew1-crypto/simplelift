@@ -699,7 +699,6 @@ I18N.add('fr',{
 "rs.buzz": "Vibration",
 "rt.end": "À la fin du repos",
 "rs.startChime": "Carillon au début du repos",
-"rs.setChime": "Carillon quand une série est notée",
 "bn.title": "Alerte quand l'app est fermée",
 "bn.hint": "Affiche une notification à la fin du repos, même si vous changez d'app ou verrouillez le téléphone. Certains téléphones, surtout l'iPhone, peuvent la retarder ou l'ignorer.",
 "bn.blocked": "Les notifications de Simple Lift sont bloquées. Autorisez-les dans les réglages du téléphone ou du navigateur.",

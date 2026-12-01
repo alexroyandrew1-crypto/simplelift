@@ -22,7 +22,7 @@ function startTimer(sec){if(!restOn()||!db().active)return;const s=Math.max(1,Ma
   if(typeof RestAlert!=='undefined'&&RestAlert.shouldOffer()){RestAlert.offer();if(route.v==='session'&&!$('#bnOffer'))render()}} // v42: offer once, on the first rest
 // v29: optional buzz and chime when a rest starts (only from a set tick, never on restore). Both off by default.
 // If the set-logged chime also plays, the rest-start chime follows it so the two stay distinct.
-function startCue(){const st=db().settings;if('startDing' in st){delete st.startDing;Store.save()}if(st.startBuzz)tap();if(chimeOn('start'))playChime('start',chimeOn('set')?0.24:0)}
+function startCue(){const st=db().settings;if('startDing' in st){delete st.startDing;Store.save()}if(st.startBuzz)tap();if(chimeOn('start'))playChime('start')}
 function runTimer(end,totalMs){const sid=db().active&&db().active.id;if(timer)clearInterval(timer.h);
   const known=totalMs||(db().active&&db().active.restTotal)||Math.max(1000,end-Date.now());
   timer={end,sid,total:known};timer.h=setInterval(renderTimer,250);saveRest();renderTimer()}
@@ -88,13 +88,8 @@ function legalNotice(){const prev=legalAcc();
     <div class="gate-msg" id="gateMsg" role="alert">${gate.msg?esc(gate.msg):''}</div>
     <button class="btn acc full" data-act="gateYes">${t('lg.accept')}</button>
     <button class="btn full" data-act="gateNo">${t('lg.decline')}</button></section>`}
-function homeHub(){
-  const ico={plans:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
-    history:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>',
-    watch:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 6V4h6v2M9 18v2h6v-2"/></svg>',
-    settings:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></svg>'};
-  const tile=(act,label,svg,extra='')=>`<button class="hub" data-act="${act}"${extra}>${svg}<span>${label}</span></button>`;
-  return `<div class="hubs" aria-label="${tA('nav.main')}">${tile('goPlans',t('tab.plans'),ico.plans)}${tile('goHistory',t('tab.history'),ico.history)}${tile('pair',t('watch.pair'),ico.watch)}${tile('goSettings',t('tab.settings'),ico.settings)}</div>`}
+// v43: the Today tile row (Plans, History, Pair a watch, Settings) is gone: it repeated the bottom tabs.
+// Pair a watch stays in Settings > Watch and in the workout's ⋯ menu.
 let gate={doc:null,msg:'',chk:false};
 function renderGate(){const g=$('#gate');if(g)g.remove();document.body.classList.remove('gated')}
 /* Watch settings live on the account. Saving PUTs them; the watch reads them on its next sync. */

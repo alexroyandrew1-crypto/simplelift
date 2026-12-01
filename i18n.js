@@ -740,7 +740,6 @@ const D={en:{
 "rs.buzz": "Vibration",
 "rt.end": "When rest ends",
 "rs.startChime": "Chime when rest starts",
-"rs.setChime": "Chime when a set is logged",
 "bn.title": "Alert when the app is closed",
 "bn.hint": "Shows a notification when rest ends, even if you switch apps or lock your phone. Some phones, iPhone especially, may delay or skip it.",
 "bn.blocked": "Notifications are blocked for Simple Lift. Allow them in your phone or browser settings.",

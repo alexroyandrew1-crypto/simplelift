@@ -699,7 +699,6 @@ I18N.add('es',{
 "rs.buzz": "Vibración",
 "rt.end": "Al terminar el descanso",
 "rs.startChime": "Campanilla cuando empieza el descanso",
-"rs.setChime": "Campanilla al anotar una serie",
 "bn.title": "Avisar con la app cerrada",
 "bn.hint": "Muestra una notificación al terminar el descanso, aunque cambies de app o bloquees el teléfono. Algunos teléfonos, sobre todo iPhone, pueden retrasarla u omitirla.",
 "bn.blocked": "Las notificaciones de Simple Lift están bloqueadas. Permítelas en los ajustes del teléfono o del navegador.",

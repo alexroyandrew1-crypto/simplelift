@@ -10,12 +10,11 @@ home(){
   if(!legalOK())return legalNotice();
   const a=db().active,plan=Store.activePlan();let h=backupNag();
   if(a)h+=`<button class="big acc" data-act="resume">${t('home.resume')}<small>${t('home.inProgress',{day:esc(a.dayName)})}</small></button>`;
-  const hub=homeHub();
   if(plan)return h+todayHTML(plan);
-  if(db().plans.length)return h+`<div class="card empty"><h2>${t('home.pickPlan')}</h2><div class="mut">${t('home.pickPlanHint')}</div><button class="btn acc full" data-act="goPlans">${t('home.goPlans')}</button></div>`+hub;
+  if(db().plans.length)return h+`<div class="card empty"><h2>${t('home.pickPlan')}</h2><div class="mut">${t('home.pickPlanHint')}</div><button class="btn acc full" data-act="goPlans">${t('home.goPlans')}</button></div>`;
   return h+`<div class="card empty"><div class="empty-ico" aria-hidden="true">🏋️</div><h2>${t('home.noPlan')}</h2><div class="mut">${t('home.noPlanHint')}</div>
     <button class="btn acc full" data-act="chooser">${t('plans.new')}</button>
-    ${typeof API_URL==='string'&&API_URL&&!Sync.a.token?`<div class="mut mt3">${t('home.haveAcct')}</div><div class="row mt2"><button class="btn" data-act="account" data-mode="in" data-from="home">${t('ac.signIn')}</button><button class="btn" data-act="account" data-mode="up" data-from="home">${t('ac.create')}</button></div>`:''}</div>`+hub;
+    ${typeof API_URL==='string'&&API_URL&&!Sync.a.token?`<div class="mut mt3">${t('home.haveAcct')}</div><div class="row mt2"><button class="btn" data-act="account" data-mode="in" data-from="home">${t('ac.signIn')}</button><button class="btn" data-act="account" data-mode="up" data-from="home">${t('ac.create')}</button></div>`:''}</div>`;
 },
 plans(){
   const ps=db().plans;

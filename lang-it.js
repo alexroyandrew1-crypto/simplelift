@@ -699,7 +699,6 @@ I18N.add('it',{
 "rs.buzz": "Vibrazione",
 "rt.end": "Quando finisce il recupero",
 "rs.startChime": "Rintocco quando inizia il recupero",
-"rs.setChime": "Rintocco quando segni una serie",
 "bn.title": "Avviso con l'app chiusa",
 "bn.hint": "Mostra una notifica alla fine del recupero, anche se cambi app o blocchi il telefono. Alcuni telefoni, soprattutto iPhone, possono ritardarla o saltarla.",
 "bn.blocked": "Le notifiche di Simple Lift sono bloccate. Consentile nelle impostazioni del telefono o del browser.",
