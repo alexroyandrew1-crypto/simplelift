@@ -116,17 +116,22 @@ async function main() {
     check(st.terms && !st.ack && st.tabs !== 'none', 'Accept with the tick saves the terms and opens Today with the tab bar');
     check(/linear-gradient\(165deg/.test(st.before), 'the app keeps the purple-blue gradient behind every screen');
     st = await page.evaluate(() => {
-      const sh = el => getComputedStyle(el).boxShadow;
-      const prim = document.querySelector('.btn.acc'), sec = document.querySelector('.btn:not(.acc)'), tab = document.querySelector('#tabs button.on');
-      const v = n => getComputedStyle(document.documentElement).getPropertyValue(n);
-      return {prim: sh(prim), sec: sh(sec), tab: sh(tab), primBg: getComputedStyle(prim).backgroundImage,
-        mint: v('--mint-lift'), mintIn: v('--mint-in'), lift: v('--lift'), liftIn: v('--lift-in')};
+      const cs = el => getComputedStyle(el);
+      const prim = document.querySelector('.btn.acc'), sec = document.querySelector('.btn:not(.acc)');
+      const v = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+      const rgb = s => (s.match(/[\d.]+/g) || []).map(Number);
+      return {primBg: cs(prim).backgroundImage, primC: cs(prim).color, primR: parseFloat(cs(prim).borderRadius),
+        primSh: cs(prim).boxShadow, primW: cs(prim).fontWeight, primB: cs(prim).borderTopWidth,
+        secBg: cs(sec).backgroundColor, secC: cs(sec).color, secSh: cs(sec).boxShadow,
+        fill: v('--btn-fill'), ink: v('--btn'), shadow: v('--btn-shadow'), press: v('--btn-press')};
     });
-    const layers = s => (s.match(/rgba?\(/g) || []).length;
-    check(/inset/.test(st.prim) && layers(st.prim) >= 3 && /linear-gradient/.test(st.primBg), 'primary buttons have a mint gradient, an inner highlight and a drop shadow');
-    check(/inset/.test(st.sec) && layers(st.sec) >= 3, 'secondary buttons have an inner highlight and a drop shadow');
-    check(/inset/.test(st.tab) && layers(st.tab) >= 3, 'the active tab has the same kind of depth');
-    check(/inset/.test(st.mint) && st.mint !== st.mintIn && /inset/.test(st.lift) && st.lift !== st.liftIn, 'pressed tokens tighten the shadow under the same inner highlight');
+    const rgb = s => (s.match(/[\d.]+/g) || []).map(Number);
+    check(/#7CF5A8/i.test(st.fill) && /#4FE08A/i.test(st.fill) && /linear-gradient/.test(st.primBg), 'primary buttons use the lime-mint fade (#7CF5A8 to #4FE08A)');
+    check(st.primC === 'rgb(11, 15, 20)' && +st.primW >= 800, 'primary button text is near-black and extra-bold');
+    check(st.primR === 14 && st.primB === '0px' && !/inset/.test(st.primSh), 'primary buttons are 14px, with no border and no inset shine');
+    const sec = rgb(st.secC); check(sec[0] > 200 && sec[1] > 200 && sec[2] > 200, 'secondary buttons use light text on dark glass');
+    check(!/linear-gradient\(180deg,#6af0bc/.test(st.primBg), 'the old 3D green gradient is gone');
+    check(st.shadow && st.press && st.shadow !== st.press, 'pressed state uses a tighter shadow than rest');
 
     // the gradient must not be hidden by an opaque body (short pages showed a dark block over the top of it)
     st = await page.evaluate(() => ({body: getComputedStyle(document.body).backgroundColor, h: document.body.getBoundingClientRect().height}));

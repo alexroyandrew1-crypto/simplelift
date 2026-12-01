@@ -58,8 +58,8 @@ async function main() {
     let s = await card();
     check(!s.h3 && s.chips.map(c => c.t).join('|') === 'Dumbbell Upright Rows|Rear-Delt Flyes', 'an "A or B" exercise has no combined title: its options are the title row');
     check(s.alt === 'Rear-Delt Flyes' && s.chips[1].on && !s.chips[0].on, 'the option done last time is picked on load');
-    // v45 Theme B: the green is a gradient now, so compare with the selected check-mode button itself.
-    check(s.ref && /\(10[56], 2[34]\d, 1[78]\d\)/.test(s.chips[1].bg) && s.chips[1].bg === s.ref && s.chips[0].bg !== s.chips[1].bg, 'the picked option is green like the selected check-mode button');
+    // v45: both use the same lime-mint fill (button A). Compare the chip with the selected check-mode button.
+    check(s.ref && /7CF5A8|4FE08A|124, 245, 168|79, 224, 138/i.test(s.chips[1].bg) && s.chips[1].bg === s.ref && s.chips[0].bg !== s.chips[1].bg, 'the picked option is green like the selected check-mode button');
     check(s.meta && s.last.startsWith('17.5×12') && s.w[0] === 17.5, 'reps/rest and Edit rest stay, and its own weights load ('+s.last+')');
     check(await page.$$eval('.ex-card[data-ex="1"] h3', x => x.length) === 1 && await page.$$eval('.ex-card[data-ex="1"] .alttitle, .ex-card[data-ex="1"] .altchips', x => x.length) === 0, 'a single-name exercise keeps its title and has no chips');
     await page.evaluate(() => scrollTo(0, 0));
