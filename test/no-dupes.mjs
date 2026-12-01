@@ -68,6 +68,8 @@ async function main() {
     const screens = [
       ['today', () => tab('home')],
       ['plans', () => tab('plans')],
+      ['plan-editor', () => document.querySelector('[data-act="edit"]').click()],
+      ['day-editor', () => { document.querySelector('[data-act="openDay"]').click(); }],
       ['history', () => tab('history')],
       ['settings', () => tab('settings')],
       ['workout', () => { tab('home'); return new Promise(r => setTimeout(() => { document.querySelector('[data-act="start"]').click(); r(); }, 200)); }],
@@ -93,7 +95,17 @@ async function main() {
         check(!s.buzz && s.chime === '1', 'settings: Vibration toggles only the start vibration');
         await page.evaluate(() => document.querySelector('#restCard').scrollIntoView());
       }
+      if (name === 'today') {
+        const r = await page.evaluate(() => [...document.querySelectorAll('.exlist .lrow')].map(l => ({right: l.querySelector('.right').textContent.trim(), hint: l.querySelector('small.mut') ? l.querySelector('small.mut').textContent : '', green: !!l.querySelector('.dc-txt')})));
+        check(r.length === 2 && r.every(x => !/lb|kg|per hand/.test(x.right) && !x.green), 'today: the plan list shows sets×reps with no green recommended weight (' + r.map(x => x.right).join(', ') + ')');
+        check(r[0].hint === 'Repeat weight, aim for more reps', 'today: the grey progression hint stays (' + r[0].hint + ')');
+      }
       if (name === 'workout') {
+        const w = await page.evaluate(() => { const c = document.querySelector('.ex-card[data-ex="0"]'), h = c.querySelector('.sugg');
+          return {txt: h ? h.textContent : '', color: h ? getComputedStyle(h).color : '', acc: getComputedStyle(document.body).getPropertyValue('--acc'), w: Store.db.active.exercises[0].sets.map(s => s.w), inp: c.querySelector('[data-bind$=".w"]').value}; });
+        check(w.txt === 'Repeat weight, aim for more reps' && !/Recommended|lb/.test(w.txt), 'workout: only the progression hint shows, no recommended weight (' + w.txt + ')');
+        check(!/61, 207, 151/.test(w.color), 'workout: the hint is not green (' + w.color + ')');
+        check(w.w[0] === 185 && w.inp === '185', 'workout: the weight boxes still prefill with the suggested weight (' + w.w + ')');
         await page.evaluate(() => { window.__chimes = []; document.querySelector('[data-act="setDone"]').click(); });
         await sleep(300);
         const c = await page.evaluate(() => ({chimes: window.__chimes || [], key: localStorage.getItem('simplelift_chime_set')}));

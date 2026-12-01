@@ -65,7 +65,7 @@ function todayHTML(plan){
   else if(!d.exercises.length)body+=`<div class="mut pad">${t('t.noEx')}</div></div>`;
   else body+=`<div class="mut">${t('n.exercise',{n:d.exercises.length})} · ${t('n.set',{n:d.exercises.reduce((s,e)=>s+(+e.sets||0),0)})}</div>
     ${live?`<div class="mut">${t('home.inProgress',{day:esc(cur.dayName)})} · ${t('s.progress',{done:liveDone,tot:liveTot})}</div>`:''}
-    <div class="exlist">${d.exercises.map(e=>{const g=suggest(e),show=firstSug(g),hand=show&&isHand(e)?' '+t('sug.perHand'):'';return `<div class="between lrow"><span>${esc(I18N.exName(e.name))}<br><small class="mut">${esc(sugText(g))}</small></span><span class="right">${e.sets}×${repTxt(e)}<br><small class="dc-txt">${show?esc(num(fmtW(show)))+' '+U()+esc(hand):''}</small></span></div>`}).join('')}</div>
+    <div class="exlist">${d.exercises.map(e=>{const g=suggest(e);return `<div class="between lrow"><span>${esc(I18N.exName(e.name))}<br><small class="mut">${esc(sugText(g))}</small></span><span class="right">${e.sets}×${repTxt(e)}</span></div>`}).join('')}</div>
     ${modePicker()}
     <button class="btn full dc-btn" data-act="start" data-i="${sel}">${live?t('home.resume'):t('t.start')}</button></div>`;
   return tabs+body;
@@ -125,9 +125,6 @@ function liftExperience(){const x=db().settings&&db().settings.experience;if(x==
   const n=(db().history||[]).length;return n>=40?'advanced':n>=12?'intermediate':'beginner'}
 function expFactor(x){return x==='advanced'?1.75:x==='intermediate'?1.35:1}
 function scaledStart(w){if(!w)return w;const f=expFactor(liftExperience());if(f===1)return w;const stepU=U()==='kg'?2.5:5;return Math.max(stepU,Math.round(w*f/stepU)*stepU)}
-function isHand(e){const n=String(e&&e.name||'').toLowerCase();if(/\b(db|dumbbells?|kettlebell|kb)\b/.test(n))return true;
-  const L=typeof libFind==='function'?libFind(e.name):null;return !!(L&&(L.equip==='dumbbell'||L.equip==='kettlebell'))}
-function firstSug(g){return g&&typeof g.wAt==='function'?g.wAt(0):g&&g.w}
 function suggest(e){const l=Store.lastFor(e.name,e.oldId,!!e._exact);const start=e.weight===''||e.weight==null?0:+e.weight;
   if(!l||!l.sets.length){if(start)return{w:start,k:'start',last:null,wAt:()=>start};
     const g=scaledStart(startWeight(e.name,U()));return{w:g,k:g?'sugStart':'bw',last:null,guess:!!g,wAt:()=>g}}
@@ -139,15 +136,14 @@ function suggest(e){const l=Store.lastFor(e.name,e.oldId,!!e._exact);const start
 // Suggestion reason text, in the current language (kept out of suggest() so a language change applies instantly).
 const sugText=g=>t('sug.'+g.k,{n:g.inc,u:U()});
 // Re-translate at render so a language change (and unit switch) is instant; startWorkout stores meta, not baked English.
+// v43: no green recommended weight (Alex). The weight boxes still prefill with it; only the grey progression hint shows.
 function sessionSugg(e){if(!e)return '';
   let g=e.sugg&&typeof e.sugg==='object'?e.sugg:null;
   if(!g){const w0=e.sets&&e.sets[0]&&(e.sets[0].sw??e.sets[0].w);
-    g=suggest({name:e.name,oldId:e.oldId,weight:w0,sets:(e.sets||[]).length,repMin:e.repMin,repMax:e.repMax,type:e.type,lower:e.lower});
-    if(!(g&&(g.w||g.k||g.guess)))return typeof e.sugg==='string'&&e.sugg?`<div class="sugg">↑ ${esc(e.sugg)}</div>`:''}
+    g=suggest({name:e.name,oldId:e.oldId,weight:w0,sets:(e.sets||[]).length,repMin:e.repMin,repMax:e.repMax,type:e.type,lower:e.lower})}
+  if(!(g&&g.k))return '';
   if(g.k==='top')g={...g,inc:step(exType(e)==='lower')};
-  const show=firstSug(g),hand=show&&isHand(e)?' '+t('sug.perHand'):'';
-  const txt=(g.guess&&show?t('sug.guess',{w:num(fmtW(show)),u:U()}):t('sug.rec',{w:show?num(fmtW(show))+' '+U():t('sug.bwLc'),why:sugText(g)}))+hand;
-  return `<div class="sugg">↑ ${esc(txt)}</div>`}
+  return `<div class="mut sugg">${esc(sugText(g))}</div>`}
 const createOpts=()=>`<button class="big" data-act="ai">🧭 ${t('co.guided')}<small>${t('co.guidedHint')}</small></button>
   <button class="big" data-act="newPlan">✎ ${t('co.own')}<small>${t('co.ownHint')}</small></button>
   <button class="big" data-act="paste">📷 ${t('co.copy')}<small>${t('co.copyHint')}</small></button>`;

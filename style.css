@@ -87,7 +87,7 @@ details summary{cursor:pointer;padding:6px 0;min-height:32px}
 .daycard{position:relative;overflow:hidden;border-top:0;padding-top:20px}
 .daycard::before{content:"";position:absolute;inset-inline:0;top:0;height:3px;background:var(--dc)}
 .dayname{margin:2px 0;font-size:calc(28px*var(--fs));font-weight:750}
-.dc-txt{color:var(--dc);font-weight:700}.dc-btn{background:var(--dc);color:#0b0d10;font-weight:750;letter-spacing:-.01em;min-height:52px;border-radius:14px}
+.dc-btn{background:var(--dc);color:#0b0d10;font-weight:750;letter-spacing:-.01em;min-height:52px;border-radius:14px}
 .exlist{margin:12px 0 4px}
 .exlist .lrow>span:first-child{font-weight:650}
 .restbox{padding:var(--s5) 0}
@@ -139,7 +139,7 @@ body.resting .seg.modes.stick{top:calc(118px + env(safe-area-inset-top))}
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
 #appframe.live::before{background:conic-gradient(from -90deg, var(--acc) calc(var(--rest-pct) * 1%), rgba(255,255,255,.08) 0)}
 @media (prefers-reduced-motion:reduce){#appframe::before,main{animation:none;transition:none}}
-.sugg{color:var(--acc);font-size:calc(14px*var(--fs));margin-top:4px}
+.sugg{font-size:calc(14px*var(--fs));margin-top:4px}
 
 /* history / progress */
 .weeknav .btn{min-width:48px}
