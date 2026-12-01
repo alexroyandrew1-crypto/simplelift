@@ -115,6 +115,19 @@ async function main() {
       before: getComputedStyle(document.body, '::before').backgroundImage}));
     check(st.terms && !st.ack && st.tabs !== 'none', 'Accept with the tick saves the terms and opens Today with the tab bar');
     check(/linear-gradient\(165deg/.test(st.before), 'the app keeps the purple-blue gradient behind every screen');
+    st = await page.evaluate(() => {
+      const sh = el => getComputedStyle(el).boxShadow;
+      const prim = document.querySelector('.btn.acc'), sec = document.querySelector('.btn:not(.acc)'), tab = document.querySelector('#tabs button.on');
+      const v = n => getComputedStyle(document.documentElement).getPropertyValue(n);
+      return {prim: sh(prim), sec: sh(sec), tab: sh(tab), primBg: getComputedStyle(prim).backgroundImage,
+        mint: v('--mint-lift'), mintIn: v('--mint-in'), lift: v('--lift'), liftIn: v('--lift-in')};
+    });
+    const layers = s => (s.match(/rgba?\(/g) || []).length;
+    check(/inset/.test(st.prim) && layers(st.prim) >= 3 && /linear-gradient/.test(st.primBg), 'primary buttons have a mint gradient, an inner highlight and a drop shadow');
+    check(/inset/.test(st.sec) && layers(st.sec) >= 3, 'secondary buttons have an inner highlight and a drop shadow');
+    check(/inset/.test(st.tab) && layers(st.tab) >= 3, 'the active tab has the same kind of depth');
+    check(/inset/.test(st.mint) && st.mint !== st.mintIn && /inset/.test(st.lift) && st.lift !== st.liftIn, 'pressed tokens tighten the shadow under the same inner highlight');
+
     // the gradient must not be hidden by an opaque body (short pages showed a dark block over the top of it)
     st = await page.evaluate(() => ({body: getComputedStyle(document.body).backgroundColor, h: document.body.getBoundingClientRect().height}));
     check(st.body === 'rgba(0, 0, 0, 0)', 'the body is transparent so the gradient layer shows through on every screen height');

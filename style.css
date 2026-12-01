@@ -385,3 +385,28 @@ html[dir="rtl"] .legalbox[open] summary .chev{transform:scaleX(-1) rotate(90deg)
 @media (prefers-reduced-motion:reduce){.legalbox summary .chev{transition:none}.btn:active,.big:active,.chip:active,.doclink:active{transform:none}}
 /* The "None" background tile previews the theme gradient it falls back to. */
 .bgopt[data-act="bgNone"]{background:var(--grad)}
+
+/* ===== v45 button depth (Alex: a bit of 3D) ===== */
+/* Soft drop + top inner light + bottom inner shade. No filters. Pressed = 1px down and a tighter shadow. */
+:root{--lift:0 1px 0 rgba(255,255,255,.22) inset,0 -1px 0 rgba(0,0,0,.28) inset,0 4px 10px rgba(6,4,24,.3);
+  --lift-in:0 1px 0 rgba(255,255,255,.12) inset,0 1px 3px rgba(6,4,24,.28);
+  --mint-lift:0 1px 0 rgba(255,255,255,.45) inset,0 -1px 0 rgba(8,50,30,.3) inset,0 5px 12px rgba(10,8,50,.36),0 1px 0 rgba(16,90,58,.22);
+  --mint-in:0 1px 0 rgba(255,255,255,.22) inset,0 1px 3px rgba(10,8,50,.32);
+  --face:linear-gradient(180deg,rgba(255,255,255,.12),transparent 42%,rgba(0,0,0,.16))}
+.btn,.big:not(.ghost),.chip,.doclink,.daytab,.dc-btn,.done,.seg button,nav#tabs button{transition:transform .08s ease,box-shadow .08s ease}
+/* Secondary / glass */
+.btn:not(.acc):not(.bad),.big:not(.acc):not(.ghost),.chip:not(.on),.doclink,.daytab:not(.on),.done:not(.on){background-image:var(--face);box-shadow:var(--lift)}
+.daytab:not(.on){box-shadow:0 1px 0 rgba(255,255,255,.22) inset,inset 0 -3px 0 var(--dc),0 -1px 0 rgba(0,0,0,.2) inset,0 4px 10px rgba(6,4,24,.28)}
+.btn.bad{background-image:var(--face);box-shadow:0 1px 0 rgba(255,200,200,.16) inset,0 -1px 0 rgba(0,0,0,.3) inset,0 4px 10px rgba(6,4,24,.3)}
+/* Primary mint and other filled greens */
+.btn.acc,.big.acc,.updbar,.btn-go,.done.on,.seg button[aria-pressed=true],.alttitle .chip.on,.altchips .chip.on,.chip.on{box-shadow:var(--mint-lift)}
+/* Day-coloured start / selected day chip: a light wash on top of --dc, same inner lights */
+.daytab.on,.dc-btn{background-image:linear-gradient(180deg,rgba(255,255,255,.3),transparent 45%,rgba(0,0,0,.18));box-shadow:0 1px 0 rgba(255,255,255,.42) inset,0 -1px 0 rgba(0,0,0,.28) inset,0 5px 12px rgba(6,4,24,.32)}
+/* Active tab in the dock */
+nav#tabs button.on{background:linear-gradient(180deg,rgba(94,232,178,.3),rgba(61,207,151,.12));box-shadow:0 1px 0 rgba(255,255,255,.22) inset,0 -1px 0 rgba(0,0,0,.25) inset,0 3px 8px rgba(6,4,24,.28),0 0 0 1px rgba(94,232,178,.35)}
+/* Pressed: sink 1px, shadow tightens */
+.btn:active,.big:not(.ghost):active,.chip:active,.doclink:active,.daytab:active,.dc-btn:active,.done:active,.seg button:active,nav#tabs button:active{transform:translateY(1px);box-shadow:var(--lift-in)}
+.btn.acc:active,.big.acc:active,.btn-go:active,.done.on:active,.seg button[aria-pressed=true]:active,.alttitle .chip.on:active,.altchips .chip.on:active,.chip.on:active,.updbar:active{box-shadow:var(--mint-in)}
+.btn:disabled,.chip:disabled,.seg button:disabled,.big:disabled{transform:none;box-shadow:none;opacity:.35}
+@media (prefers-reduced-motion:reduce){.btn,.big,.chip,.doclink,.daytab,.dc-btn,.done,.seg button,nav#tabs button{transition:none}
+.btn:active,.big:active,.chip:active,.doclink:active,.daytab:active,.dc-btn:active,.done:active,.seg button:active,nav#tabs button:active{transform:none}}
