@@ -1,17 +1,17 @@
-// v45: the Progress tab (it was History). Everything here is worked out from db().history and the active plan; nothing new is stored.
-// Sections, top to bottom: week summary (goal = the active plan's training days, weekly streak), Pinned sets (pins.js),
+// v47: the Progress tab (it was History). Everything here is worked out from db().history and the active plan; nothing new is stored.
+// Sections, top to bottom: week summary (goal = the active plan's training days, day streak from streak.js), Pinned sets (pins.js),
 // personal records (best set per exercise, est. 1RM, NEW), an 8-week trend chart, then the history list (app-views.js).
 // One pass over the log per render, so a log of thousands of workouts stays quick. Names are always escaped.
 'use strict';
 const PG_WEEK=7*864e5,PG_ROWS=30;
-const pgMonday=ts=>{const d=new Date(ts);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()};
+// pgMonday lives in streak.js (loaded first)
 const pgWeekNo=mon=>Math.round(mon/PG_WEEK); // Monday timestamp -> week number (rounding absorbs daylight-saving hours)
 const pgBetter=(a,b)=>a.w>b.w||(a.w===b.w&&a.r>b.r);
 const pgCompact=v=>I18N.num(v,{notation:'compact',maximumFractionDigits:1});
 const pgE1rm=(w,r)=>r>=1&&r<=12?(r===1?w:w*(1+r/30)):0; // Epley; beyond 12 reps it is a poor guess, so it is left out
 function pgGoal(){const p=Store.activePlan(),n=p&&Array.isArray(p.days)?p.days.filter(d=>d&&!d.rest).length:0;return n>0?Math.min(7,n):3}
 function pgStats(){
-  const d=db(),u=U(),now=Date.now(),mon=pgMonday(now),thisNo=pgWeekNo(mon),wks=new Map(),ex=new Map(),prW=new Map(),dots=[0,0,0,0,0,0,0];
+  const d=db(),u=U(),now=Date.now(),mon=pgMonday(now),thisNo=pgWeekNo(mon),wks=new Map(),ex=new Map(),prW=new Map();
   const sorted=d.history.slice().sort((a,b)=>a.date-b.date);let first=Infinity;
   for(const w of sorted){
     const wn=pgWeekNo(pgMonday(w.date)),wu=w.units||u,local=new Map();let vol=0;if(wn<first)first=wn;
@@ -20,25 +20,24 @@ function pgStats(){
         if(!name||wt<=0)continue;const k=name.toLowerCase(),c=local.get(k);if(!c||pgBetter({w:wt,r},c))local.set(k,{name,w:wt,r})}}
     let o=wks.get(wn);if(!o){o={n:0,vol:0,min:0,minN:0};wks.set(wn,o)}
     o.n++;o.vol+=vol;if(+w.minutes>0){o.min+=+w.minutes;o.minN++}
-    if(wn===thisNo)dots[(new Date(w.date).getDay()+6)%7]=1;
     local.forEach((c,k)=>{const x=ex.get(k);
       if(!x){ex.set(k,{name:c.name,sessions:1,w:c.w,r:c.r,date:w.date,day:w.dayName||'',id:w.id});return}
       x.sessions++;
       if(pgBetter(c,x)){x.name=c.name;x.w=c.w;x.r=c.r;x.date=w.date;x.day=w.dayName||'';x.id=w.id;const a=prW.get(w.id)||[];a.push({name:c.name,w:c.w,r:c.r});prW.set(w.id,a)}})}
-  // weekly streak: a week counts when it has at least one workout; the running week does not break it until it is over
-  const nos=[...wks.keys()].filter(k=>wks.get(k).n>0).sort((a,b)=>a-b);let best=0,run=0,cur=0;
-  nos.forEach((k,i)=>{run=i&&k===nos[i-1]+1?run+1:1;if(run>best)best=run;if(i===nos.length-1&&(k===thisNo||k===thisNo-1))cur=run});
+  const st=pgDayStreak(d.history,Store.activePlan(),now);
   const tw=wks.get(thisNo)||{n:0,vol:0},lw=wks.get(thisNo-1)||{vol:0};
   const recs=[...ex.values()].sort((a,b)=>b.date-a.date||b.w-a.w);
-  return{wks,recs,prW,first,thisNo,mon,dots,streak:cur,best,goal:pgGoal(),n:tw.n,vol:tw.vol,lastVol:lw.vol,today:(new Date().getDay()+6)%7}}
+  return{wks,recs,prW,first,thisNo,mon,dots:st.dots,streak:st.streak,best:st.best,goal:pgGoal(),n:tw.n,vol:tw.vol,lastVol:lw.vol,today:st.today}}
 function pgSummary(S){
   const done=S.n>=S.goal,head=!S.n?t('pg.head0'):done?t('pg.headDone',{n:S.n}):t('pg.headMid',{n:S.n,g:S.goal});
-  const days=S.dots.map((on,i)=>`<div class="pgd${on?' on':''}${i===S.today?' today':''}"><b aria-hidden="true">${on?'✓':''}</b><span aria-hidden="true">${esc(I18N.weekday(i).slice(0,2))}</span></div>`).join('');
+  const days=S.dots.map((on,i)=>`<div class="pgd${on==='w'?' on':''}${on==='r'?' rest':''}${i===S.today?' today':''}"><b aria-hidden="true">${on==='w'?'✓':on==='r'?esc(t('pg.rest')):''}</b><span aria-hidden="true">${esc(I18N.weekday(i).slice(0,2))}</span></div>`).join('');
   const pct=Math.min(100,Math.round(S.n/S.goal*100)),u=esc(U());
+  const restN=S.dots.filter(x=>x==='r').length;
+  const weekAria=tA('pg.tWk')+': '+S.n+' / '+S.goal+(restN?'; '+restN+' '+tA('pg.rest'):'');
   return `<div class="card pghero" id="pgSummary"><div class="pgkick"><span aria-hidden="true">🔥</span> ${S.streak?t('pg.streakN',{n:S.streak}):t('pg.streak0')}</div>
-    <h2 class="pghead">${head}</h2><div class="pgdays" role="img" aria-label="${tA('pg.tWk')}: ${S.n} / ${S.goal}">${days}</div>
+    <h2 class="pghead">${head}</h2><div class="pgdays" role="img" aria-label="${weekAria}">${days}</div>
     <div class="pgstats"><div class="pgst"><div class="pgv">${num(S.n)}<small> / ${num(S.goal)}</small></div><div class="pgl">${t('pg.tWk')}</div><div class="pgbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${tA('pg.tWk')}"><i style="width:${pct}%"></i></div></div>
-      <div class="pgst"><div class="pgv">${num(S.streak)}<small> ${t('pg.wk')}</small></div><div class="pgl">${t('pg.tStreak')}</div><div class="pgdl">${t('pg.best',{n:num(S.best)})}</div></div>
+      <div class="pgst"><div class="pgv">${num(S.streak)}<small> ${t('pg.day')}</small></div><div class="pgl">${t('pg.tStreak')}</div><div class="pgdl">${t('pg.best',{n:num(S.best)})}</div></div>
       <div class="pgst"><div class="pgv">${pgCompact(Math.round(S.vol))}<small> ${u}</small></div><div class="pgl">${t('pg.tVol')}</div><div class="pgdl">${t('pg.lastWk',{v:pgCompact(Math.round(S.lastVol))})}</div></div></div></div>`}
 function pgRecords(S,p){
   if(!S.recs.length)return '';

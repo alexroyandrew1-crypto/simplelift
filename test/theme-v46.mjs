@@ -22,7 +22,7 @@ const KEYS = ['bg.blue', 'sec.customize', 'sec.customizeHint', 'sec.workHint', '
 
 const ver = read('config.js').match(/APP_VERSION='(\d+)'/)[1];
 const cache = read('sw.js').match(/const C='simplelift-v(\d+)'/)[1];
-check(ver === '46' && cache === '46', 'APP_VERSION and the service worker cache are both v46');
+check(+ver >= 46 && cache === ver, 'APP_VERSION and the service worker cache match (v' + ver + ', at least v46)');
 for (const l of LANGS) {
   const s = read(l === 'en' ? 'i18n.js' : `lang-${l}.js`);
   const missing = KEYS.filter(k => !new RegExp('"' + k.replace('.', '\\.') + '": "').test(s));
