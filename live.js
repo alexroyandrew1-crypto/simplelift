@@ -84,7 +84,16 @@ var Live = {
     if (p && !this.btTried) {
       this.btTried = true;
       const onMsg = e => this.onBt(e);
-      const onStat = e => { this.wear = !!(e && e.wearConnected); this.bt = !!(e && (e.connected || e.wearConnected)); if (typeof render === 'function') render(); };
+      const onStat = e => {
+        this.wear = !!(e && e.wearConnected); this.bt = !!(e && (e.connected || e.wearConnected));
+        // The plugin sends a status after every message, and the watch repeats its snapshot every 3 s. Redraw only when the link really changed,
+        // and on the workout screen just swap the one line, so the page does not rebuild (fade-in, lost scroll) while you lift.
+        const on = !!(this.wear || this.bt), line = typeof document !== 'undefined' && document.getElementById('linkLine');
+        if (line && typeof route !== 'undefined' && route.v === 'session') { line.textContent = t(on ? 'link.connected' : 'link.offline'); this._shown = on; return; }
+        if (this._shown === on) return;
+        this._shown = on;
+        if (typeof render === 'function') render();
+      };
       try { const h = p.addListener && p.addListener('message', onMsg); if (h && h.catch) h.catch(() => {}); } catch (e) {}
       try { const h = p.addListener && p.addListener('status', onStat); if (h && h.catch) h.catch(() => {}); } catch (e) {}
       try { const s = p.start && p.start(); if (s && s.catch) s.catch(() => {}); } catch (e) {}
@@ -188,8 +197,23 @@ var Live = {
     this.quiet = true;
     try { this.apply(snap); } finally { this.quiet = false; }
   },
+  // What the workout screen draws apart from the weight and rep numbers. If this is unchanged, an incoming snapshot only needs the numbers patched in.
+  shape() {
+    const a = db().active; if (!a) return '';
+    return JSON.stringify([a.id, a.focus | 0, a.order, typeof sessionMode === "function" ? sessionMode() : a.checkMode, a.restEnd || 0, a.finPending | 0,
+      (a.exercises || []).map(e => (e.sets || []).map(x => x.done ? 1 : 0))]);
+  },
+  patchSets() {
+    const a = db().active, put = (el, v) => { if (el.value !== String(v)) el.value = v; };
+    (a.exercises || []).forEach((e, j) => (e.sets || []).forEach((x, k) => {
+      const w = document.querySelector(`[data-bind="set.${j}.${k}.w"]`), r = document.querySelector(`[data-bind="set.${j}.${k}.r"]`);
+      if (!w || !r) return;
+      put(w, x.w === '' || x.w == null ? '' : fmtW(x.w)); w.classList.toggle('sugw', x.ws === 's');
+      put(r, x.r);
+    }));
+  },
   apply(snap) {
-    const units = U();
+    const units = U(), shapeBefore = this.shape();
     db().settings.checkMode = LiveSnap.norm(snap.mode);
     if (snap.drop) {
       this.closed[snap.id] = 1;
@@ -208,15 +232,21 @@ var Live = {
       finishWorkout();
       return;
     }
+    let jump = false;
     if (!db().active || db().active.id !== snap.id) {
+      jump = true;
       db().active = this.build(snap, units);
       clearSessionMarker();
       if (typeof route === 'undefined' || route.v !== 'session') go('session');
       else render();
-    } else this.merge(db().active, snap, units);
+    } else { jump = (db().active.focus | 0) !== (snap.idx | 0); this.merge(db().active, snap, units); }
     Store.save(true);
     if (typeof resumeRest === 'function') resumeRest();
-    if (route.v === 'session') { render(); scrollToFocus(); }
+    // Redraw with the new numbers, but only scroll to the exercise when the workout just opened or the watch moved to another exercise.
+    if (route.v !== 'session') return;
+    // Only weights or reps changed (the watch edited a set, or this is the echo of your own edit): patch the boxes, do not redraw.
+    if (!jump && shapeBefore === this.shape()) { this.patchSets(); return; }
+    const y = window.scrollY; render(); if (jump) scrollToFocus(); else window.scrollTo(0, y);
   },
   recentDay(snap) {
     const now = Date.now();
