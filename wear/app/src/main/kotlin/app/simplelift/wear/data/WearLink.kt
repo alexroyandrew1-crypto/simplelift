@@ -33,7 +33,14 @@ object WearBus {
 class WearListener : WearableListenerService() {
     override fun onMessageReceived(event: MessageEvent) {
         if (event.path != WearLink.PATH) return
-        WearBus.post(event.data.toString(Charsets.UTF_8))
+        val raw = event.data.toString(Charsets.UTF_8)
+        val open = OpenRequest.parse(raw)
+        if (open != null) {
+            // The phone could not launch the app. If it is already open, the snapshot does the rest.
+            if (WearBus.listener == null) StartNotice.show(this, open.id, open.title)
+            return
+        }
+        WearBus.post(raw)
     }
 
     override fun onDataChanged(events: DataEventBuffer) {
@@ -44,6 +51,18 @@ class WearListener : WearableListenerService() {
             val raw = item.data
             if (raw == null || raw.isEmpty()) continue
             WearBus.post(raw.toString(Charsets.UTF_8))
+        }
+    }
+}
+
+/** {"t":"open","id":"…","name":"Push"} from the phone when RemoteActivityHelper could not start the app. */
+data class OpenRequest(val id: String, val title: String) {
+    companion object {
+        fun parse(raw: String): OpenRequest? = try {
+            val o = org.json.JSONObject(raw)
+            if (o.optString("t") != "open" || o.optString("id").isBlank()) null else OpenRequest(o.optString("id"), o.optString("name"))
+        } catch (e: Exception) {
+            null
         }
     }
 }
@@ -86,6 +105,20 @@ class WearLink(context: Context) {
             }
         }
         return sent
+    }
+
+    /** The phone's current snapshot data item, so a fresh launch shows the workout without waiting for a poll. */
+    suspend fun latestFromPhone(): String? = try {
+        val local = Wearable.getNodeClient(app).localNode.await().id
+        val items = Wearable.getDataClient(app).dataItems.await()
+        try {
+            items.firstOrNull { it.uri.path == DATA && it.uri.host != local && it.data?.isNotEmpty() == true }
+                ?.data?.toString(Charsets.UTF_8)
+        } finally {
+            items.release()
+        }
+    } catch (e: Exception) {
+        null
     }
 
     companion object {

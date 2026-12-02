@@ -17,6 +17,8 @@ dependencies {
     implementation "androidx.appcompat:appcompat:1.7.0"
     implementation "com.garmin.connectiq:ciq-companion-app-sdk:2.2.0@aar"
     implementation "com.google.android.gms:play-services-wearable:19.0.0"
+    // Starts the watch app when the phone starts a workout (RemoteActivityHelper).
+    implementation "androidx.wear:wear-remote-interactions:1.1.0"
     // Provided by the Capacitor app that includes this module.
     implementation project(':capacitor-android')
 }

@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -21,7 +22,7 @@ fun DrainBorder(left: Int, total: Int) {
         val inset = stroke / 2 + 4.dp.toPx()
         val arc = Size(size.width - inset * 2, size.height - inset * 2)
         drawArc(
-            color = Color(0x29FFFFFF),
+            color = Color(0x24FFFFFF),
             startAngle = 0f,
             sweepAngle = 360f,
             useCenter = false,
@@ -30,7 +31,7 @@ fun DrainBorder(left: Int, total: Int) {
             style = Stroke(width = stroke, cap = StrokeCap.Round)
         )
         drawArc(
-            color = if (left <= 10) Color(0xFFF5C16C) else Color(0xFF3DCF97),
+            brush = if (left <= 10) Brush.linearGradient(listOf(Color(0xFFF5C16C), Color(0xFFF5C16C))) else Brush.linearGradient(listOf(Color(0xFF7CF5A8), Color(0xFF4FE08A))),
             startAngle = -90f,
             sweepAngle = 360f * frac,
             useCenter = false,

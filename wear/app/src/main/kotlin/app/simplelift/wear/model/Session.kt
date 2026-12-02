@@ -54,6 +54,58 @@ data class Session(
         return updated.bump()
     }
 
+    /** -/+ one step on a set's weight (5 lb or 2.5 kg, exact), copied down to later open sets like the phone. */
+    fun stepWeight(ex: Int, set: Int, dir: Int): Session {
+        val rows = exercises.getOrNull(ex)?.sets ?: return this
+        val row = rows.getOrNull(set) ?: return this
+        val next = Weights.step(row, dir)
+        val updated = rows.mapIndexed { k, it ->
+            when {
+                k == set -> next
+                k > set && !it.done -> it.copy(weightLb = next.weightLb, unit = next.unit, exact = next.exact)
+                else -> it
+            }
+        }
+        return replace(ex, exercises[ex].copy(sets = updated)).copy(index = ex).bump()
+    }
+
+    /** -/+ one rep on this set only, 1..99. */
+    fun stepReps(ex: Int, set: Int, dir: Int): Session {
+        val row = exercises.getOrNull(ex)?.sets?.getOrNull(set) ?: return this
+        val reps = (row.reps + dir).coerceIn(MIN_REPS, MAX_REPS)
+        if (reps == row.reps) return this
+        return edit(ex, set) { it.copy(reps = reps) }.copy(index = ex).bump()
+    }
+
+    /** Phone rule: + set copies the last set (not done). The server keeps at most 12 sets. */
+    fun addSet(ex: Int): Session {
+        val e = exercises.getOrNull(ex) ?: return this
+        if (e.sets.size >= MAX_SETS) return this
+        val last = e.sets.lastOrNull()
+        val added = last?.copy(done = false) ?: LiftSet(0, 8, false)
+        return replace(ex, e.copy(sets = e.sets + added)).copy(index = ex).bump()
+    }
+
+    /** Phone rule: - set drops the last set and is not offered when only one is left. */
+    fun removeSet(ex: Int): Session {
+        val e = exercises.getOrNull(ex) ?: return this
+        if (e.sets.size <= 1) return this
+        return replace(ex, e.copy(sets = e.sets.dropLast(1))).copy(index = ex).bump()
+    }
+
+    fun skipRest(): Session = if (restUntil == 0L && restTotal == 0) this else copy(restUntil = 0, restTotal = 0).bump()
+
+    /** Same rule as the Garmin app: next open set in this exercise, else the first open set of a later exercise. */
+    fun nextUp(fromEx: Int = index): Pair<Int, Int>? {
+        val here = exercises.getOrNull(fromEx)?.sets?.indexOfFirst { !it.done } ?: -1
+        if (here >= 0) return fromEx to here
+        for (i in (fromEx + 1) until exercises.size) {
+            val k = exercises[i].sets.indexOfFirst { !it.done }
+            if (k >= 0) return i to k
+        }
+        return null
+    }
+
     fun manualRest(ex: Int, nowSec: Long): Session = startRest(ex, nowSec).copy(index = ex).bump()
 
     fun cycleMode(): Session = copy(mode = CheckMode.cycle(mode)).bump()
@@ -204,6 +256,10 @@ data class Session(
     }
 
     companion object {
+        const val MAX_SETS = 12
+        const val MIN_REPS = 1
+        const val MAX_REPS = 99
+
         fun fromParsed(parsed: ParsedWorkout, planId: String, day: Int, id: String, nowSec: Long, mode: CheckMode? = null): Session {
             return Session(
                 id = id,

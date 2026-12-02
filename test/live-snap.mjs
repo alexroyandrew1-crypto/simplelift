@@ -71,5 +71,29 @@ const legacy = { t: 'snap', id: 'old', fin: 1, src: 'w', ex: [{ n: 'Squat', s: [
 check(LiveSnap.historyFrom(legacy, 'kg').exercises[0].sets[0].w === 60, 'an old whole-pound snapshot still plate-rounds');
 check(LiveSnap.decode({ w: 135, u: 'kg', v: 61.25 }, 'kg') === 61.25, 'exact fields win over the legacy pounds');
 
+// Sets added or removed on the other device (watch + Add set / - Remove set) follow on merge.
+const open3 = {
+  id: 'm1', rev: 1, checkMode: 'set', dayIndex: 0, dayName: 'Push', planId: 'p', focus: 0, started: 1000,
+  exercises: [
+    { name: 'Bench', rest: 90, sets: [{ w: 75, r: 8, done: true }, { w: 75, r: 10, done: false }, { w: 75, r: 12, done: false }] },
+    { name: 'Row', rest: 60, sets: [{ w: 40, r: 10, done: false }, { w: 40, r: 10, done: false }] }
+  ]
+};
+const watchSnap = {
+  t: 'snap', id: 'm1', rev: 5, src: 'w', at: 2000, mode: 'set', idx: 0, ord: [0, 1], rest: 0,
+  ex: [
+    { n: 'Bench', rest: 90, s: [{ w: 75, r: 8, d: 1 }, { w: 80, r: 10, d: 0 }] },
+    { n: 'Row', rest: 60, s: [{ w: 40, r: 10, d: 0 }, { w: 40, r: 10, d: 0 }, { w: 40, r: 10, d: 0 }] }
+  ]
+};
+Live.merge(open3, watchSnap, 'lb');
+check(open3.exercises[0].sets.length === 2, 'a set removed on the watch is removed on the phone');
+check(open3.exercises[0].sets[1].w === 80 && open3.exercises[0].sets[0].done === true, 'remaining sets keep the watch values');
+check(open3.exercises[1].sets.length === 3 && open3.exercises[1].sets[2].done === false, 'a set added on the watch is added on the phone');
+check(open3.rev === 5, 'merge takes the snapshot rev');
+const kgSnap = { ...watchSnap, rev: 6, ex: [{ n: 'Bench', rest: 90, s: [{ w: 141, u: 'kg', v: 63.75, r: 10, d: 0 }] }, watchSnap.ex[1]] };
+Live.merge(open3, kgSnap, 'kg');
+check(open3.exercises[0].sets.length === 1 && open3.exercises[0].sets[0].w === 63.75, 'an exact 2.5 kg step from the watch stays exact and the set count follows');
+
 if (failed) process.exit(1);
 console.log('live-snap: all checks passed');
