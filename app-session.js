@@ -2,7 +2,7 @@
 'use strict';
 /* ---------- rest timer ---------- */
 // v24: finishing the last set of an exercise glides to the next exercise that still has sets to do (or to Finish).
-// The target lands below the sticky header and above every bar floating at the bottom (rest timer, Finish bar, tabs).
+// The target lands below the sticky header and above any bar still floating at the bottom (tab bar). The check-mode row and Finish stay in the page flow.
 const AUTO_NEXT_MS=300;
 function bottomBars(){let lim=innerHeight;for(const el of document.querySelectorAll('.sessfoot,nav#tabs')){const r=el.getBoundingClientRect();
   const st=getComputedStyle(el);if(!r.height||st.display==='none'||st.visibility==='hidden')continue;if(r.bottom>=innerHeight-2||st.position==='fixed'||st.position==='sticky')lim=Math.min(lim,r.top)}return lim}

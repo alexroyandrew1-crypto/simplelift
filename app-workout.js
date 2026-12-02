@@ -52,8 +52,7 @@ function normMode(m){return CHECK_MODES.includes(m)?m:'set'}
 function checkMode(){return normMode(db().settings&&db().settings.checkMode)}
 function sessionMode(){const a=db().active;return a&&CHECK_MODES.includes(a.checkMode)?a.checkMode:checkMode()}
 function modePicker(){const m=route.v==='session'?sessionMode():checkMode();
-  const stick=route.v==='session'?' stick':'';
-  return `<div class="seg modes${stick}" id="modePicker" role="radiogroup" aria-label="${tA('cm.aria')}">${CHECK_MODES.map(k=>`<button type="button" role="radio" data-act="checkMode" data-v="${k}" aria-checked="${m===k}" aria-pressed="${m===k}">${t('cm.'+k)}</button>`).join('')}</div>`}
+  return `<div class="seg modes" id="modePicker" role="radiogroup" aria-label="${tA('cm.aria')}">${CHECK_MODES.map(k=>`<button type="button" role="radio" data-act="checkMode" data-v="${k}" aria-checked="${m===k}" aria-pressed="${m===k}">${t('cm.'+k)}</button>`).join('')}</div>`}
 function setCheckMode(v){if(!CHECK_MODES.includes(v))return;db().settings.checkMode=v;
   const a=db().active,plan=Store.activePlan();
   const here=a&&(route.v==='session'||(route.v==='home'&&plan&&a.planId===plan.id&&a.dayIndex===(route.p.sel??a.dayIndex)));

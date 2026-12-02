@@ -132,9 +132,7 @@ function scrollToFocus(){
   const a=db().active;if(!a||route.v!=='session')return;
   const card=document.querySelector(`.ex-card[data-ex="${a.focus|0}"]`);if(!card)return;
   const hdr=($('header')||{getBoundingClientRect:()=>({bottom:0})}).getBoundingClientRect().bottom;
-  const pick=document.querySelector('#modePicker');
-  const extra=pick?pick.getBoundingClientRect().height+8:0;
-  scrollTo({top:Math.max(0,scrollY+card.getBoundingClientRect().top-hdr-extra-8),behavior:'auto'});
+  scrollTo({top:Math.max(0,scrollY+card.getBoundingClientRect().top-hdr-8),behavior:'auto'});
 }
 function noteFocus(j){const a=db().active;if(a&&j>=0&&a.exercises&&j<a.exercises.length)a.focus=j}
 

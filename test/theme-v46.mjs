@@ -34,6 +34,8 @@ check(!/#1d3fb0|#1a4bdb|#16115c|#0b0620/.test(css + read('index.html') + read('m
 check(/#0a0828/.test(read('index.html')) && /#0a0828/.test(read('manifest.json')), 'theme-color and manifest use the darker blue');
 check(/data-act="setSec"/.test(read('app-views.js')) && /setSec-\$\{k\}/.test(read('app-views.js')), 'Settings is a list of groups that open subpages');
 check(/THEME_VER=46/.test(read('app-workout.js')) && /kind:'blue'/.test(read('app-workout.js')), 'legacy kind none is migrated to blue at themeVer 46');
+check(!/\.seg\.modes\.stick\s*\{/.test(css) && !/\.sessfoot\{[^}]*position:\s*sticky/.test(css) && !/stick'\s*\?/.test(read('app-workout.js')), 'the workout check-mode row and Finish bar are not sticky');
+
 
 const server = http.createServer((req, res) => {
   let u = decodeURIComponent(req.url.split('?')[0]); if (u === '/') u = '/index.html';
