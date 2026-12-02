@@ -1,21 +1,17 @@
 package app.simplelift.wear
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import app.simplelift.wear.data.ApiClient
@@ -26,14 +22,11 @@ import app.simplelift.wear.data.WearBus
 import app.simplelift.wear.data.WearLink
 import app.simplelift.wear.model.Incoming
 import app.simplelift.wear.model.Payloads
-import app.simplelift.wear.ui.Bg
-import app.simplelift.wear.ui.DoneScreen
-import app.simplelift.wear.ui.HeartChip
-import app.simplelift.wear.ui.PairScreen
-import app.simplelift.wear.ui.PlansScreen
-import app.simplelift.wear.ui.SettingsScreen
-import app.simplelift.wear.ui.WearTheme
-import app.simplelift.wear.ui.WorkoutScreen
+import app.simplelift.wear.data.LaunchLink
+import app.simplelift.wear.data.StartNotice
+import app.simplelift.wear.ui.AppActions
+import app.simplelift.wear.ui.WatchApp
+import app.simplelift.wear.ui.WorkoutActions
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -41,7 +34,8 @@ class MainActivity : ComponentActivity() {
     private val store by lazy { TokenStore(this) }
     private val heart by lazy { HeartRateMonitor(this) }
     private val motion by lazy { MotionFeed(this) }
-    private val controller by lazy { WearController(store, ApiClient(), WearLink(this)) }
+    private val link by lazy { WearLink(this) }
+    private val controller by lazy { WearController(store, ApiClient(), link) }
     private var frame by mutableIntStateOf(0)
     private val sensorPermission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         if (controller.ui.screen == Screen.Workout) lifecycleScope.launch { heart.start() }
@@ -65,38 +59,11 @@ class MainActivity : ComponentActivity() {
         setContent {
             frame.let { }
             val ui = controller.ui
-            WearTheme {
-                Box(Modifier.fillMaxSize().background(Bg)) {
-                    when (ui.screen) {
-                        Screen.Pair -> PairScreen(ui.pairCode, ui.pairNote, { controller.retryPair() }, { controller.skipPair() })
-                        Screen.Plans -> PlansScreen(ui.days, ui.syncNote, { controller.openDay(it) }, { controller.showSettings() })
-                        Screen.Workout -> ui.session?.let { session ->
-                            WorkoutScreen(
-                                session, ui.nowSec,
-                                { controller.cycleMode() },
-                                { controller.toggleSet(it) },
-                                { controller.toggleExercise() },
-                                { controller.startRest() },
-                                { controller.shift(-1) },
-                                { controller.shift(1) },
-                                { lifecycleScope.launch { controller.finish() }; Unit },
-                                { controller.undo() }
-                            )
-                        }
-                        Screen.Done -> DoneScreen(ui.session?.title ?: "Workout", ui.syncNote) {
-                            controller.showPlans()
-                            lifecycleScope.launch { controller.refreshPlans() }
-                            Unit
-                        }
-                        Screen.Settings -> SettingsScreen(ui.autoOn, { controller.toggleAuto(it) }, { controller.unpair() }, { controller.backFromSettings() })
-                    }
-                    val bpm = ui.bpm
-                    if (ui.screen == Screen.Workout && ui.showHr && bpm != null) {
-                        HeartChip(bpm, Modifier.align(Alignment.TopCenter).padding(top = 4.dp))
-                    }
-                }
-            }
+            BackHandler(enabled = backHandled(ui)) { onBackInApp() }
+            WatchApp(ui, actions)
         }
+        handleLaunch(intent)
+        lifecycleScope.launch { link.latestFromPhone()?.let { WearBus.post(it) } }
         lifecycleScope.launch {
             while (true) {
                 delay(1000)
@@ -104,6 +71,75 @@ class MainActivity : ComponentActivity() {
             }
         }
         lifecycleScope.launch { controller.start(WearController.modelName()) }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleLaunch(intent)
+    }
+
+    /** Opened by the phone (RemoteActivityHelper deep link) or by the "Workout started" notification. */
+    private fun handleLaunch(intent: Intent?) {
+        val data = intent?.data ?: return
+        if (data.scheme != LaunchLink.SCHEME || data.host != LaunchLink.HOST) return
+        StartNotice.cancel(this)
+        controller.expectFromPhone(data.getQueryParameter("id"))
+        lifecycleScope.launch { link.latestFromPhone()?.let { WearBus.post(it) } }
+    }
+
+    private fun backHandled(ui: UiState): Boolean = when (ui.screen) {
+        Screen.Workout, Screen.SetOptions, Screen.FinishMenu, Screen.Settings -> true
+        else -> false
+    }
+
+    /** Back button: leave an edit, close a sub-screen, or open the Finish menu (Garmin's Back = Finish). */
+    private fun onBackInApp() {
+        val ui = controller.ui
+        when {
+            ui.screen == Screen.Workout && ui.edit != EditField.None -> controller.endEdit()
+            ui.screen == Screen.Workout -> controller.showFinishMenu()
+            ui.screen == Screen.SetOptions || ui.screen == Screen.FinishMenu -> controller.keepLifting()
+            ui.screen == Screen.Settings -> controller.backFromSettings()
+        }
+    }
+
+    private val actions by lazy {
+        AppActions(
+            workout = WorkoutActions(
+                onMode = { controller.cycleMode() },
+                onCheck = { controller.check() },
+                onSelect = { controller.selectSet(it) },
+                onEdit = { controller.editField(it) },
+                onStep = { controller.stepEdit(it) },
+                onEndEdit = { controller.endEdit() },
+                onSetOptions = { controller.showSetOptions() },
+                onSkipRest = { controller.skipRest() },
+                onPrev = { controller.shift(-1) },
+                onNext = { controller.shift(1) },
+                onFinish = { controller.showFinishMenu() },
+                onUndo = { controller.undo() }
+            ),
+            onRetryPair = { controller.retryPair() },
+            onSkipPair = { controller.skipPair() },
+            onResume = { controller.resume() },
+            onOpenDay = { controller.openDay(it) },
+            onSettings = { controller.showSettings() },
+            onPlans = {
+                controller.showPlans()
+                lifecycleScope.launch { controller.refreshPlans() }
+            },
+            onToggleAuto = { controller.toggleAuto(it) },
+            onUnpair = { controller.unpair() },
+            onBackFromSettings = { controller.backFromSettings() },
+            onAddSet = { controller.addSet() },
+            onRemoveSet = { controller.removeSet() },
+            onCloseSetOptions = { controller.keepLifting() },
+            onSave = { lifecycleScope.launch { controller.finish() } },
+            onKeepLifting = { controller.keepLifting() },
+            onExitLater = { controller.exitSaveLater() },
+            onOpenIncoming = { controller.openIncoming() }
+        )
     }
 
     override fun onDestroy() {
@@ -129,6 +165,11 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
-        private val SENSOR_PERMS = arrayOf(Manifest.permission.BODY_SENSORS, Manifest.permission.ACTIVITY_RECOGNITION)
+        private val SENSOR_PERMS = buildList {
+            add(Manifest.permission.BODY_SENSORS)
+            add(Manifest.permission.ACTIVITY_RECOGNITION)
+            // Needed for the "Workout started on phone" fallback notice on Wear OS 4+.
+            if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
+        }.toTypedArray()
     }
 }

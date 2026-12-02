@@ -18,7 +18,10 @@ import app.simplelift.wear.model.Session
 import app.simplelift.wear.model.WireSnap
 import kotlinx.coroutines.delay
 
-enum class Screen { Pair, Plans, Workout, Done, Settings }
+enum class Screen { Pair, Plans, Workout, Done, Settings, SetOptions, FinishMenu, Incoming }
+
+/** Which number the -/+ chips and the bezel change. */
+enum class EditField { None, Weight, Reps }
 
 data class UiState(
     val screen: Screen = Screen.Pair,
@@ -32,8 +35,25 @@ data class UiState(
     val autoOn: Boolean = false,
     val showHr: Boolean = true,
     val phoneNear: Boolean = false,
-    val syncNote: String = ""
-)
+    val syncNote: String = "",
+    /** Set the check button acts on. Null follows the first open set. */
+    val selSet: Int? = null,
+    val edit: EditField = EditField.None,
+    /** Workout started on the phone: the Incoming screen opens the workout at this time (ms). */
+    val incomingAtMs: Long = 0,
+    /** Exit, save later: the session stays on the watch and Plans offers Resume. */
+    val paused: Boolean = false
+) {
+    /** The set the main screen shows: the chosen one, else the first open set, else the last. */
+    fun currentSet(): Int {
+        val ex = session?.current() ?: return -1
+        if (ex.sets.isEmpty()) return -1
+        val chosen = selSet
+        if (chosen != null && chosen in ex.sets.indices) return chosen
+        val open = ex.sets.indexOfFirst { !it.done }
+        return if (open >= 0) open else ex.sets.lastIndex
+    }
+}
 
 /**
  * Pairing, plan load, live sync, and auto-detect. The phone link is preferred;
@@ -158,13 +178,96 @@ class WearController(
         val parsed = Codes.parse(day.code) ?: return
         val now = clock() / 1000
         val session = Session.fromParsed(parsed, day.planId, day.day, "w$now", now).withExact(day.exact)
-        publish(ui.copy(screen = Screen.Workout, session = session))
+        publish(ui.copy(screen = Screen.Workout, session = session, selSet = null, edit = EditField.None, paused = false))
         onWorkout(true)
         auto.resetLive()
         pushSoon()
     }
 
-    fun cycleMode() = updateSession { it.cycleMode() }
+    // ---------- v2 workout controls (Garmin flow on a touch + bezel screen) ----------
+
+    /** Check button: logs the shown set, the whole exercise, or starts rest, by check-off mode. */
+    fun check() {
+        val session = ui.session ?: return
+        val now = clock() / 1000
+        if (session.resting(now)) return
+        when (session.mode) {
+            CheckMode.Set -> {
+                val set = ui.currentSet()
+                if (set < 0) return
+                ui = ui.copy(selSet = null, edit = EditField.None)
+                updateSession { it.toggleSet(session.index, set, now) }
+            }
+            CheckMode.Exercise -> updateSession { it.toggleExercise(session.index, now) }
+            CheckMode.None -> updateSession { it.manualRest(session.index, now) }
+        }
+    }
+
+    fun selectSet(set: Int) = publish(ui.copy(selSet = set, edit = EditField.None))
+
+    fun editField(field: EditField) = publish(ui.copy(edit = if (ui.edit == field) EditField.None else field))
+
+    fun endEdit() = publish(ui.copy(edit = EditField.None))
+
+    /** One -/+ step (chip tap or a bezel detent) on the field being edited. */
+    fun stepEdit(dir: Int) {
+        val session = ui.session ?: return
+        val set = ui.currentSet()
+        if (set < 0 || dir == 0) return
+        ui = ui.copy(selSet = set)
+        when (ui.edit) {
+            EditField.Weight -> updateSession { it.stepWeight(session.index, set, dir) }
+            EditField.Reps -> updateSession { it.stepReps(session.index, set, dir) }
+            EditField.None -> {}
+        }
+    }
+
+    fun showSetOptions() = publish(ui.copy(screen = Screen.SetOptions, edit = EditField.None))
+    fun addSet() {
+        val session = ui.session ?: return
+        updateSession(Screen.SetOptions) { it.addSet(session.index) }
+    }
+    fun removeSet() {
+        val session = ui.session ?: return
+        val left = (session.current()?.sets?.size ?: 1) - 1
+        val sel = ui.selSet
+        if (sel != null && sel >= left) ui = ui.copy(selSet = null)
+        updateSession(Screen.SetOptions) { it.removeSet(session.index) }
+    }
+    fun skipRest() = updateSession { it.skipRest() }
+
+    fun showFinishMenu() = publish(ui.copy(screen = Screen.FinishMenu, edit = EditField.None))
+    fun keepLifting() = publish(ui.copy(screen = Screen.Workout))
+
+    /** Exit, save later: keep the open session on the watch (live sync keeps running), back to Plans. */
+    fun exitSaveLater() {
+        onWorkout(false)
+        publish(ui.copy(screen = Screen.Plans, paused = true, edit = EditField.None))
+    }
+
+    fun resume() {
+        if (ui.session == null) return
+        publish(ui.copy(screen = Screen.Workout, paused = false))
+        onWorkout(true)
+    }
+
+    /** Incoming screen: open the workout the phone started now instead of waiting. */
+    fun openIncoming() {
+        if (ui.session == null) return
+        publish(ui.copy(screen = Screen.Workout, incomingAtMs = 0))
+        onWorkout(true)
+    }
+
+    /** The phone launched this app for a workout it just started (deep link or notification). */
+    fun expectFromPhone(id: String?) {
+        val local = ui.session
+        if (local != null && !local.finished && (id == null || local.id == id)) {
+            if (ui.screen != Screen.Incoming) publish(ui.copy(screen = Screen.Workout, paused = false))
+            onWorkout(true)
+        }
+    }
+
+    fun cycleMode() { ui = ui.copy(selSet = null); updateSession { it.cycleMode() } }
     fun toggleSet(set: Int) {
         val session = ui.session ?: return
         updateSession { it.toggleSet(session.index, set, clock() / 1000) }
@@ -190,7 +293,7 @@ class WearController(
     suspend fun finish() {
         val session = ui.session ?: return
         val done = session.finish(clock() / 1000)
-        publish(ui.copy(screen = Screen.Done, session = done, syncNote = "Sending…"))
+        publish(ui.copy(screen = Screen.Done, session = done, syncNote = "Sending…", paused = false, edit = EditField.None))
         onWorkout(false)
         auto.resetLive()
         val token = store.token()
@@ -296,26 +399,9 @@ class WearController(
 
     fun preview(which: String) {
         previewing = true
-        if (which == "settings") {
-            publish(ui.copy(screen = Screen.Settings, autoOn = store.autoOn()))
-            return
-        }
-        val parsed = Codes.parse(PREVIEW) ?: return
-        val now = clock() / 1000
-        var session = Session.fromParsed(parsed, "preview", 0, "preview", now)
-        val screen = when (which) {
-            "rest" -> {
-                session = session.manualRest(0, now).let { it.copy(restTotal = 90, restUntil = now + 50) }
-                Screen.Workout
-            }
-            "done" -> {
-                session = session.finish(now)
-                Screen.Done
-            }
-            else -> Screen.Workout
-        }
-        publish(ui.copy(screen = screen, session = session, syncNote = if (which == "done") "Saved on watch" else ""))
-        if (screen == Screen.Workout) onWorkout(true)
+        val next = PreviewStates.state(which, clock() / 1000, ui).copy(autoOn = store.autoOn())
+        publish(next)
+        if (next.screen == Screen.Workout) onWorkout(true)
     }
 
     private var queuedSettings: WatchSettings? = null
@@ -329,6 +415,7 @@ class WearController(
         }
         flushSettings()
         val nowMs = clock()
+        if (ui.screen == Screen.Incoming && ui.incomingAtMs in 1..nowMs) openIncoming()
         val session = ui.session ?: return
         if (session.finished) return
         val cleared = session.clearRestIfEnded(nowSec).dropUndo(nowMs)
@@ -345,10 +432,11 @@ class WearController(
         }
     }
 
-    private fun updateSession(block: (Session) -> Session) {
+    private fun updateSession(stay: Screen = Screen.Workout, block: (Session) -> Session) {
         val session = ui.session ?: return
         val next = block(session)
-        publish(ui.copy(session = next, screen = if (next.finished) Screen.Done else Screen.Workout))
+        if (next === session) return
+        publish(ui.copy(session = next, screen = if (next.finished) Screen.Done else stay))
         if (!next.finished) pushSoon()
     }
 
@@ -434,19 +522,35 @@ class WearController(
         }
         if (snap.auto != null) noteAuto(snap.auto != 0, snap.at)
         val local = ui.session
-        if (local == null && snap.code.isNotBlank() && snap.fin == 0) {
+        val fresh = local == null || local.finished || snap.id != local.id
+        if (fresh) {
+            // A workout this watch is not showing yet: started on the phone (or another device).
+            if (snap.code.isBlank() || snap.fin != 0) return
+            if (local != null && !Session.wins(local, snap, "w")) return
             val parsed = Codes.parse(snap.code) ?: return
             val started = Session.fromParsed(parsed, snap.plan, snap.day, snap.id, snap.at, CheckMode.norm(snap.mode))
-            val applied = started.applyWire(snap, "w", clock() / 1000) ?: return
+            val applied = started.copy(rev = 0).applyWire(snap, "w", clock() / 1000) ?: return
             applying = true
-            publish(ui.copy(screen = if (applied.finished) Screen.Done else Screen.Workout, session = applied))
-            if (!applied.finished) onWorkout(true)
+            val fromPhone = snap.src == "p"
+            publish(
+                ui.copy(
+                    screen = if (fromPhone) Screen.Incoming else Screen.Workout,
+                    incomingAtMs = if (fromPhone) clock() + INCOMING_MS else 0,
+                    session = applied, selSet = null, edit = EditField.None, paused = false
+                )
+            )
+            if (!fromPhone) onWorkout(true)
             applying = false
             return
         }
-        val next = local?.applyWire(snap, "w", clock() / 1000) ?: return
+        val next = local!!.applyWire(snap, "w", clock() / 1000) ?: return
         applying = true
-        publish(ui.copy(screen = if (next.finished) Screen.Done else ui.screen, session = next))
+        val sel = ui.selSet?.takeIf { s -> next.current()?.sets?.let { s in it.indices } == true }
+        val screen = when {
+            next.finished -> Screen.Done
+            else -> ui.screen
+        }
+        publish(ui.copy(screen = screen, session = next, selSet = sel))
         applying = false
     }
 
@@ -501,6 +605,7 @@ class WearController(
     }
 
     companion object {
+        const val INCOMING_MS = 3000L
         const val PREVIEW = "SL1~Push~Skullcrushers or Overhead Rope Extensions,3,8/10/12,75,60~#set"
         fun modelName(): String {
             val model = Build.MODEL ?: ""

@@ -3,6 +3,8 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
+    // Screenshot tests of the real Compose UI on the JVM (no emulator): ./gradlew :app:recordPaparazziDebug
+    id("app.cash.paparazzi")
 }
 
 android {
@@ -14,7 +16,7 @@ android {
         applicationId = "app.simplelift"
         minSdk = 30
         targetSdk = 35
-        versionCode = 1001
+        versionCode = 1002
         versionName = "45"
     }
     signingConfigs {

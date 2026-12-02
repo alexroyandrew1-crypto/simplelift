@@ -16,6 +16,28 @@ When the Android wrapper is installed and includes `capacitor/garmin-link`, live
 
 The live, plans, and watch-settings routes are in `worker/`. They are not on the production Worker until `migrations/0006_live_session.sql` and `migrations/0007_watch_settings.sql` are applied and the Worker is deployed. Play Console text for this app is in `docs/galaxy-play-store.md`.
 
+## v2 screens (Theme B)
+
+Same flow as the Garmin app, adapted to a touch + bezel round screen:
+
+- **Workout.** Check-off mode (tap to change), exercise, `Set 2 of 3 ⋯`, then weight × reps (the phone's order, in the set's unit), the check button and set dots (tap a dot to pick a set). Scroll down (or turn the bezel) for Prev / Next and Finish. Back opens the Finish menu.
+- **Edit.** Tap the weight or the reps. −/+ or one bezel detent changes it: 5 lb or 2.5 kg (exact, sent as `u`/`v`), 1 rep (1–99). A weight change copies down to later open sets, like the phone. Done or Back ends the edit.
+- **Set options.** Tap `Set 2 of 3 ⋯`. + Add set copies the last set; − Remove set drops the last set and is hidden when one is left (phone rules). At most 12 sets (the Worker's limit).
+- **Rest.** Countdown, draining ring (amber in the last 10 s), `Next: 75 lb × 12`, Skip rest.
+- **Finish menu.** Finish & save / Keep lifting / Exit, save later (keeps the workout on the watch; Plans shows Resume).
+- **Plans.** Shows a `Live with phone` pill when the phone node is reachable.
+- **Incoming.** When the phone starts a workout the watch shows "Started on your phone" and opens it after 3 s (or on Open).
+
+## Live sync and auto-open
+
+Every change on either side is the same snapshot (`t: snap`, higher `rev` wins). The watch sends it over the Wear OS data layer first (message `/simplelift/msg` plus data item `/simplelift/live`) and falls back to `POST /watch/live` when no phone node is reachable; it also polls `GET /watch/live` every 3 s. A snapshot with a new id and an SL1 `code` opens that workout on the watch. Set counts follow the snapshot both ways (the web app's `Live.merge` drops removed sets).
+
+When the phone sends a snapshot for a workout it started (new id, `src: p`), `capacitor/garmin-link` launches the watch app with `RemoteActivityHelper` (`simplelift://workout/open?id=…`, VIEW + BROWSABLE, matched by the filter on `MainActivity`). If that fails it sends `{"t":"open"}` and the watch posts a "Workout started on phone" notice with an Open button. Ids the watch started are remembered on the phone so it never relaunches the watch for its own workout.
+
+## Screenshots
+
+`./gradlew :app:recordPaparazziDebug` renders every screen in `PreviewStates` at 450 px round into `app/src/test/snapshots/images/`. Debug builds also accept `adb shell am start -n app.simplelift/app.simplelift.wear.MainActivity --es preview <name>` with any name in `PreviewStates.NAMES`.
+
 ## Build
 
 Needs JDK 17 and the Android SDK (compile SDK 35). From this directory:

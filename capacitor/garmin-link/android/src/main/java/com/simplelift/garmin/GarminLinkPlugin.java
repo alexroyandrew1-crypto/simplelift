@@ -47,6 +47,7 @@ public class GarminLinkPlugin extends Plugin implements ConnectIQ.ConnectIQListe
     }
 
     void onWearJson(String json) {
+        if (wear != null) wear.noteIncoming(json);
         JSObject data = new JSObject();
         data.put("json", json);
         data.put("connected", true);
