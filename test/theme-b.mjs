@@ -23,7 +23,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // ---- static checks ----
 const ver = read('config.js').match(/APP_VERSION='(\d+)'/)[1];
 const cache = read('sw.js').match(/const C='simplelift-v(\d+)'/)[1];
-check(ver === '46' && cache === '46', 'APP_VERSION and the service worker cache are both v46');
+check(+ver >= 46 && cache === ver, 'APP_VERSION and the service worker cache match (v' + ver + ', at least v46)');
 const LANGS = ['en', 'es', 'fr', 'de', 'pt', 'it', 'nl', 'ru', 'tr', 'pl', 'zh', 'ja', 'ko', 'ar', 'hi', 'id'];
 const KEYS = ['lg.hl', 'lg.sub', 'lg.f1', 'lg.f2', 'lg.f3', 'lg.review', 'lg.langPill'];
 for (const l of LANGS) {

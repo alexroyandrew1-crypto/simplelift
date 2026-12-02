@@ -5,7 +5,7 @@
    Settings → Background: Blue is this default; None is a near-black option (body.theme-black). */
 :root{--fs:.93;--bg:#0a0828;--card:rgba(8,6,28,.55);--card2:rgba(255,255,255,.08);--txt:#f7f8ff;--mut:#c5c9e0;--faint:#b8bed8;--line:rgba(255,255,255,.14);--line2:rgba(255,255,255,.09);
   --surf:#131038;--surf2:#1a1754;--well:rgba(4,3,18,.45);--glow:rgba(61,207,151,.28);
-  --acc:#5ee8b2;--acc2:rgba(61,207,151,.2);--accink:#04281a;--bad:#ff8d8d;--bad2:#3d1a3a;--warn:#f5c16c;--warnline:#7a5a28;--goodline:#245c3a;
+  --acc:#5ee8b2;--acc2:rgba(61,207,151,.2);--accink:#04281a;--rest-fill:#3c55c8;--rest-ink:#eef1ff;--bad:#ff8d8d;--bad2:#3d1a3a;--warn:#f5c16c;--warnline:#7a5a28;--goodline:#245c3a;
   --ai:rgba(150,160,255,.22);--aitxt:#d7defe;--r:20px;--r2:14px;--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;
   --shadow:0 1px 0 rgba(255,255,255,.1) inset, 0 14px 36px rgba(6,4,24,.26);
   --grad-blue:radial-gradient(120% 60% at 50% -10%, rgba(61,207,151,.10), transparent 50%),radial-gradient(70% 50% at 110% 95%, rgba(60,85,200,.22), transparent 55%),radial-gradient(60% 40% at -10% 80%, rgba(80,36,180,.22), transparent 50%),linear-gradient(165deg,#0a051c 0%,#121044 50%,#163082 100%);
@@ -441,7 +441,8 @@ nav#tabs button.on{background:rgba(79,224,138,.18);color:#7CF5A8;box-shadow:none
 .pgd span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pgd b{width:30px;height:30px;border-radius:50%;border:1.5px dashed rgba(255,255,255,.3);display:grid;place-items:center;font-size:calc(13px*var(--fs));color:var(--btn)}
 .pgd.on b{background:var(--btn-fill);border:0;font-weight:800}
-.pgd.today{color:var(--txt);font-weight:700}.pgd.today b{border:2px solid var(--acc);border-style:solid;box-shadow:0 0 0 4px rgba(94,232,178,.18)}.pgd.today.on b{border:0}
+.pgd.rest b{background:var(--rest-fill);border:0;color:var(--rest-ink);font-size:calc(8px*var(--fs));font-weight:800;letter-spacing:-.03em;line-height:1.05;text-align:center;padding:0 1px;width:32px;height:32px;overflow:hidden}
+.pgd.today{color:var(--txt);font-weight:700}.pgd.today b{border:2px solid var(--acc);border-style:solid;box-shadow:0 0 0 4px rgba(94,232,178,.18)}.pgd.today.on b,.pgd.today.rest b{border:0}
 .pgstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .pgst{background:var(--glass);border:1px solid var(--line2);border-radius:var(--r2);padding:10px 10px 9px;min-width:0}
 .pgv{font-size:calc(22px*var(--fs));font-weight:800;line-height:1.1;overflow-wrap:anywhere}.pgv small{font-size:calc(12px*var(--fs));font-weight:600;color:var(--mut)}

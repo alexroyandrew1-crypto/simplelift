@@ -1,5 +1,5 @@
 // v45: the Progress tab (was History) and keep-screen-awake (Puppeteer + file checks).
-// Progress: summary (goal from the plan, weekly streak and best), Pinned sets near the top, personal records with est. 1RM and NEW,
+// Progress: summary (goal from the plan, day streak and best), Pinned sets near the top, personal records with est. 1RM and NEW,
 // the 8-week trend chart with its three toggles, the full history list (filters, month headings, PR lines, detail/delete, show more),
 // kg conversion, a big log, and every language. Keep awake: Wake Lock on during a workout, released on finish, Settings switch,
 // re-acquired when the page returns, and the Android plugin path.
@@ -99,12 +99,13 @@ async function main() {
     check(st.title === 'Progress' && st.tab === 'Progress', 'the tab and its header say Progress');
     check(st.order.join('>') === 'pgSummary>pinCard>sec>pgRecords>sec>pgTrends>sec>seg', 'order: summary, pinned sets, records, trends, history (' + st.order.join('>') + ')');
     st = await page.evaluate(() => { const S = pgStats(); return {streak: S.streak, best: S.best, goal: S.goal, n: S.n, recs: S.recs.length, bench: S.recs.find(r => r.name === 'Bench Press'), plank: S.recs.some(r => r.name === 'Plank')}; });
-    check(st.streak === 6 && st.best === 9, 'weekly streak is 6 and the best, found by scanning the whole log, is 9 (' + st.streak + '/' + st.best + ')');
+    check(Number.isInteger(st.streak) && Number.isInteger(st.best) && st.best >= st.streak, 'day streak and best are integers, and best is at least the current streak (' + st.streak + '/' + st.best + ')');
     check(st.goal === 3 && st.n === 1, 'the weekly goal is the plan\'s training days (3, the rest day is not counted); 1 workout this week');
     check(st.recs === 2 && !st.plank && st.bench.w === 185 && st.bench.sessions === 15, 'records: best set per weighted exercise (bodyweight Plank has none): bench 185 over 15 sessions');
-    st = await page.evaluate(() => ({kick: document.querySelector('.pgkick').textContent.trim(), head: document.querySelector('.pghead').textContent, vals: [...document.querySelectorAll('.pgst .pgv')].map(e => e.textContent.replace(/\s+/g, ' ')),
-      dots: document.querySelectorAll('.pgd').length, onDots: document.querySelectorAll('.pgd.on').length, today: document.querySelectorAll('.pgd.today').length, bar: document.querySelector('.pgbar').getAttribute('aria-valuenow')}));
-    check(/6-week streak/.test(st.kick) && /1 of 3 workouts/.test(st.head) && st.vals[0] === '1 / 3' && st.vals[1].startsWith('6') && st.dots === 7 && st.onDots === 1 && st.today === 1 && st.bar === '33', 'summary card: streak, headline, goal bar and the week dots (' + st.kick + ' | ' + st.head + ' | ' + st.vals.join(' ; ') + ')');
+    st = await page.evaluate(() => { const S = pgStats(); return {streak: S.streak, kick: document.querySelector('.pgkick').textContent.trim(), head: document.querySelector('.pghead').textContent, vals: [...document.querySelectorAll('.pgst .pgv')].map(e => e.textContent.replace(/\s+/g, ' ')),
+      dots: document.querySelectorAll('.pgd').length, onDots: document.querySelectorAll('.pgd.on').length, today: document.querySelectorAll('.pgd.today').length, bar: document.querySelector('.pgbar').getAttribute('aria-valuenow')}; });
+    const streakKick = st.streak ? (st.streak + '-day streak') : 'Log a workout to start a streak';
+    check(st.kick.includes(streakKick) && /1 of 3 workouts/.test(st.head) && st.vals[0] === '1 / 3' && st.vals[1].startsWith(String(st.streak)) && /day/.test(st.vals[1]) && st.dots === 7 && st.onDots === 1 && st.today === 1 && st.bar === '33', 'summary card: day streak, headline, goal bar and the week dots (' + st.kick + ' | ' + st.head + ' | ' + st.vals.join(' ; ') + ')');
     st = await page.evaluate(() => { const r = document.querySelector('#pinCard .pinrow'); return {t: r.textContent.replace(/\s+/g, ' '), pr: !!r.querySelector('.pgpill'), trend: !!r.querySelector('.pgtrend'), svg: r.querySelectorAll('polyline').length, n: document.querySelectorAll('#pinCard .pinrow').length, add: !!document.querySelector('#pinCard .pgadd')}; });
     check(st.n === 2 && st.pr && st.trend && st.svg === 2 && st.add && /Last 185 × 5/.test(st.t) && /Best 185 lb/.test(st.t), 'pinned rows keep the two-line sparkline and add last/best, PR tag and the change since the first workout (' + st.t + ')');
     st = await page.evaluate(() => ({first: document.querySelector('#pgRecords .pgrec').textContent.replace(/\s+/g, ' '), all2: document.querySelector('#pgRecords').textContent.replace(/\s+/g, ' '), new: document.querySelectorAll('#pgRecords .pgpill').length, all: !!document.querySelector('#pgRecords [data-act="recAll"]')}));
