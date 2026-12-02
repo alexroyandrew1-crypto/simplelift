@@ -1,6 +1,6 @@
 # Simple Lift for Galaxy Watch (Wear OS)
 
-Standalone Wear OS app, package `app.simplelift.wear`. `minSdk` 30, `targetSdk` 35. It is not a Play Store build. The debug APK is for ADB or Wi-Fi debugging on a watch you own.
+Standalone Wear OS app. `applicationId` is `app.simplelift`, the same as the phone app (Kotlin namespace stays `app.simplelift.wear`). `minSdk` 30, `targetSdk` 35. `versionCode` is 1000 and up (1001 is the first) so it never collides with the phone's codes in the shared Play listing. The data layer only links phone and watch when both use the same package and are signed with the same key, so build releases with the upload key and the phone wrapper must include `capacitor/garmin-link` and register it (see that README). The debug APK is for ADB or Wi-Fi debugging on a watch you own.
 
 The phone flow is unchanged: sign in, choose Samsung Galaxy Watch, then enter the 6-digit code this watch shows. The watch asks the existing Worker for that code (`POST /pair/request`) and polls `POST /pair/status` until the phone claims it. The token is stored in encrypted preferences.
 
@@ -26,6 +26,20 @@ Needs JDK 17 and the Android SDK (compile SDK 35). From this directory:
 
 The debug APK is `app/build/outputs/apk/debug/app-debug.apk`. CI (`.github/workflows/wear.yml`) builds that APK and runs the unit tests.
 
+## Release build
+
+Signing values are passed in, never stored in the repo:
+
+```
+export ORG_GRADLE_PROJECT_SL_STORE_FILE=/path/to/upload.jks
+export ORG_GRADLE_PROJECT_SL_STORE_PASSWORD=...   # from your secret store
+export ORG_GRADLE_PROJECT_SL_KEY_ALIAS=simplelift
+export ORG_GRADLE_PROJECT_SL_KEY_PASSWORD=...
+./gradlew :app:bundleRelease :app:assembleRelease
+```
+
+A debug APK has the same package as the Play phone app but a different key. Android will not install it over a release build of `app.simplelift` on the same device. The watch only ever has the watch build.
+
 ## Install on a watch
 
 USB:
@@ -50,9 +64,9 @@ Developer options have to be on (Settings → About → Software → tap Build n
 A Wear OS 5 (API 34) image is enough to see pairing, the workout, rest, and Settings. Debug builds accept a preview extra so the layout can be opened without an account. Release builds ignore it.
 
 ```
-adb shell am start -n app.simplelift.wear/.MainActivity --es preview workout --ei bpm 78
-adb shell am start -n app.simplelift.wear/.MainActivity --es preview rest --ei bpm 78
-adb shell am start -n app.simplelift.wear/.MainActivity --es preview settings
+adb shell am start -n app.simplelift/app.simplelift.wear.MainActivity --es preview workout --ei bpm 78
+adb shell am start -n app.simplelift/app.simplelift.wear.MainActivity --es preview rest --ei bpm 78
+adb shell am start -n app.simplelift/app.simplelift.wear.MainActivity --es preview settings
 ```
 
 `--ei bpm` is only a stand-in when Health Services has not produced a sample yet. A real reading replaces it. Heart rate on an emulator can also use synthetic providers:

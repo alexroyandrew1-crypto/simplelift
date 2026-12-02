@@ -8,7 +8,7 @@ The account-deletion URL Play asks for is the page in this repo:
 
 That URL works after this branch is on `main` and GitHub Pages has published it. Until then, do not submit the store listing against a URL that 404s.
 
-Package: `app.simplelift.wear`. The debug build is not the store artifact. Play needs a release build signed outside this repository. Do not commit a keystore.
+Package: `app.simplelift`, the same as the phone app, so Play serves both from one listing (Wear OS is added as a form factor on that listing) and the Wear OS data layer links them. The watch uses its own versionCode range, 1000 and up (first release 1001); the phone is in the 20s. Play needs a release build signed with the same upload key as the phone app, outside this repository. Do not commit a keystore.
 
 ## Health and permissions declaration
 
