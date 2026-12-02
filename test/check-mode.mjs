@@ -122,7 +122,7 @@ async function main() {
   });
   check(afterOne.done[0] === true && afterOne.done[1] === false && afterOne.timer, 'checking one set starts rest and leaves the others open');
 
-  await page.click('#modePicker button[data-v="exercise"]');
+  await page.evaluate(() => document.querySelector('#modePicker button[data-v="exercise"]').click());
   await page.waitForSelector('[data-act="exDone"]');
   const laid = await page.evaluate(() => {
     const card = document.querySelector('.ex-card');
@@ -163,7 +163,7 @@ async function main() {
   });
   check(saved.live === 45 && saved.plan === 45 && saved.auto == null, 'edited rest is stored on the plan and the live session');
 
-  await page.click('#modePicker button[data-v="none"]');
+  await page.evaluate(() => document.querySelector('#modePicker button[data-v="none"]').click());
   await sleep(100);
   const noneUi = await page.evaluate(() => {
     const rows = [...document.querySelectorAll('.ex-card .settools')];
@@ -215,6 +215,54 @@ async function main() {
     return exSeries('Bench Press').map(r => r.mark);
   });
   check(marks[0] === 'baseline' && marks[1] === 'best', 'first log is a baseline and a later heavier set is a best: ' + marks.join(','));
+
+  // v46: the check-mode row and Finish bar stay in the page flow and scroll away (they used to stick).
+  {
+    const long = await openApp(browser, 8772, 'en');
+    await long.waitForSelector('[data-act="start"]');
+    await long.click('[data-act="start"]');
+    await long.waitForSelector('[data-act="setDone"]');
+    await long.evaluate(() => {
+      const a = Store.db.active;
+      const mk = (id, name) => ({id, name, sets:[{w:185,r:8,done:false},{w:185,r:8,done:false},{w:185,r:8,done:false}], repMin:8, repMax:10, rest:90, note:''});
+      a.exercises.push(mk('e3','Overhead Press'), mk('e4','Incline Dumbbell Press'), mk('e5','Barbell Hip Thrust'), mk('e6','Triceps Pushdown'));
+      render();
+    });
+    await long.waitForSelector('.ex-card[data-ex="4"]');
+    const flow = await long.evaluate(() => {
+      const pick = document.querySelector('#modePicker');
+      const foot = document.querySelector('.sessfoot');
+      const last = [...document.querySelectorAll('.ex-card')].at(-1);
+      const ps = getComputedStyle(pick), fs = getComputedStyle(foot);
+      const hip = [...document.querySelectorAll('.ex-card')].find(c => /Hip Thrust/i.test(c.textContent));
+      const y = hip ? scrollY + hip.getBoundingClientRect().top - 160 : 900;
+      scrollTo(0, Math.max(500, y));
+      const hdr = document.querySelector('header').getBoundingClientRect();
+      return {
+        pickPos: ps.position, footPos: fs.position, stick: pick.classList.contains('stick'),
+        pickTop: pick.getBoundingClientRect().top, pickBottom: pick.getBoundingClientRect().bottom,
+        footTop: foot.getBoundingClientRect().top, footBottom: foot.getBoundingClientRect().bottom,
+        lastTop: last.getBoundingClientRect().top, hdrBottom: hdr.bottom, vh: innerHeight,
+        afterLast: foot.compareDocumentPosition(last) & Node.DOCUMENT_POSITION_PRECEDING
+      };
+    });
+    check(flow.pickPos !== 'sticky' && flow.pickPos !== 'fixed' && !flow.stick, 'check-mode row is not sticky or fixed (' + flow.pickPos + ')');
+    check(flow.footPos !== 'sticky' && flow.footPos !== 'fixed', 'Finish bar is not sticky or fixed (' + flow.footPos + ')');
+    check(flow.pickBottom <= flow.hdrBottom + 1, 'after scrolling, the check-mode row has scrolled away under the header (bottom ' + flow.pickBottom.toFixed(0) + ', header ' + flow.hdrBottom.toFixed(0) + ')');
+    check(flow.footTop > flow.vh - 2, 'after scrolling mid-workout, Finish is not floating at the bottom of the screen (top ' + flow.footTop.toFixed(0) + ', vh ' + flow.vh + ')');
+    check(!!flow.afterLast, 'Finish sits in the document after the last exercise');
+    await long.evaluate(() => document.querySelector('.sessfoot').scrollIntoView({block:'end'}));
+    await sleep(200);
+    const end = await long.evaluate(() => {
+      const foot = document.querySelector('.sessfoot').getBoundingClientRect();
+      const last = [...document.querySelectorAll('.ex-card')].at(-1).getBoundingClientRect();
+      const tabs = document.querySelector('#tabs').getBoundingClientRect();
+      return {gap: foot.top - last.bottom, footBottom: foot.bottom, tabsTop: tabs.top, overlap: foot.top < last.bottom - 1};
+    });
+    check(!end.overlap && end.gap >= 0, 'at the end of the workout, Finish sits below the last exercise, not over it (gap ' + end.gap.toFixed(0) + ')');
+    await long.evaluate(() => { Store.db.active = null; Store.save(); });
+    await long.close();
+  }
 
   const rtl = await openApp(browser, 8772, 'ar');
   await rtl.waitForFunction(() => document.documentElement.dir === 'rtl');

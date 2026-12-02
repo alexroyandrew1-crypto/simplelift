@@ -196,7 +196,8 @@ async function main() {
     w = await wl();
     check(w.live === 0 && !w.held && w.releases === 1, 'finishing the workout releases the lock (' + JSON.stringify(w) + ')');
     // Settings switch
-    await pa.click('#tabs button[data-tab="settings"]'); await pa.waitForSelector('#keepAwakeCard');
+    await pa.click('#tabs button[data-tab="settings"]'); await pa.waitForSelector('#setSec-workout');
+    await pa.click('#setSec-workout'); await pa.waitForSelector('#keepAwakeCard');
     st = await pa.evaluate(() => ({txt: document.querySelector('#keepAwakeCard h3').textContent, on: document.querySelector('#keepAwakeCard .chip').getAttribute('aria-pressed'), def: Store.db.settings.keepAwake}));
     check(st.txt === 'Keep screen on during workouts' && st.on === 'true' && st.def === undefined, 'Settings has "Keep screen on during workouts", on by default');
     await pa.screenshot({path: path.join(ART, 'settings-keepawake.png')});

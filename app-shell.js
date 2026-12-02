@@ -108,7 +108,7 @@ function render(){
   if(!legalOK()&&route.v!=='legal'&&route.v!=='home'){route={v:'home',p:{}};stack=[]}
   document.body.classList.toggle('need-ack',!legalOK());
   let v=route.v;if(!VIEWS[v]){v=route.v=v==='progress'?'history':'home'}
-  $('#title').textContent=!legalOK()&&v==='home'?'Simple Lift':v==='legal'?t({terms:'lg.terms',health:'lg.health',privacy:'lg.privacy'}[route.p.doc]||'lg.legal'):v==='editor'?t(draft&&draft._new?'title.newPlan':'title.editPlan'):v==='day'&&route.p.direct?t('title.editDay'):TITLES[v]?t(TITLES[v]):'Simple Lift';
+  $('#title').textContent=!legalOK()&&v==='home'?'Simple Lift':v==='legal'?t({terms:'lg.terms',health:'lg.health',privacy:'lg.privacy'}[route.p.doc]||'lg.legal'):v==='editor'?t(draft&&draft._new?'title.newPlan':'title.editPlan'):v==='day'&&route.p.direct?t('title.editDay'):v==='settings'&&route.p.sec&&SET_SECS[route.p.sec]?t(SET_SECS[route.p.sec].title):TITLES[v]?t(TITLES[v]):'Simple Lift';
   $('#back').style.visibility=stack.length?'visible':'hidden';
   const root=v==='watch'&&db().active?'home':ROOT[v];
   document.querySelectorAll('#tabs button').forEach(b=>{const on=b.dataset.tab===root;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
@@ -132,9 +132,7 @@ function scrollToFocus(){
   const a=db().active;if(!a||route.v!=='session')return;
   const card=document.querySelector(`.ex-card[data-ex="${a.focus|0}"]`);if(!card)return;
   const hdr=($('header')||{getBoundingClientRect:()=>({bottom:0})}).getBoundingClientRect().bottom;
-  const pick=document.querySelector('#modePicker');
-  const extra=pick?pick.getBoundingClientRect().height+8:0;
-  scrollTo({top:Math.max(0,scrollY+card.getBoundingClientRect().top-hdr-extra-8),behavior:'auto'});
+  scrollTo({top:Math.max(0,scrollY+card.getBoundingClientRect().top-hdr-8),behavior:'auto'});
 }
 function noteFocus(j){const a=db().active;if(a&&j>=0&&a.exercises&&j<a.exercises.length)a.focus=j}
 

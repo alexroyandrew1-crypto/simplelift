@@ -130,6 +130,8 @@ try {
   for (const android of [false, true]) {
     const {page, ctx} = await open({android});
     await page.click('#tabs button[data-tab="settings"]');
+    await page.waitForSelector('#setSec-data');
+    await page.click('#setSec-data');
     await sleep(300);
     const r = await page.evaluate(() => ({donate: !!document.querySelector('a[href*="paypal"]'), mail: !!document.querySelector('a[href^="mailto:simpleliftsupport@gmail.com"]'), hint: document.body.textContent.includes('a copy is also sent to your account')}));
     check(r.donate === !android, android ? 'Android app: no PayPal donate button' : 'website: PayPal donate button still shown');

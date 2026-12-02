@@ -84,6 +84,8 @@ async function main() {
   });
   const page = await openApp(browser, 8775);
   await page.click('#tabs button[data-tab="settings"]');
+  await page.waitForSelector('#setSec-devices');
+  await page.click('#setSec-devices');
   await page.waitForSelector('#watchCard [data-act="pair"]');
   await page.click('#watchCard [data-act="pair"]');
   await page.waitForSelector('#pairPick');

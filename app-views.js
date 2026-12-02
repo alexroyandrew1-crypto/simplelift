@@ -4,6 +4,14 @@
 // Add a watch by appending {id, ready}. id matches watch.type.<id> and, when ready, pair.lead.<id>.
 const WATCH_TYPES=[{id:'samsung',ready:true},{id:'garmin',ready:true},{id:'apple',ready:true}];
 const watchType=id=>WATCH_TYPES.find(w=>w.id===id);
+// v46: Settings is a short list of groups; each row opens a subpage (same cards as before, nothing added or removed).
+const SET_SECS={
+  customize:{title:'sec.customize',hint:'sec.customizeHint'},
+  workout:{title:'sec.work',hint:'sec.workHint'},
+  account:{title:'title.account',hint:'sec.accountHint'},
+  devices:{title:'sec.devices',hint:'sec.devicesHint'},
+  data:{title:'sec.dataSupport',hint:'sec.dataSupportHint'}
+};
 const VIEWS={
 chooser(){return `<div class="mut">${t('chooser.intro')}</div>`+createOpts()},
 home(){
@@ -201,16 +209,17 @@ hist({id}){
   ${w.exercises.map(e=>`<div class="card"><h3>${esc(I18N.exName(e.name))}</h3>${e.sets.map((s,k)=>`<div class="between"><span class="mut">${t('s.set')} ${k+1}</span><span>${esc(fmtW(s.w)||0)} ${esc(w.units)} × ${esc(s.r)}</span></div>${setNote(s)?`<div class="mut hnote"><span aria-hidden="true">📝</span> ${esc(setNote(s))}</div>`:''}`).join('')||`<div class="mut">${t('h.noSets')}</div>`}</div>`).join('')}
   <button class="btn bad full" data-act="delHist" data-id="${w.id}">${t('h.del')}</button>`;
 },
-settings(){
-  const bs=bgSettings(),on=Sync.on(),img=localStorage.getItem(BG_KEY);
-  const S=(id,t,b)=>`<section aria-labelledby="sec-${id}"><h2 class="sec" id="sec-${id}">${t}</h2>${b}</section>`;
+settings(p){
+  const sec=p&&p.sec,bs=bgSettings(),on=Sync.on(),img=localStorage.getItem(BG_KEY);
+  const S=(id,lab,b)=>`<section aria-labelledby="sec-${id}"><h2 class="sec" id="sec-${id}">${lab}</h2>${b}</section>`;
   const acct=accountCard()||`<div class="card mut">${t('set.noAccounts')}</div>`;
-  const work=`<div class="card"><h3>${t('set.units')}</h3><div class="chips"><button class="chip ${U()==='lb'?'on':''}" data-act="units" data-v="lb" aria-pressed="${U()==='lb'}">lb</button><button class="chip ${U()==='kg'?'on':''}" data-act="units" data-v="kg" aria-pressed="${U()==='kg'}">kg</button></div>
-    <div class="mut mt2">${t('set.unitsHint')}</div></div>
-    <div class="card"><div class="between"><div><h3>${t('set.copyW')}</h3><div class="mut">${t('set.copyWHint')}</div></div><button class="chip ${db().settings.copyWeight!==false?'on':''}" data-act="copyW" aria-pressed="${db().settings.copyWeight!==false}">${db().settings.copyWeight!==false?t('on'):t('off')}</button></div></div>
+  const units=`<div class="card"><h3>${t('set.units')}</h3><div class="chips"><button class="chip ${U()==='lb'?'on':''}" data-act="units" data-v="lb" aria-pressed="${U()==='lb'}">lb</button><button class="chip ${U()==='kg'?'on':''}" data-act="units" data-v="kg" aria-pressed="${U()==='kg'}">kg</button></div>
+    <div class="mut mt2">${t('set.unitsHint')}</div></div>`;
+  const work=`<div class="card"><div class="between"><div><h3>${t('set.copyW')}</h3><div class="mut">${t('set.copyWHint')}</div></div><button class="chip ${db().settings.copyWeight!==false?'on':''}" data-act="copyW" aria-pressed="${db().settings.copyWeight!==false}">${db().settings.copyWeight!==false?t('on'):t('off')}</button></div></div>
     <div class="card" id="keepAwakeCard"><div class="between"><div><h3>${t('set.keepAwake')}</h3><div class="mut">${t('set.keepAwakeHint')}</div></div><button class="chip ${db().settings.keepAwake!==false?'on':''}" data-act="keepAwake" aria-pressed="${db().settings.keepAwake!==false}">${db().settings.keepAwake!==false?t('on'):t('off')}</button></div></div>`+alertCard();
   const look=langCard()+fsCard()+`<div class="card"><h3>${t('set.bg')}</h3><div class="mut">${t('set.bgHint')}</div>
-   <div class="bggrid"><button class="bgopt ${bs.kind==='none'?'on':''}" data-act="bgNone" aria-pressed="${bs.kind==='none'}">${t('set.none')}</button>
+   <div class="bggrid"><button class="bgopt ${bs.kind==='blue'?'on':''}" data-act="bgBlue" aria-pressed="${bs.kind==='blue'}"><span>${t('bg.blue')}</span></button>
+   <button class="bgopt ${bs.kind==='none'?'on':''}" data-act="bgNone" aria-pressed="${bs.kind==='none'}"><span>${t('set.none')}</span></button>
    ${Object.entries(BGS).map(([k,v])=>`<button class="bgopt ${bs.kind==='preset'&&bs.id===k?'on':''}" style="background:${v}" data-act="bgPreset" data-id="${k}" aria-label="${tA('bg.'+k)}" aria-pressed="${bs.kind==='preset'&&bs.id===k}"><span>${t('bg.'+k)}</span></button>`).join('')}
    <button class="bgopt ${bs.kind==='custom'?'on':''}" data-act="bgPhoto" ${img?`style="background:center/cover url('${img}')"`:''}><span>📷 ${t('set.photo')}</span></button></div>
    <input type="file" id="bgFile" accept="image/*" hidden>
@@ -234,7 +243,12 @@ settings(){
     ${/^[^@\s]+@[^@\s]+$/.test(SUPPORT_EMAIL)?`<a class="btn sm" href="mailto:${esc(SUPPORT_EMAIL)}?subject=Simple%20Lift%20support">${t('set.email')}</a>`:''}
     </div></div>
   <div class="card" id="legalCard"><h3>⚖️ ${t('lg.legal')}</h3>${legalLinks()}<div class="mut mt2" id="legalAcc"><b>${t('lg.yours')}:</b> ${legalAccText()}</div></div>`;
-  return S('acct',t('sec.acct'),acct)+S('work',t('sec.work'),work)+S('look',t('sec.look'),look)+S('data',t('sec.data'),data)+S('watch',t('sec.watch'),watch)+S('errors',t('sec.errors'),errorLogCard())+S('about',t('sec.about'),about);
+  if(sec==='customize')return look+units;
+  if(sec==='workout')return work;
+  if(sec==='account')return acct;
+  if(sec==='devices')return watch;
+  if(sec==='data')return S('data',t('sec.data'),data)+S('about',t('sec.about'),about)+S('errors',t('sec.errors'),errorLogCard());
+  return `<div class="setlist">${Object.entries(SET_SECS).map(([k,s])=>`<button type="button" class="card plain hrow setsec" id="setSec-${k}" data-act="setSec" data-sec="${k}"><div class="between"><div class="grow"><h3>${t(s.title)}</h3><div class="mut">${t(s.hint)}</div></div><span class="chev" aria-hidden="true">›</span></div></button>`).join('')}</div>`;
 },
 watchSettings(){
   if(!Sync.on())return `<div class="card" id="wsNeed"><div class="mut">${t('pair.signIn')}</div></div>`;
