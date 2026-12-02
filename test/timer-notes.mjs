@@ -160,6 +160,8 @@ async function restAlerts(browser) {
 
   // 5) Settings: the toggle turns it off; then hiding hands nothing over.
   await page.click('#tabs button[data-tab="settings"]');
+  await page.waitForSelector('#setSec-workout');
+  await page.click('#setSec-workout');
   await page.waitForSelector('#rtBg');
   await page.evaluate(() => document.querySelector('#restCard').scrollIntoView());
   await (await page.$('#restCard')).screenshot({path: path.join(ART, 'settings-rest-card.png')});
@@ -178,6 +180,8 @@ async function restAlerts(browser) {
   // 6) Blocked permission: Settings says so and offers no switch; unsupported browser: explained.
   page = await openApp(browser, 'denied', {simplelift_bgalert_asked: '1'});
   await page.click('#tabs button[data-tab="settings"]');
+  await page.waitForSelector('#setSec-workout');
+  await page.click('#setSec-workout');
   await page.waitForSelector('#rtBg');
   st = await page.evaluate(() => ({txt: document.querySelector('#rtBg').textContent, btn: !!document.querySelector('#rtBg [data-act="bgT"]')}));
   check(/blocked/.test(st.txt) && !st.btn, 'blocked notifications are explained in Settings');

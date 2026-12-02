@@ -71,7 +71,7 @@ async function main() {
       ['plan-editor', () => document.querySelector('[data-act="edit"]').click()],
       ['day-editor', () => { document.querySelector('[data-act="openDay"]').click(); }],
       ['history', () => tab('history')],
-      ['settings', () => tab('settings')],
+      ['settings', () => { tab('settings'); go('settings', {sec:'workout'}); }],
       ['workout', () => { tab('home'); return new Promise(r => setTimeout(() => { document.querySelector('[data-act="start"]').click(); r(); }, 200)); }],
       ['today-active', () => tab('home')],
       ['alternate', () => document.querySelector('[data-act="altOpen"]').click()],
@@ -89,11 +89,12 @@ async function main() {
         check(!a.rows.some(x => /set is logged/i.test(x)) && !(await page.$('#rtSetChime')), 'settings: the "Chime when a set is logged" row is gone');
         const chips = await page.$$eval('#rtStart .chip', b => b.map(x => x.textContent + ':' + x.getAttribute('aria-pressed')));
         check(chips.join() === 'Chime:true,Vibration:true', 'settings: rest starts has Chime and Vibration, both kept from the old saved choices (' + chips + ')');
-        check(await page.$('#watchCard [data-act="pair"]') !== null, 'settings: Pair a watch is still in Settings > Watch');
         await page.evaluate(() => document.querySelector('#rtStart [data-act="startT"]').click()); await sleep(200);
         const s = await page.evaluate(() => ({buzz: !!Store.db.settings.startBuzz, chime: localStorage.getItem('simplelift_chime_start')}));
         check(!s.buzz && s.chime === '1', 'settings: Vibration toggles only the start vibration');
         await page.evaluate(() => document.querySelector('#restCard').scrollIntoView());
+        await page.evaluate(() => go('settings', {sec:'devices'}, false)); await sleep(200);
+        check(await page.$('#watchCard [data-act="pair"]') !== null, 'settings: Pair a watch is still in Settings > Devices');
       }
       if (name === 'today') {
         const r = await page.evaluate(() => [...document.querySelectorAll('.exlist .lrow')].map(l => ({text: l.textContent.replace(/\s+/g, ' ').trim(), smalls: l.querySelectorAll('small').length})));

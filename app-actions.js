@@ -38,6 +38,8 @@ const ACT={
  setColor:b=>{draft.days[route.p.i].color=b.dataset.c;render()},
  colorAll:()=>{const c=dayColor(draft.days[route.p.i]);draft.days.forEach(d=>d.color=c);toast(t('day.colourAllDone'))},
  saveDay:()=>{commitDay(route.p.i);toast(t('day.saved'))},
+ setSec:b=>{if(!SET_SECS[b.dataset.sec])return;go('settings',{sec:b.dataset.sec})},
+ bgBlue:()=>{setBg({kind:'blue'});render()},
  bgNone:()=>{setBg({kind:'none'});render()},
  bgPreset:b=>{setBg({kind:'preset',id:b.dataset.id});render()},
  bgPhoto:()=>{const f=$('#bgFile');f.value='';f.onchange=async()=>{try{const u=await loadBgFile(f.files[0]);try{localStorage.setItem(BG_KEY,u)}catch(e){throw new Error(t('err.noSpace'))}setBg({kind:'custom'});toast(t('set.bgSet'));render()}catch(e){toast(errMsg(e),'err')}};f.click()},

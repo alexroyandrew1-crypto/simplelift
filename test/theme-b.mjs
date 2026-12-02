@@ -23,7 +23,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // ---- static checks ----
 const ver = read('config.js').match(/APP_VERSION='(\d+)'/)[1];
 const cache = read('sw.js').match(/const C='simplelift-v(\d+)'/)[1];
-check(ver === '45' && cache === '45', 'APP_VERSION and the service worker cache are both v45');
+check(ver === '46' && cache === '46', 'APP_VERSION and the service worker cache are both v46');
 const LANGS = ['en', 'es', 'fr', 'de', 'pt', 'it', 'nl', 'ru', 'tr', 'pl', 'zh', 'ja', 'ko', 'ar', 'hi', 'id'];
 const KEYS = ['lg.hl', 'lg.sub', 'lg.f1', 'lg.f2', 'lg.f3', 'lg.review', 'lg.langPill'];
 for (const l of LANGS) {
@@ -33,6 +33,7 @@ for (const l of LANGS) {
 }
 const css = read('style.css');
 check(!/rgba\(9,11,16/.test(css) && !/#090b10/.test(css + read('index.html') + read('manifest.json') + read('delete.html')), 'no v44 near-black surfaces left in the stylesheet, theme-color, manifest or delete page');
+check(/#0a0828/.test(read('index.html') + read('manifest.json') + read('delete.html')) && !/#0b0620/.test(read('index.html') + read('manifest.json') + read('delete.html') + css), 'theme-color, manifest and the default gradient use the darker blue, not the old Theme B stops');
 const blurs = (css.match(/(?<!-webkit-)backdrop-filter:blur/g) || []).length;
 check(blurs <= 5, 'backdrop-filter stays on a few elements: header, tab dock, welcome panel, photo backgrounds (' + blurs + ')');
 // liteFx is a plain function in app-shell.js: run just that line.
@@ -162,14 +163,14 @@ async function main() {
       const probe = document.createElement('div'); document.body.append(probe); const col = n => { probe.style.color = `var(${n})`; return getComputedStyle(probe).color; };
       const card = (() => { probe.style.background = 'var(--card)'; return getComputedStyle(probe).backgroundColor; })();
       const r = {txt: col('--txt'), mut: col('--mut'), faint: col('--faint'), acc: col('--acc'), card, grad: v('--grad')}; probe.remove(); return r; });
-    // Worst case: the bottom-right stop (#1d3fb0) under the blue glow (rgba(80,110,255,.4)), then the card glass on top.
-    const corner = over([80, 110, 255, .4], [0x1d, 0x3f, 0xb0]);
+    // Worst case: the bottom-right stop (#163082) under the blue glow (rgba(60,85,200,.22)), then the card glass on top.
+    const corner = over([60, 85, 200, .22], [0x16, 0x30, 0x82]);
     const cardBg = over(rgba(st.card), corner), inner = over([255, 255, 255, .06], cardBg);
     for (const k of ['txt', 'mut', 'faint', 'acc']) {
       const c = Math.min(contrast(rgba(st[k]), cardBg), contrast(rgba(st[k]), inner));
       check(c >= 4.5, `--${k} on a card at the brightest corner is WCAG AA (${c.toFixed(2)}:1)`);
     }
-    check(/#1d3fb0/.test(st.grad), 'the app gradient ends on the deeper blue');
+    check(/#163082/.test(st.grad), 'the app gradient ends on the darker blue');
     const ink = contrast([4, 40, 26], [0x1f, 0xb0, 0x7a]);
     check(ink >= 4.5, `dark ink on the darkest green of the primary button is AA (${ink.toFixed(2)}:1)`);
     // overlays are opaque so content never shows through

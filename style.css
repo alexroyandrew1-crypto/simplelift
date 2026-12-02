@@ -1,14 +1,16 @@
-/* Simple Lift v45 "Theme B": deep purple-to-blue gradient with glass cards (picked from the first-run mockups).
+/* Simple Lift v46: darker Blue is the default theme (lime accent, glass cards).
    Shared tokens. Colours, spacing and radii live here; views use classes, not inline styles.
    Cards are a dark tinted glass so text stays WCAG AA on the brightest part of the gradient (see test/theme-b.mjs).
-   Only the header, the tab dock and the first-run panel use backdrop-filter; html.lite turns it off (low-end WebView). */
-/* (was v35) Colours, spacing and radii live here; views use classes, not inline styles. */
-:root{--fs:.93;--bg:#0d0a33;--card:rgba(8,6,34,.4);--card2:rgba(255,255,255,.08);--txt:#f7f8ff;--mut:#c5c9e0;--faint:#b8bed8;--line:rgba(255,255,255,.14);--line2:rgba(255,255,255,.09);
-  --surf:#17134f;--surf2:#211c66;--well:rgba(4,3,22,.38);--glow:rgba(61,207,151,.28);
+   Only the header, the tab dock and the first-run panel use backdrop-filter; html.lite turns it off (low-end WebView).
+   Settings → Background: Blue is this default; None is a near-black option (body.theme-black). */
+:root{--fs:.93;--bg:#0a0828;--card:rgba(8,6,28,.55);--card2:rgba(255,255,255,.08);--txt:#f7f8ff;--mut:#c5c9e0;--faint:#b8bed8;--line:rgba(255,255,255,.14);--line2:rgba(255,255,255,.09);
+  --surf:#131038;--surf2:#1a1754;--well:rgba(4,3,18,.45);--glow:rgba(61,207,151,.28);
   --acc:#5ee8b2;--acc2:rgba(61,207,151,.2);--accink:#04281a;--bad:#ff8d8d;--bad2:#3d1a3a;--warn:#f5c16c;--warnline:#7a5a28;--goodline:#245c3a;
   --ai:rgba(150,160,255,.22);--aitxt:#d7defe;--r:20px;--r2:14px;--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;
   --shadow:0 1px 0 rgba(255,255,255,.1) inset, 0 14px 36px rgba(6,4,24,.26);
-  --grad:radial-gradient(120% 60% at 50% -10%, rgba(61,207,151,.2), transparent 50%),radial-gradient(70% 50% at 110% 95%, rgba(80,110,255,.4), transparent 55%),radial-gradient(60% 40% at -10% 80%, rgba(90,40,200,.35), transparent 50%),linear-gradient(165deg,#0b0620 0%,#16115c 50%,#1d3fb0 100%);
+  --grad-blue:radial-gradient(120% 60% at 50% -10%, rgba(61,207,151,.10), transparent 50%),radial-gradient(70% 50% at 110% 95%, rgba(60,85,200,.22), transparent 55%),radial-gradient(60% 40% at -10% 80%, rgba(80,36,180,.22), transparent 50%),linear-gradient(165deg,#0a051c 0%,#121044 50%,#163082 100%);
+  --grad-black:linear-gradient(165deg,#0b0b0c 0%,#101012 55%,#161618 100%);
+  --grad:var(--grad-blue);
   --font:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif}
 button{font-family:inherit;cursor:pointer}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -16,7 +18,7 @@ html{scroll-padding-top:72px;scroll-padding-bottom:120px}
 html,body{margin:0;background:var(--bg);color:var(--txt);font:calc(16px*var(--fs))/1.5 var(--font);font-feature-settings:"kern" 1}
 h1,h2,h3{letter-spacing:-.03em;line-height:1.15}
 a{color:inherit}
-header{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top));background:rgba(13,9,46,.62);backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2);border-bottom:1px solid rgba(255,255,255,.07)}
+header{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top));background:rgba(10,8,32,.80);backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2);border-bottom:1px solid rgba(255,255,255,.07)}
 header h1{margin:0;font-size:calc(17px*var(--fs));text-align:center;font-weight:650}
 main{padding:var(--s4) var(--s4) 128px;max-width:640px;margin:0 auto;animation:fade .22s ease}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
@@ -24,7 +26,7 @@ main{padding:var(--s4) var(--s4) 128px;max-width:640px;margin:0 auto;animation:f
 html[dir="rtl"] #back{transform:scaleX(-1)}
 
 /* tabs — floating dock */
-nav#tabs{position:fixed;left:12px;right:12px;width:auto;max-width:616px;margin:0 auto;bottom:max(10px,env(safe-area-inset-bottom));display:flex;gap:4px;background:rgba(20,16,72,.72);border:1px solid rgba(255,255,255,.16);border-radius:24px;padding:6px;z-index:5;box-shadow:0 1px 0 rgba(255,255,255,.14) inset,0 14px 40px rgba(6,4,24,.45);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+nav#tabs{position:fixed;left:12px;right:12px;width:auto;max-width:616px;margin:0 auto;bottom:max(10px,env(safe-area-inset-bottom));display:flex;gap:4px;background:rgba(16,14,52,.84);border:1px solid rgba(255,255,255,.16);border-radius:24px;padding:6px;z-index:5;box-shadow:0 1px 0 rgba(255,255,255,.14) inset,0 14px 40px rgba(6,4,24,.45);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 nav#tabs button{flex:1;background:none;border:0;color:var(--mut);padding:6px 0 7px;font-size:calc(11px*var(--fs));font-weight:600;letter-spacing:.01em;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:52px;border-radius:16px}
 nav#tabs button svg{width:22px;height:22px}
 nav#tabs button.on{color:var(--acc);background:var(--acc2);font-weight:700}
@@ -306,10 +308,10 @@ header{align-items:center}
 body{background:transparent}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--grad)}
 body.need-ack::before{background:
-  radial-gradient(120% 70% at 50% -8%, rgba(61,207,151,.28), transparent 52%),
-  radial-gradient(70% 50% at 110% 92%, rgba(80,110,255,.55), transparent 55%),
-  radial-gradient(60% 40% at -10% 80%, rgba(90,40,200,.4), transparent 50%),
-  linear-gradient(165deg,#0b0620 0%,#16115c 46%,#1a4bdb 100%)}
+  radial-gradient(120% 70% at 50% -8%, rgba(61,207,151,.16), transparent 52%),
+  radial-gradient(70% 50% at 110% 92%, rgba(60,85,200,.30), transparent 55%),
+  radial-gradient(60% 40% at -10% 80%, rgba(80,36,180,.28), transparent 50%),
+  linear-gradient(165deg,#0a051c 0%,#121044 46%,#163082 100%)}
 h2{letter-spacing:-.035em}
 .dayname{font-weight:800;letter-spacing:-.04em}
 .card{background:linear-gradient(180deg,rgba(255,255,255,.06),transparent 46%),var(--card);border-color:var(--line)}
@@ -334,18 +336,21 @@ nav#tabs button.on{background:rgba(94,232,178,.16);box-shadow:0 0 0 1px rgba(94,
 .netdot,#netdot{box-shadow:0 0 0 3px rgba(94,232,178,.22)}
 /* Low-end Android WebView, reduced transparency, or no backdrop-filter: solid bars, no blur. */
 html.lite header,html.lite nav#tabs,html.lite .welcome .glass{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-html.lite header{background:rgba(13,9,46,.97)}
-html.lite nav#tabs{background:rgba(22,18,78,.98)}
-html.lite .welcome .glass{background:rgba(14,12,60,.86)}
+html.lite header{background:rgba(10,8,32,.97)}
+html.lite nav#tabs{background:rgba(16,14,52,.98)}
+html.lite .welcome .glass{background:rgba(10,8,32,.86)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-  header{background:rgba(13,9,46,.97)}nav#tabs{background:rgba(22,18,78,.98)}.welcome .glass{background:rgba(14,12,60,.86)}}
+  header{background:rgba(10,8,32,.97)}nav#tabs{background:rgba(16,14,52,.98)}.welcome .glass{background:rgba(10,8,32,.86)}
+  body.theme-black header{background:rgba(11,11,12,.97)}body.theme-black nav#tabs{background:rgba(16,16,18,.98)}}
 @media (prefers-reduced-transparency:reduce){
-  header{background:rgba(13,9,46,.98);backdrop-filter:none;-webkit-backdrop-filter:none}
-  nav#tabs{background:rgba(22,18,78,.99);backdrop-filter:none;-webkit-backdrop-filter:none}
-  .welcome .glass{background:rgba(14,12,60,.92);backdrop-filter:none;-webkit-backdrop-filter:none}}
+  header{background:rgba(10,8,32,.98);backdrop-filter:none;-webkit-backdrop-filter:none}
+  nav#tabs{background:rgba(16,14,52,.99);backdrop-filter:none;-webkit-backdrop-filter:none}
+  .welcome .glass{background:rgba(10,8,32,.92);backdrop-filter:none;-webkit-backdrop-filter:none}
+  body.theme-black header{background:rgba(11,11,12,.98)}
+  body.theme-black nav#tabs{background:rgba(16,16,18,.99)}}
 
 /* ===== v45 first-run welcome (Option B) ===== */
-body.need-ack header{background:rgba(11,7,34,.97);border-bottom-color:rgba(255,255,255,.06);backdrop-filter:none;-webkit-backdrop-filter:none}
+body.need-ack header{background:rgba(10,8,32,.97);border-bottom-color:rgba(255,255,255,.06);backdrop-filter:none;-webkit-backdrop-filter:none}
 body.need-ack #netdot,body.need-ack #appframe{display:none}
 body.need-ack main{padding:4px 20px 0;display:flex;flex-direction:column;min-height:calc(100dvh - 60px - env(safe-area-inset-top))}
 .welcome{display:flex;flex-direction:column;flex:1;min-width:0}
@@ -375,19 +380,34 @@ html[dir="rtl"] .legalbox[open] summary .chev{transform:scaleX(-1) rotate(90deg)
 .welcome .gate-chk{margin:0;background:rgba(8,10,28,.3);border-color:rgba(255,255,255,.16)}
 .welcome .gate-msg{margin:6px 4px 0;min-height:0}.welcome .gate-msg:empty{display:none}
 .welcome .note{margin:0 0 8px}
-.welcome .acts{position:sticky;bottom:0;z-index:4;margin:0 -20px;padding:12px 20px max(14px,env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(26,58,190,0),rgba(26,58,190,.94) 34%)}
+.welcome .acts{position:sticky;bottom:0;z-index:4;margin:0 -20px;padding:12px 20px max(14px,env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(22,48,130,0),rgba(22,48,130,.94) 34%)}
 .btn-go{min-height:54px;border-radius:18px;font-size:calc(18px*var(--fs));margin-top:0!important}
 .btn-no{display:block;width:100%;margin-top:4px;min-height:44px;border:0;border-radius:14px;padding:8px 16px;font:inherit;font-size:calc(16px*var(--fs));font-weight:650;background:transparent;color:#dde0f2}
 /* Short phones: a smaller hero so the panel and Accept fit with less scrolling. */
 @media (max-height:720px){.welcome .hero{padding-bottom:8px}.welcome .logo{width:56px;height:56px;border-radius:16px;margin:8px auto 8px}.welcome h2{font-size:calc(28px*var(--fs))}.welcome .sub{margin-top:6px;font-size:calc(14px*var(--fs))}.features li{padding:6px 2px}.fico{width:32px;height:32px;border-radius:10px}}
 @media (prefers-reduced-motion:reduce){.legalbox summary .chev{transition:none}.btn:active,.big:active,.chip:active,.doclink:active{transform:none}}
-/* The "None" background tile previews the theme gradient it falls back to. */
-.bgopt[data-act="bgNone"]{background:var(--grad)}
+/* Blue / None tiles preview their theme gradients, even when the other theme is active. */
+.bgopt[data-act="bgBlue"]{background:var(--grad-blue)}
+.bgopt[data-act="bgNone"]{background:var(--grad-black)}
+body.theme-black{--bg:#0b0b0c;--grad:var(--grad-black);--card:rgba(22,22,24,.88);--card2:rgba(255,255,255,.07);
+  --surf:#161618;--surf2:#1c1c1f;--well:rgba(0,0,0,.45);--txt:#f5f5f6;--mut:#b4b4ba;--faint:#9a9aa3;
+  --line:rgba(255,255,255,.12);--line2:rgba(255,255,255,.08);
+  --glass:rgba(22,22,24,.62);--glass-line:rgba(255,255,255,.14);
+  --shadow:0 1px 0 rgba(255,255,255,.06) inset, 0 14px 36px rgba(0,0,0,.45)}
+body.theme-black header{background:rgba(11,11,12,.90)}
+body.theme-black nav#tabs{background:rgba(16,16,18,.92)}
+html.lite body.theme-black header{background:rgba(11,11,12,.97)}
+html.lite body.theme-black nav#tabs{background:rgba(16,16,18,.98)}
+.setlist{display:flex;flex-direction:column;gap:10px}
+.setsec{width:100%;text-align:start}
+.setsec h3{margin:0 0 4px}
+.setsec .chev{color:var(--mut);font-size:1.35rem;line-height:1}
+html[dir="rtl"] .setsec .chev{transform:scaleX(-1)}
 
 /* ===== v45 buttons: Alex picked "A" from swe-pick (flat lime-mint, 14px, black text) ===== */
 :root{--btn:#0B0F14;--btn-fill:linear-gradient(180deg,#7CF5A8 0%,#4FE08A 100%);
   --btn-shadow:0 5px 12px rgba(6,4,24,.32);--btn-press:0 2px 5px rgba(6,4,24,.28);
-  --glass:rgba(8,6,34,.38);--glass-line:rgba(255,255,255,.18);--glass-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 3px 8px rgba(6,4,24,.2)}
+  --glass:rgba(8,6,28,.45);--glass-line:rgba(255,255,255,.18);--glass-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 3px 8px rgba(6,4,24,.2)}
 .btn,.big:not(.ghost),.chip,.doclink,.daytab,.dc-btn,.done,.seg button,nav#tabs button{transition:transform .08s ease,box-shadow .08s ease}
 /* Primary */
 .btn.acc,.big.acc,.updbar,.btn-go,.done.on,.seg button[aria-pressed=true],.alttitle .chip.on,.altchips .chip.on,.chip.on{

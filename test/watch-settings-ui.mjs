@@ -106,6 +106,8 @@ async function shot(page, name, fullPage = true) {
 
 async function openSettings(page) {
   await page.click('#tabs button[data-tab="settings"]');
+  await page.waitForSelector('#setSec-devices');
+  await page.click('#setSec-devices');
   await page.waitForSelector('#watchCard');
   await page.evaluate(() => document.getElementById('watchCard').scrollIntoView({block:'center'}));
   await sleep(200);
