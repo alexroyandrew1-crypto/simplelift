@@ -10,8 +10,6 @@ import com.garmin.android.connectiq.ConnectIQ;
 import com.garmin.android.connectiq.ConnectIQ.IQConnectType;
 import com.garmin.android.connectiq.IQApp;
 import com.garmin.android.connectiq.IQDevice;
-import com.garmin.android.connectiq.exception.InvalidStateException;
-import com.garmin.android.connectiq.exception.ServiceUnavailableException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -192,7 +190,7 @@ public class GarminLinkPlugin extends Plugin implements ConnectIQ.ConnectIQListe
                 notifyListeners("message", data);
                 notifyListeners("status", status());
             });
-        } catch (InvalidStateException | ServiceUnavailableException e) {
+        } catch (Exception e) {
             Log.w(TAG, "register", e);
         }
     }

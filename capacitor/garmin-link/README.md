@@ -6,6 +6,17 @@ Android Bluetooth path for a live Simple Lift workout. The watch app id is `b724
 
 The web app calls `Capacitor.Plugins.GarminLink` when it is there and otherwise uses the server. Pairing is a `hello` from the phone and the watch's 6-digit code sent back over this link, which the phone claims. The code screen stays for when Bluetooth is not available.
 
+## Register the plugin
+
+A local Gradle module is not auto-registered by Capacitor. The wrapper's `MainActivity` must call it before `super.onCreate`, or `Capacitor.Plugins.GarminLink` does not exist and the Wear OS and Garmin links silently do nothing:
+
+```java
+import com.simplelift.garmin.GarminLinkPlugin;
+registerPlugin(GarminLinkPlugin.class);
+```
+
+The wrapper's applicationId must be `app.simplelift` and the watch app's applicationId must match it, signed with the same key (see `wear/README.md`).
+
 ## Gradle
 
 In the wrapper's `settings.gradle`:

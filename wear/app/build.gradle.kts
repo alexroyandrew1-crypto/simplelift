@@ -9,15 +9,30 @@ android {
     namespace = "app.simplelift.wear"
     compileSdk = 35
     defaultConfig {
-        applicationId = "app.simplelift.wear"
+        // Same applicationId as the phone app so Play serves both from one listing and the Wear OS
+        // data layer connects them. Watch versionCodes live in the 1000+ range (phone is 20s) so they never collide.
+        applicationId = "app.simplelift"
         minSdk = 30
         targetSdk = 35
-        versionCode = 40
-        versionName = "40"
+        versionCode = 1001
+        versionName = "45"
+    }
+    signingConfigs {
+        create("release") {
+            // Upload key. Values come from -P flags or ORG_GRADLE_PROJECT_* env vars, never from this file.
+            val file = findProperty("SL_STORE_FILE") as String?
+            if (file != null) {
+                storeFile = file(file)
+                storePassword = findProperty("SL_STORE_PASSWORD") as String?
+                keyAlias = findProperty("SL_KEY_ALIAS") as String?
+                keyPassword = findProperty("SL_KEY_PASSWORD") as String?
+            }
+        }
     }
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (findProperty("SL_STORE_FILE") != null) signingConfig = signingConfigs.getByName("release")
         }
     }
     buildFeatures {
@@ -29,6 +44,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    // The app uses ComponentActivity only, no Fragments, so the Fragment-version check does not apply.
+    lint { disable += "InvalidFragmentVersionForActivityResult" }
     testOptions { unitTests.isReturnDefaultValues = true }
 }
 
