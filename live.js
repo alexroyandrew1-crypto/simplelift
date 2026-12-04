@@ -35,7 +35,7 @@ var LiveSnap = {
       t: 'snap', id: a.id, rev: a.rev | 0, src: 'p', at: a.revAt || now,
       mode: this.norm(a.checkMode), day: a.dayIndex | 0, name: a.dayName || '', plan: a.planId || '',
       code: '', idx: a.focus | 0, ord: Array.isArray(a.order) ? a.order.slice() : (a.exercises || []).map((_, i) => i),
-      rest: a.restEnd ? Math.floor(a.restEnd / 1000) : 0, fin: a.finPending ? 1 : 0, drop: a.dropPending ? 1 : 0,
+      rest: a.restEnd ? Math.floor(a.restEnd / 1000) : 0, restTotal: a.restTotal ? Math.round(a.restTotal / 1000) : 0, fin: a.finPending ? 1 : 0, drop: a.dropPending ? 1 : 0,
       ex: (a.exercises || []).map(e => ({
         n: e.name, rest: +e.rest || 0,
         s: (e.sets || []).map(s => Object.assign(this.encode(s.w, units), { r: +s.r || 0, d: s.done ? 1 : 0 }))

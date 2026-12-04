@@ -15,7 +15,7 @@
 button{font-family:inherit;cursor:pointer}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{scroll-padding-top:72px;scroll-padding-bottom:120px}
-html:has(body.resting){scroll-padding-top:calc(118px + env(safe-area-inset-top))}
+html:has(body.resting){scroll-padding-bottom:calc(120px + var(--rest-panel, 160px))}
 html,body{margin:0;background:var(--bg);color:var(--txt);font:calc(16px*var(--fs))/1.5 var(--font);font-feature-settings:"kern" 1}
 h1,h2,h3{letter-spacing:-.03em;line-height:1.15}
 a{color:inherit}
@@ -136,15 +136,25 @@ html[dir="rtl"] .progress{transform:scaleX(-1)}
 .modes{grid-template-columns:repeat(3,1fr)}
 .modes button{font-size:calc(12px*var(--fs));white-space:normal;min-height:52px;padding:6px 4px}
 .sessfoot{display:grid;grid-template-columns:56px 1fr;gap:var(--s2);margin-top:var(--s4);padding:8px 0 0}.sessfoot .btn{min-height:52px;font-size:calc(17px*var(--fs))}
-.timer{position:fixed;top:calc(46px + env(safe-area-inset-top));inset-inline-end:10px;width:max-content;max-width:calc(100vw - 20px);margin:0;background:rgba(23,19,79,.95);color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:4px 6px 4px 10px;font-weight:500;font-size:calc(12px*var(--fs));display:flex;justify-content:flex-end;align-items:center;gap:6px;z-index:6}
-body.resting header{padding-bottom:52px;background:rgba(15,11,54,.94)}
-.timer b{font-weight:600;font-variant-numeric:tabular-nums;font-size:calc(13px*var(--fs));letter-spacing:0}
-.timer .btn.sm{min-height:32px;padding:2px 8px;font-size:calc(12px*var(--fs));background:var(--card2);color:var(--txt)}
-#appframe{position:fixed;inset:0;pointer-events:none;z-index:8;--rest-pct:0}
-#appframe::before{content:"";position:absolute;inset:5px;border-radius:18px;padding:3px;background:rgba(255,255,255,.16);
-  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
-#appframe.live::before{background:conic-gradient(from -90deg, var(--acc) calc(var(--rest-pct) * 1%), rgba(255,255,255,.08) 0)}
-@media (prefers-reduced-motion:reduce){#appframe::before,main{animation:none;transition:none}}
+/* Rest timer: a large panel pinned above the tab bar. The check-mode row and day header stay in the page flow. */
+.timer{position:fixed;top:auto;inset-inline:12px;inset-block-start:auto;bottom:var(--nav,78px);width:auto;max-width:616px;margin:0 auto;z-index:6;
+  display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto auto;align-items:center;column-gap:12px;row-gap:2px;
+  padding:14px 16px 16px;background:rgba(12,10,40,.94);color:var(--txt);border:1px solid rgba(94,232,178,.35);border-radius:22px;
+  box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 16px 40px rgba(4,2,20,.5)}
+.timer .tlab{grid-column:1;grid-row:1;font-size:calc(11px*var(--fs));font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);opacity:.9}
+.timer b{grid-column:1;grid-row:2;font-size:calc(68px*var(--fs));font-weight:800;line-height:.9;letter-spacing:-.05em;color:var(--acc);font-variant-numeric:tabular-nums;text-align:start;text-shadow:0 0 28px rgba(94,232,178,.35)}
+.timer .row{grid-column:2;grid-row:1/3;display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.timer .btn.sm{min-height:44px;min-width:92px;padding:6px 14px;font-size:calc(15px*var(--fs));font-weight:700}
+.timer .drain{grid-column:1/-1;grid-row:3;display:block;width:100%;height:10px;margin-top:10px;background:rgba(94,232,178,.16);border-radius:99px;overflow:hidden}
+.timer .drain i{display:block;height:100%;width:calc(var(--rest-pct,0)*1%);background:var(--acc);border-radius:99px;box-shadow:0 0 10px rgba(94,232,178,.45)}
+body.resting main{padding-bottom:calc(128px + var(--rest-panel,160px))}
+#appframe{position:fixed;inset:0;pointer-events:none;z-index:8;--rest-pct:0;display:none}
+@media (prefers-reduced-motion:reduce){main{animation:none;transition:none}}
+
+.sheet .timepick{display:grid;grid-template-columns:1fr 16px 1fr;gap:8px;align-items:end;margin:8px 0 6px}
+.sheet .timepick .colon{text-align:center;font-size:36px;font-weight:800;color:var(--acc);padding-bottom:14px;line-height:1}
+.sheet .timepick input{text-align:center;font-size:36px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.03em;padding:16px 8px;color:var(--acc);border:1px solid rgba(94,232,178,.35);background:rgba(94,232,178,.08);width:100%;border-radius:var(--r2)}
+.sheet .timepick label{display:block;text-align:center;margin:0 0 8px}
 
 
 /* history / progress */
