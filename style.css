@@ -293,12 +293,13 @@ header{align-items:center}
 .pinbadge{font-size:calc(11px*var(--fs));padding:2px 8px;border-radius:999px;letter-spacing:.02em}
 .pinbadge.w{color:var(--acc);background:rgba(61,207,151,.12);border:1px solid rgba(61,207,151,.45)}
 .pinbadge.v{color:#93c5fd;background:rgba(96,165,250,.12);border:1px solid rgba(96,165,250,.45)}
-/* v42: variant options as the exercise title */
-.ex-card .exhead.hasalt{flex-wrap:wrap}
+/* Title chips: every workout card, one option or several */
+.ex-card .exhead.hasalt{flex-wrap:wrap;align-items:flex-start;gap:10px}
 .alttitle{display:flex;flex-wrap:wrap;gap:8px;flex:1 1 100%}
-.alttitle .chip{min-height:46px;padding:8px 14px;border-radius:12px;font-size:calc(17px*var(--fs));font-weight:700;line-height:1.2;text-align:start;background:var(--card2);border:1px solid var(--line);color:var(--mut)}
+.alttitle .chip{display:inline-flex;align-items:center;box-sizing:border-box;width:max-content;max-width:100%;min-width:0;min-height:46px;padding:8px 14px;border-radius:12px;font-size:calc(17px*var(--fs));font-weight:700;line-height:1.25;text-align:start;white-space:normal;overflow-wrap:break-word;hyphens:manual;background:var(--card2);border:1px solid var(--line);color:var(--mut)}
 .alttitle .chip.on{background:var(--acc);border-color:var(--acc);color:var(--accink)}
-.ex-card .exhead.hasalt .exmeta{flex:1 1 100%}
+.alttitle h3.chip{cursor:default;pointer-events:none}
+.ex-card .exhead.hasalt .exmeta{flex:1 1 100%;justify-content:space-between;align-items:center;gap:10px}
 .altchips .chip.on{background:var(--acc);border-color:var(--acc);color:var(--accink)}
 
 /* ===== v45 Theme B: gradient + glass ===== */

@@ -1,8 +1,9 @@
 // v42: exercise variants and alternates on the workout screen.
-// Two or more options (a plan name like "Skullcrushers or Close-Grip Bench", or your own alternates) replace the
-// exercise heading with a title-chip row; the one being done is green. "Alternate" opens a page listing the options
-// and lets you add your own (e.g. when a machine is taken); your own alternates are kept per plan exercise in
-// settings.exAlts (synced with the backup) until you remove them.
+// Every workout card uses a title-chip row: a single option is a filled green heading (not a button); two or more
+// options (a plan name like "Skullcrushers or Close-Grip Bench", or your own alternates) are chips, and the one
+// being done is green. "Alternate" opens a page listing the options and lets you add your own (e.g. when a machine
+// is taken); your own alternates are kept per plan exercise in settings.exAlts (synced with the backup) until you
+// remove them.
 // The chosen name is the session exercise's `alt`. It drives the Last line, the recommendation and the prefilled
 // weights, and it is the name saved to history (with `base` = the plan name). A variant with no history yet falls
 // back to the plan exercise's combined history. Watches keep seeing the plan name (live snapshot / SL1 unchanged).
@@ -39,12 +40,12 @@ function applyAlt(j,choice,quiet){const a=db().active,e=a&&a.exercises[j];if(!e)
   e.sets.forEach((s,n)=>{if(s.done||s.ws==='m')return;const w=g.wAt?(g.wAt(n)||''):(g.w||'');s.w=w;s.sw=w;s.ws='s'});
   if(quiet)return true;Store.save();if(typeof Live!=='undefined')Live.push();return true}
 const altIsTitle=e=>altOptions(e).length>1;
-function chipRow(e,j,cls){const opts=altOptions(e),cur=altKey(exNow(e));
-  return `<div class="${cls}" role="group" aria-label="${tA('alt.pick')}">${opts.map(n=>{const on=altKey(n)===cur;
+function chipRow(e,j,cls){const opts=altOptions(e),cur=altKey(exNow(e)),solo=opts.length<2;
+  return `<div class="${cls}"${solo?'':` role="group" aria-label="${tA('alt.pick')}"`}>${opts.map(n=>{const on=altKey(n)===cur;
+    // a lone option is the title, not a control
+    if(solo)return `<h3 class="chip on">${esc(I18N.exName(n))}</h3>`;
     return `<button type="button" class="chip ${on?'on':''}" data-act="altChip" data-j="${j}" data-v="${esc(n)}" aria-pressed="${on}">${esc(I18N.exName(n))}</button>`}).join('')}</div>`}
-// Two or more options replace the exercise heading (the one being done is green)
-const altTitle=(e,j)=>altIsTitle(e)?chipRow(e,j,'alttitle'):'';
-// title chips now cover every multi-option card, including one you add mid-workout
+const altTitle=(e,j)=>chipRow(e,j,'alttitle');
 function altChips(){return ''}
 VIEWS.alts=function({j}){const a=db().active,e=a&&a.exercises[+j];if(!e)return `<div class="card">${t('s.none')}</div>`;
   const cur=altKey(exNow(e)),custom=altCustom(e.name),v=altVariants(e.name),base=v.length?v:[e.name];
