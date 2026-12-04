@@ -129,8 +129,8 @@ html[dir="rtl"] .progress{transform:scaleX(-1)}
 .done{width:48px;height:44px;border-radius:var(--r2);border:2px solid var(--line);background:none;color:var(--mut);font-size:calc(20px*var(--fs))}
 .done.on{background:var(--acc);border-color:var(--acc);color:var(--accink)}
 .exhead{align-items:center;gap:8px}
-.ex-card .exmeta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;flex:1;min-width:0}
-.ex-card .exmeta .mut{max-width:none;text-align:end}
+.ex-card .exmeta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;flex:1;min-width:min-content}
+.ex-card .exmeta .mut{max-width:none;text-align:end;white-space:nowrap}
 .done.exdone{width:56px;height:56px;border-radius:16px;font-size:calc(28px*var(--fs));flex:none}
 .row .restgo{margin-inline-start:auto}
 .modes{grid-template-columns:repeat(3,1fr)}
