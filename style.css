@@ -147,6 +147,21 @@ html[dir="rtl"] .progress{transform:scaleX(-1)}
 .timer .btn.sm{min-height:44px;min-width:92px;padding:6px 14px;font-size:calc(15px*var(--fs));font-weight:700}
 .timer .drain{grid-column:1/-1;grid-row:3;display:block;width:100%;height:10px;margin-top:10px;background:rgba(94,232,178,.16);border-radius:99px;overflow:hidden}
 .timer .drain i{display:block;height:100%;width:calc(var(--rest-pct,0)*1%);background:var(--acc);border-radius:99px;box-shadow:0 0 10px rgba(94,232,178,.45)}
+/* Compact multi-timer panel (two or more rests, or one running plus a finished row). */
+.timer[data-ui="superset"]{display:flex !important;flex-direction:column;align-items:stretch;gap:0;padding:10px 14px 12px}
+.timer .ss-title{font-size:calc(11px*var(--fs));font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);padding:2px 0 8px;margin:0 0 4px;border-bottom:1px solid rgba(94,232,178,.28);text-align:start}
+.timer .ss-row{display:grid;grid-template-columns:1fr auto;gap:10px 12px;align-items:center;padding:8px 0}
+.timer .ss-row + .ss-row{border-top:1px solid rgba(255,255,255,.06)}
+.timer .ss-main{min-width:0;display:flex;flex-direction:column;gap:6px}
+.timer .ss-name{font-size:calc(14px*var(--fs));font-weight:700;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:start}
+.timer .ss-bar{height:8px;background:rgba(94,232,178,.16);border-radius:99px;overflow:hidden}
+.timer .ss-bar i{display:block;height:100%;width:0;background:var(--acc);border-radius:99px;box-shadow:0 0 8px rgba(94,232,178,.45)}
+.timer .ss-side{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.timer .ss-time{font-size:calc(28px*var(--fs));font-weight:800;letter-spacing:-.04em;color:var(--acc);font-variant-numeric:tabular-nums;line-height:1;text-shadow:0 0 16px rgba(94,232,178,.3)}
+.timer .ss-acts{display:flex;gap:6px}
+.timer[data-ui="superset"] .btn.sm{min-height:36px;min-width:0;padding:4px 10px;font-size:calc(13px*var(--fs))}
+.timer .ss-row.is-done .ss-name,.timer .ss-row.is-done .ss-time{color:var(--mut);text-shadow:none}
+.timer .ss-row.is-done .ss-bar{opacity:.35}
 body.resting main{padding-bottom:calc(128px + var(--rest-panel,160px))}
 #appframe{position:fixed;inset:0;pointer-events:none;z-index:8;--rest-pct:0;display:none}
 @media (prefers-reduced-motion:reduce){main{animation:none;transition:none}}

@@ -235,6 +235,121 @@ async function main() {
   const ended = await page.evaluate(() => ({timer: !!document.querySelector('#timer'), resting: document.body.classList.contains('resting')}));
   check(!ended.timer && !ended.resting, 'panel disappears when rest is over');
 
+  // --- supersets ---
+  await page.evaluate(() => {
+    startTimer(150, 0);
+    startTimer(120, 0);
+    const r0 = timer.rows.find(r => r.ex === 0);
+    r0.end = Date.now() + 120 * 1000; r0.total = 120 * 1000;
+    if (timer.h) { clearInterval(timer.h); timer.h = 0; }
+    renderTimer();
+  });
+  const sameOne = await page.evaluate(() => {
+    const el = document.querySelector('#timer');
+    return {ui: el && el.dataset.ui, n: (timer.rows || []).length, title: !!(el && el.querySelector('.ss-title')), lab: (el.querySelector('.tlab') || {}).textContent, left: Math.ceil((timer.rows[0].end - Date.now()) / 1000)};
+  });
+  check(sameOne.n === 1 && sameOne.ui === 'panel' && !sameOne.title && /rest/i.test(sameOne.lab || '') && Math.abs(sameOne.left - 120) <= 2,
+    'checking a set on the same exercise restarts that row and stays a single panel');
+
+  await page.evaluate(() => {
+    startTimer(90, 1);
+    const now = Date.now();
+    const r0 = timer.rows.find(r => r.ex === 0);
+    const r1 = timer.rows.find(r => r.ex === 1);
+    r0.end = now + 72 * 1000; r0.total = 150 * 1000;
+    r1.end = now + 48 * 1000; r1.total = 90 * 1000;
+    if (timer.h) { clearInterval(timer.h); timer.h = 0; }
+    saveRest();
+    renderTimer();
+  });
+  const two = await page.evaluate(() => {
+    const el = document.querySelector('#timer');
+    const rows = [...el.querySelectorAll('.ss-row')].map(r => ({
+      name: (r.querySelector('.ss-name') || {}).textContent,
+      time: (r.querySelector('.ss-time') || {}).textContent,
+      plus: !!r.querySelector('[data-act="t15"]'),
+      skip: !!r.querySelector('[data-act="tskip"]'),
+      drain: !!(r.querySelector('.ss-bar i') && r.querySelector('.ss-bar i').getBoundingClientRect().width > 4)
+    }));
+    const a = Store.db.active;
+    return {
+      ui: el && el.dataset.ui,
+      title: (el.querySelector('.ss-title') || {}).textContent,
+      rows, n: timer.rows.length,
+      restEx: a.restEx, rests: (a.rests || []).map(r => r.ex).slice().sort((x, y) => x - y),
+      primaryIsShoulder: Math.abs(a.restEnd - timer.rows.find(r => r.ex === 1).end) < 2
+    };
+  });
+  check(two.ui === 'superset' && two.n === 2 && /superset activated/i.test(two.title || ''), 'two timers show the compact SUPERSET ACTIVATED panel');
+  check(two.rows.length === 2 && /bench/i.test(two.rows[0].name) && /shoulder/i.test(two.rows[1].name), 'rows are keyed by exercise and show names in workout order');
+  check(two.rows.every(r => /^\d+:\d{2}$/.test(r.time || '') && r.plus && r.skip && r.drain), 'each running row has mm:ss, a drain bar, +15s, and Skip');
+  check(two.restEx === 1 && two.rests.join(',') === '0,1' && two.primaryIsShoulder, 'primary rest/restTotal is the most recently started active timer');
+
+  await page.evaluate(() => {
+    startTimer(150, 0);
+    const r0 = timer.rows.find(r => r.ex === 0);
+    r0.end = Date.now() + 99 * 1000; r0.total = 150 * 1000;
+    if (timer.h) { clearInterval(timer.h); timer.h = 0; }
+    renderTimer();
+  });
+  const restarted = await page.evaluate(() => {
+    const el = document.querySelector('#timer');
+    const r0 = timer.rows.find(r => r.ex === 0);
+    return {ui: el.dataset.ui, n: timer.rows.length, left: Math.ceil((r0.end - Date.now()) / 1000)};
+  });
+  check(restarted.n === 2 && restarted.ui === 'superset' && Math.abs(restarted.left - 99) <= 2, 'a same-exercise restart in a superset only resets that row');
+
+  const beforeRow = await page.evaluate(() => ({
+    b: Math.ceil((timer.rows.find(r => r.ex === 0).end - Date.now()) / 1000),
+    s: Math.ceil((timer.rows.find(r => r.ex === 1).end - Date.now()) / 1000)
+  }));
+  await page.evaluate(() => saveExerciseRest(Store.db.active, Store.db.active.exercises[0], 210));
+  const afterRow = await page.evaluate(() => ({
+    b: Math.ceil((timer.rows.find(r => r.ex === 0).end - Date.now()) / 1000),
+    s: Math.ceil((timer.rows.find(r => r.ex === 1).end - Date.now()) / 1000)
+  }));
+  check(Math.abs(afterRow.b - (beforeRow.b + 60)) <= 3, 'editing rest on a running exercise adjusts only that row (' + afterRow.b + ')');
+  check(Math.abs(afterRow.s - beforeRow.s) <= 2, 'the other running row is unchanged by that edit');
+
+  await page.reload({waitUntil: 'networkidle2'});
+  await page.waitForFunction(() => document.querySelector('#timer') && document.querySelector('#timer').dataset.ui === 'superset');
+  const reloaded = await page.evaluate(() => {
+    const el = document.querySelector('#timer');
+    if (timer && timer.h) { clearInterval(timer.h); timer.h = 0; }
+    return {ui: el && el.dataset.ui, n: (timer && timer.rows || []).filter(r => !r.done).length, title: (el.querySelector('.ss-title') || {}).textContent};
+  });
+  check(reloaded.ui === 'superset' && reloaded.n === 2 && /superset/i.test(reloaded.title || ''), 'both running timers resume after a reload');
+
+  await page.evaluate(() => {
+    if (timer.h) { clearInterval(timer.h); timer.h = 0; }
+    const r1 = timer.rows.find(r => r.ex === 1);
+    r1.end = Date.now() - 10;
+    renderTimer();
+  });
+  await sleep(80);
+  const oneDone = await page.evaluate(() => {
+    const el = document.querySelector('#timer');
+    const rows = [...el.querySelectorAll('.ss-row')].map(r => ({
+      ex: r.dataset.ex, done: r.classList.contains('is-done'),
+      time: (r.querySelector('.ss-time') || {}).textContent,
+      acts: !!r.querySelector('.ss-acts')
+    }));
+    return {ui: el && el.dataset.ui, title: (el.querySelector('.ss-title') || {}).textContent, rows, resting: document.body.classList.contains('resting')};
+  });
+  check(oneDone.ui === 'superset' && /superset/i.test(oneDone.title || '') && oneDone.resting, 'title stays after one timer finishes');
+  const doneRow = oneDone.rows.find(r => r.ex === '1'), liveRow = oneDone.rows.find(r => r.ex === '0');
+  check(doneRow && doneRow.done && /done/i.test(doneRow.time || '') && !doneRow.acts, 'the finished row shows Done and no actions');
+  check(liveRow && !liveRow.done && /^\d+:\d{2}$/.test(liveRow.time || ''), 'the other row keeps counting down');
+
+  await page.evaluate(() => {
+    const r0 = timer.rows.find(r => r.ex === 0 && !r.done);
+    r0.end = Date.now() - 10;
+    renderTimer();
+  });
+  await sleep(80);
+  const last = await page.evaluate(() => ({timer: !!document.querySelector('#timer'), resting: document.body.classList.contains('resting'), t: !!timer}));
+  check(!last.timer && !last.resting && !last.t, 'panel and title hide when the last timer finishes');
+
   await browser.close();
   server.close();
   if (failed) { console.error(failed + ' failed'); process.exit(1); }

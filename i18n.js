@@ -488,6 +488,8 @@ const D={en:{
 "fin.closed": "Workout closed",
 "timer.skip": "Skip",
 "timer.lab": "Rest",
+"timer.superset": "Superset activated",
+"timer.done": "Done",
 "timer.over": "Rest over. Next set!",
 "plans.copyName": "{name} (copy)",
 "plans.copied": "Plan copied",

@@ -21,7 +21,7 @@ const RestAlert=(()=>{
   const on=()=>wanted()&&perm()==='granted';
   const hidden=()=>typeof document!=='undefined'&&document.visibilityState==='hidden';
   // the rest end this device is counting down, or 0
-  function restEnd(){try{if(typeof timer==='undefined'||!timer||!restOn())return 0;const a=db().active;if(!a||(timer.sid&&timer.sid!==a.id))return 0;return +timer.end||0}catch(e){return 0}}
+  function restEnd(){try{if(typeof timer==='undefined'||!timer||!restOn())return 0;const a=db().active;if(!a||(timer.sid&&timer.sid!==a.id))return 0;const next=(timer.rows||[]).filter(r=>!r.done&&+r.end>Date.now()).sort((x,y)=>x.end-y.end)[0];return next?+next.end:(+timer.end||0)}catch(e){return 0}}
   function toSW(m){try{const sw=navigator.serviceWorker;if(!sw)return;if(sw.controller){sw.controller.postMessage(m);return}
     sw.ready.then(r=>r.active&&r.active.postMessage(m)).catch(()=>{})}catch(e){}}
   function note(end){return{title:'Simple Lift',body:t('timer.over'),tag:TAG,icon:'icon-192.png',badge:'icon-192.png',end}}
