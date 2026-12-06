@@ -803,7 +803,6 @@ I18N.add('ja',{
 "ws.vibration": "バイブ",
 "ws.auto": "セットを自動検出",
 "ws.autoHint": "オフが初期値です。動きが止まるとセットを記録します。",
-"ws.hr": "心拍数を表示",
 "ws.reps": "レップカウンター",
 "ws.repsHint": "回数を表示します。記録はしません。",
 "ws.save": "Garmin Connect に保存",

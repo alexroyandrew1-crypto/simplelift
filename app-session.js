@@ -197,7 +197,7 @@ function watchSettingsForm(){
   const when=s.rev?`<div class="mut" id="wsRev">${t('ws.updated',{d:esc(new Date(s.rev).toLocaleString(I18N.locale()))})}</div>`:`<div class="mut" id="wsWait">${t('ws.waiting')}</div>`;
   return `<div class="card" id="wsCard"><h3>${t('title.watchSettings')}</h3><div class="mut" id="wsHint">${t('ws.hint')}</div>${when}`+
     row('chime',t('ws.chime'),t('ws.chimeHint'))+row('vibration',t('ws.vibration'),'')+
-    row('autoDetectSets',t('ws.auto'),t('ws.autoHint'))+row('showHr',t('ws.hr'),'')+
+    row('autoDetectSets',t('ws.auto'),t('ws.autoHint'))+
     row('repDetect',t('ws.reps'),t('ws.repsHint'))+row('saveActivity',t('ws.save'),'')+
     `</div><div class="card" id="wsAlert"><h3 id="wsAlertT">${t('ws.alert')}</h3><div class="seg modes" role="radiogroup" aria-labelledby="wsAlertT">${seg}</div></div>`;
 }

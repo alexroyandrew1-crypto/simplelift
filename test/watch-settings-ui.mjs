@@ -15,7 +15,7 @@ const ROOT = path.resolve(HERE, '..');
 const SHOTS = artifactDir('watch-settings');
 const CHROME = chromePath();
 
-const KEYS = ['title.watchSettings','ws.open','ws.hint','ws.chime','ws.chimeHint','ws.vibration','ws.auto','ws.autoHint','ws.hr','ws.reps','ws.repsHint','ws.save','ws.alert','ws.alert0','ws.alert1','ws.alert2','ws.saved','ws.newer','ws.fail','ws.loadFail','ws.loading','ws.waiting','ws.updated','ws.retry'];
+const KEYS = ['title.watchSettings','ws.open','ws.hint','ws.chime','ws.chimeHint','ws.vibration','ws.auto','ws.autoHint','ws.reps','ws.repsHint','ws.save','ws.alert','ws.alert0','ws.alert1','ws.alert2','ws.saved','ws.newer','ws.fail','ws.loadFail','ws.loading','ws.waiting','ws.updated','ws.retry'];
 const LANGS = ['i18n.js','lang-es.js','lang-fr.js','lang-de.js','lang-pt.js','lang-it.js','lang-nl.js','lang-ru.js','lang-tr.js','lang-pl.js','lang-zh.js','lang-ja.js','lang-ko.js','lang-ar.js','lang-hi.js','lang-id.js'];
 
 const SETTINGS = {
@@ -143,7 +143,7 @@ async function main() {
   check(await pressed('chime') === 'false', 'chime shows the watch value off');
   check(await pressed('vibration') === 'true', 'vibration shows on');
   check(await pressed('autoDetectSets') === 'false', 'auto-detect sets defaults off and shows off');
-  check(await pressed('showHr') === 'true', 'heart rate shows on');
+  check(!(await page.$('#ws-showHr')), 'no heart rate toggle');
   check(await pressed('repDetect') === 'true', 'rep counter shows on');
   check(await pressed('saveActivity') === 'false', 'save to Garmin Connect shows off');
   check(await page.$eval('#wsAlert button[data-v="1"]', b => b.getAttribute('aria-pressed')) === 'true', 'rest-end alert shows Tone');

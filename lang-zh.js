@@ -803,7 +803,6 @@ I18N.add('zh',{
 "ws.vibration": "振动",
 "ws.auto": "自动识别组",
 "ws.autoHint": "默认关闭。动作停下时记录一组。",
-"ws.hr": "显示心率",
 "ws.reps": "次数计数",
 "ws.repsHint": "显示次数，不会记入训练。",
 "ws.save": "保存到 Garmin Connect",

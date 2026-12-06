@@ -803,7 +803,6 @@ I18N.add('ko',{
 "ws.vibration": "진동",
 "ws.auto": "세트 자동 감지",
 "ws.autoHint": "기본값은 꺼짐입니다. 동작이 멈추면 세트를 기록합니다.",
-"ws.hr": "심박수 표시",
 "ws.reps": "반복 횟수 카운터",
 "ws.repsHint": "횟수를 보여 줍니다. 기록하지는 않습니다.",
 "ws.save": "Garmin Connect에 저장",

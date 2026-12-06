@@ -803,7 +803,6 @@ I18N.add('id',{
 "ws.vibration": "Getar",
 "ws.auto": "Deteksi set otomatis",
 "ws.autoHint": "Mati sampai kamu menyalakannya. Mencatat satu set saat gerakan berhenti.",
-"ws.hr": "Tampilkan detak jantung",
 "ws.reps": "Penghitung repetisi",
 "ws.repsHint": "Menampilkan repetisi. Tidak mencatatnya.",
 "ws.save": "Simpan ke Garmin Connect",

@@ -824,7 +824,6 @@ I18N.add('de',{
 "ws.vibration": "Vibration",
 "ws.auto": "Sätze erkennen",
 "ws.autoHint": "Aus, bis du es einschaltest. Speichert einen Satz, wenn die Bewegung stoppt.",
-"ws.hr": "Herzfrequenz anzeigen",
 "ws.reps": "Wiederholungszähler",
 "ws.repsHint": "Zeigt Wiederholungen. Es speichert sie nicht.",
 "ws.save": "In Garmin Connect speichern",

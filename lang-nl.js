@@ -824,7 +824,6 @@ I18N.add('nl',{
 "ws.vibration": "Trillen",
 "ws.auto": "Sets herkennen",
 "ws.autoHint": "Uit tot je het aanzet. Slaat een set op wanneer de beweging stopt.",
-"ws.hr": "Hartslag tonen",
 "ws.reps": "Herhalingenteller",
 "ws.repsHint": "Toont herhalingen. Het slaat ze niet op.",
 "ws.save": "Opslaan in Garmin Connect",

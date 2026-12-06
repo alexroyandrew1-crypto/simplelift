@@ -866,7 +866,6 @@ I18N.add('pl',{
 "ws.vibration": "Wibracje",
 "ws.auto": "Wykrywaj serie",
 "ws.autoHint": "Wyłączone, dopóki tego nie włączysz. Zapisuje serię, gdy ruch ustaje.",
-"ws.hr": "Pokazuj tętno",
 "ws.reps": "Licznik powtórzeń",
 "ws.repsHint": "Pokazuje powtórzenia. Nie zapisuje ich.",
 "ws.save": "Zapisuj w Garmin Connect",

@@ -824,7 +824,6 @@ I18N.add('pt',{
 "ws.vibration": "Vibração",
 "ws.auto": "Detectar séries",
 "ws.autoHint": "Desligado até você ativar. Registra uma série quando o movimento para.",
-"ws.hr": "Mostrar frequência cardíaca",
 "ws.reps": "Contador de repetições",
 "ws.repsHint": "Mostra as repetições. Não as registra.",
 "ws.save": "Salvar no Garmin Connect",

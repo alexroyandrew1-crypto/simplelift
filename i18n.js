@@ -889,7 +889,6 @@ const D={en:{
 "ws.vibration": "Vibration",
 "ws.auto": "Auto-detect sets",
 "ws.autoHint": "Off until you turn it on. Logs a set when the motion stops.",
-"ws.hr": "Show heart rate",
 "ws.reps": "Rep counter",
 "ws.repsHint": "Shows reps. It does not log them.",
 "ws.save": "Save to Garmin Connect",

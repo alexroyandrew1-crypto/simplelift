@@ -824,7 +824,6 @@ I18N.add('tr',{
 "ws.vibration": "Titreşim",
 "ws.auto": "Setleri algıla",
 "ws.autoHint": "Sen açana kadar kapalı. Hareket durunca bir set kaydeder.",
-"ws.hr": "Kalp atışını göster",
 "ws.reps": "Tekrar sayacı",
 "ws.repsHint": "Tekrarları gösterir. Kaydetmez.",
 "ws.save": "Garmin Connect'e kaydet",
