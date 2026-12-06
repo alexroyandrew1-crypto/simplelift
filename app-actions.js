@@ -133,22 +133,23 @@ const ACT={
    noteFocus(+b.dataset.j);const s=db().active.exercises[+b.dataset.j].sets[+b.dataset.k],f=b.dataset.f,d=+b.dataset.d;
    const inc=(f==='w'?(U()==='kg'?2.5:5):1)*mult;const cur=f==='w'?fmtW(+s[f]||0):(+s[f]||0);s[f]=Math.max(0,Math.round((cur+d*inc)*10)/10);Store.save();
    b.parentNode.querySelector('input').value=s[f];if(f==='w'){s.ws='m';b.parentNode.querySelector('input').classList.remove('sugw');cascadeW(+b.dataset.j,+b.dataset.k);Store.save()}if(typeof Live!=='undefined')Live.schedule()},
- setDone:b=>{noteFocus(+b.dataset.j);const e=db().active.exercises[+b.dataset.j],s=e.sets[+b.dataset.k];s.done=!s.done;if(s.done&&s.ws==='s')s.ws='m';Store.save();render();if(s.done)startTimer(e.rest);if(s.done&&e.sets.every(x=>x.done))setTimeout(()=>autoNext(+b.dataset.j),AUTO_NEXT_MS);if(typeof Live!=='undefined')Live.push()},
+ setDone:b=>{noteFocus(+b.dataset.j);const e=db().active.exercises[+b.dataset.j],s=e.sets[+b.dataset.k];s.done=!s.done;if(s.done&&s.ws==='s')s.ws='m';Store.save();render();if(s.done)startTimer(e.rest,+b.dataset.j);if(s.done&&e.sets.every(x=>x.done))setTimeout(()=>autoNext(+b.dataset.j),AUTO_NEXT_MS);if(typeof Live!=='undefined')Live.push()},
  exDone:b=>{const j=+b.dataset.j,a=db().active;if(!a)return;const ae=document.activeElement;if(ae&&ae.dataset&&ae.dataset.bind)ae.dispatchEvent(new Event('input',{bubbles:true}));
    noteFocus(j);const e=a.exercises[j];if(!e)return;const all=e.sets.every(s=>s.done);
    if(all){e.sets.forEach(s=>{s.done=false});stopTimer();Store.save();render();if(typeof Live!=='undefined')Live.push();return}
    e.sets.forEach(s=>{if(s.w===''||s.w==null)s.w=0;if(s.r===''||s.r==null)s.r=+e.repMin||8;s.done=true;if(s.ws==='s')s.ws='m'});
    Store.save();render();setTimeout(()=>autoNext(j),AUTO_NEXT_MS);if(typeof Live!=='undefined')Live.push()},
- restGo:b=>{const e=db().active&&db().active.exercises[+b.dataset.j];if(!e)return;startTimer(+e.rest|| (typeof DEFAULT_REST_SEC==='number'?DEFAULT_REST_SEC:120));if(typeof Live!=='undefined')Live.push()},
+ restGo:b=>{const e=db().active&&db().active.exercises[+b.dataset.j];if(!e)return;startTimer(+e.rest|| (typeof DEFAULT_REST_SEC==='number'?DEFAULT_REST_SEC:120),+b.dataset.j);if(typeof Live!=='undefined')Live.push()},
  restEdit:async b=>{const a=db().active,e=a&&a.exercises[+b.dataset.j];if(!e)return;
+   const cur=Math.max(0,Math.round(+e.rest||0)),min=Math.floor(cur/60),sec=cur%60;
    const v=await sheet({title:t('s.editRest'),msg:t('s.repsRest',{reps:repTxt(e),rest:restTxt(e.rest)}),
-     html:`<label for="restSec">${t('day.restSec')}</label><input id="restSec" name="rest" type="number" inputmode="numeric" min="0" max="600" value="${+e.rest||0}">`,
-     actions:[{v:'save',label:t('day.save'),cls:'acc',run:o=>{const n=+o.querySelector('#restSec').value;if(!Number.isFinite(n)||n<0||n>600)return t('s.restBad');saveExerciseRest(a,e,Math.round(n));return true}},{v:null,label:t('cancel')}]});
-   if(v==='save'){toast(t('s.restSaved'));render()}},
+     html:`<div class="timepick"><div><label for="restMin">${t('s.restMin')}</label><input id="restMin" name="min" type="number" inputmode="numeric" min="0" max="${REST_MAX_MIN}" value="${min}"></div><div class="colon" aria-hidden="true">:</div><div><label for="restSec">${t('s.restSecPart')}</label><input id="restSec" name="sec" type="number" inputmode="numeric" min="0" max="59" value="${String(sec).padStart(2,'0')}"></div></div>`,
+     actions:[{v:'save',label:t('s.restSave'),cls:'acc',run:o=>{const p=parseRestTime(o.querySelector('#restMin').value,o.querySelector('#restSec').value);if(!p.ok)return t('s.restBad');saveExerciseRest(a,e,p.sec);return true}},{v:null,label:t('cancel')}]});
+   if(v==='save'){toast(t('s.restSaved'));render();if(typeof Live!=='undefined')Live.push()}},
  checkMode:b=>setCheckMode(b.dataset.v),
  setAdd:b=>{const e=db().active.exercises[+b.dataset.j],l=e.sets[e.sets.length-1];e.sets.push({w:l.w,r:l.r,done:false,ws:l.ws==='s'?'s':'c'});Store.save();render();if(typeof Live!=='undefined')Live.push()},
  setDel:b=>{db().active.exercises[+b.dataset.j].sets.pop();Store.save();render();if(typeof Live!=='undefined')Live.push()},
- t15:()=>{if(!timer)return;timer.end+=15000;timer.total=(+timer.total||0)+15000;saveRest();renderTimer();if(typeof Live!=='undefined')Live.push()},tskip:()=>{stopTimer();if(typeof Live!=='undefined')Live.push()},
+ t15:b=>{const row=timerRow(b&&b.dataset&&b.dataset.j!==''&&b.dataset.j!=null?+b.dataset.j:null);if(!row)return;row.end+=15000;row.total=(+row.total||0)+15000;saveRest();renderTimer();if(typeof Live!=='undefined')Live.push()},tskip:b=>{const row=timerRow(b&&b.dataset&&b.dataset.j!==''&&b.dataset.j!=null?+b.dataset.j:null);if(!row)return;skipTimer(row);if(typeof Live!=='undefined')Live.push()},
  trackKind:b=>{route.p={kind:b.dataset.v==='exercises'?'exercises':'workouts'};render()},
  trackDay:b=>{const name=b.dataset.name||'',p=trackPrefs(),on=p.days.some(d=>d.toLowerCase()===name.toLowerCase());
    saveTrack({days:on?p.days.filter(d=>d.toLowerCase()!==name.toLowerCase()):p.days.concat(name),exercises:p.exercises});render()},

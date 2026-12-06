@@ -193,6 +193,9 @@ async function main() {
   await page.click('[data-act="restGo"][data-j="0"]');
   await sleep(150);
   check(!!(await page.$('#timer')), 'manual rest starts the timer');
+  // The rest panel sits above the tab bar; scroll Finish out from behind it before leaving.
+  await page.evaluate(() => { const f = document.querySelector('[data-act="finish"]'); if (f) f.scrollIntoView({block: 'center'}); });
+  await sleep(80);
   await page.click('[data-act="finish"]');
   await page.waitForFunction(() => document.querySelector('#title') && document.querySelector('#title').textContent === 'Progress');
   const hist = await page.evaluate(() => {

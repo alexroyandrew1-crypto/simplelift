@@ -4,7 +4,7 @@
 // v24: finishing the last set of an exercise glides to the next exercise that still has sets to do (or to Finish).
 // The target lands below the sticky header and above any bar still floating at the bottom (tab bar). The check-mode row and Finish stay in the page flow.
 const AUTO_NEXT_MS=300;
-function bottomBars(){let lim=innerHeight;for(const el of document.querySelectorAll('.sessfoot,nav#tabs')){const r=el.getBoundingClientRect();
+function bottomBars(){let lim=innerHeight;for(const el of document.querySelectorAll('.sessfoot,nav#tabs,#timer')){const r=el.getBoundingClientRect();
   const st=getComputedStyle(el);if(!r.height||st.display==='none'||st.visibility==='hidden')continue;if(r.bottom>=innerHeight-2||st.position==='fixed'||st.position==='sticky')lim=Math.min(lim,r.top)}return lim}
 function autoNext(j){
   if(route.v!=='session'||!db().active)return;const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return;
@@ -18,43 +18,89 @@ function autoNext(j){
   if(r.top>=hdr+gap/2&&r.bottom<=lim)return; // already fully visible between header and bottom bars
   // align the card top under the header; if it fits in the free band, that also keeps its bottom above the bars
   const y=scrollY+r.top-hdr-gap;scrollTo({top:Math.max(0,y),behavior})}
-function startTimer(sec){if(!restOn()||!db().active)return;const s=Math.max(1,Math.round(+sec||0));runTimer(Date.now()+s*1000,s*1000);startCue();
+function startTimer(sec,j){if(!restOn()||!db().active)return;const s=Math.max(1,Math.round(+sec||0));runTimer(Date.now()+s*1000,s*1000,j);startCue();
   if(typeof RestAlert!=='undefined'&&RestAlert.shouldOffer()){RestAlert.offer();if(route.v==='session'&&!$('#bnOffer'))render()}} // v42: offer once, on the first rest
 // v29: optional buzz and chime when a rest starts (only from a set tick, never on restore). Both off by default.
 // If the set-logged chime also plays, the rest-start chime follows it so the two stay distinct.
 function startCue(){const st=db().settings;if('startDing' in st){delete st.startDing;Store.save()}if(st.startBuzz)tap();if(chimeOn('start'))playChime('start')}
-function runTimer(end,totalMs){const sid=db().active&&db().active.id;if(timer)clearInterval(timer.h);
-  const known=totalMs||(db().active&&db().active.restTotal)||Math.max(1000,end-Date.now());
-  timer={end,sid,total:known};timer.h=setInterval(renderTimer,250);saveRest();renderTimer()}
-function stopTimer(){const sid=timer&&timer.sid;if(timer)clearInterval(timer.h);timer=null;const a=db().active;if(!sid||(a&&a.id===sid))saveRest();else if(typeof RestAlert!=='undefined')RestAlert.sync();renderTimer()}
+// Rest timers are a list keyed by exercise. Checking a set on the same exercise restarts that
+// row; a different exercise adds a row (a superset). timer.end / total / ex still mirror the
+// primary (most recently started active) row so a single watch rest and older callers stay valid.
+function primaryOf(t){const live=(t&&t.rows||[]).filter(r=>!r.done);if(!live.length)return null;return live.reduce((a,b)=>(+b.started||0)>(+a.started||0)?b:a)}
+function timerRow(j){if(!timer||!timer.rows)return null;if(j==null||j==='')return primaryOf(timer);return timer.rows.find(r=>!r.done&&r.ex===+j)||null}
+function bindTimer(t){if(!t||t._bound)return t;
+  Object.defineProperties(t,{
+    end:{configurable:true,enumerable:true,get(){const p=primaryOf(t);return p?p.end:0},set(v){const p=primaryOf(t);if(p)p.end=+v}},
+    total:{configurable:true,enumerable:true,get(){const p=primaryOf(t);return p?p.total:0},set(v){const p=primaryOf(t);if(p)p.total=+v}},
+    ex:{configurable:true,enumerable:true,get(){const p=primaryOf(t);return p==null?null:p.ex},set(v){const p=primaryOf(t);if(p)p.ex=Number.isFinite(+v)?+v:null}}
+  });t._bound=1;return t}
+function restExName(j){const e=db().active&&db().active.exercises[j];if(!e)return t('timer.lab');return I18N.exName(e.alt||e.name)}
+function restsEq(a,b){a=a||[];b=b||[];return a.length===b.length&&a.every((r,i)=>r.ex===b[i].ex&&r.end===b[i].end&&r.total===b[i].total&&r.started===b[i].started)}
+function runTimer(end,totalMs,j){const a=db().active,sid=a&&a.id;if(!sid)return;
+  if(timer&&timer.sid&&timer.sid!==sid){if(timer.h)clearInterval(timer.h);timer=null}
+  const knownEx=Number.isFinite(+j)?+j:null;
+  const known=Math.max(1000,totalMs||(timerRow(knownEx)&&timerRow(knownEx).total)||(a&&a.restTotal)||Math.max(1000,end-Date.now()));
+  if(!timer)timer=bindTimer({sid,h:0,rows:[]});
+  timer.sid=sid;
+  const row={ex:knownEx,end,total:known,started:Date.now(),done:false};
+  const i=knownEx==null?-1:timer.rows.findIndex(r=>r.ex===knownEx);
+  if(i>=0)timer.rows[i]=row;else timer.rows.push(row);
+  if(!timer.h)timer.h=setInterval(renderTimer,250);
+  saveRest();renderTimer()}
+function stopTimer(){const sid=timer&&timer.sid;if(timer&&timer.h)clearInterval(timer.h);timer=null;const a=db().active;if(!sid||(a&&a.id===sid))saveRest();else if(typeof RestAlert!=='undefined')RestAlert.sync();renderTimer()}
+function skipTimer(row){if(!timer||!row)return;timer.rows=timer.rows.filter(r=>r!==row);if(!timer.rows.some(r=>!r.done)){stopTimer();return}saveRest();renderTimer()}
 // The rest end time and the full rest length live on the active workout, so a reload still drains the border from the right place.
-function saveRest(){if(typeof RestAlert!=='undefined')RestAlert.sync();const a=db().active;if(!a)return;if(timer&&timer.sid&&timer.sid!==a.id)return;const v=timer?timer.end:null,tot=timer?timer.total:null;
-  if((a.restEnd||null)!==v||(a.restTotal||null)!==tot){a.restEnd=v;a.restTotal=tot;Store.save(true)}}
+// a.rests holds every still-running row; a.restEnd / restTotal / restEx stay the primary (most recently started) for the watch.
+function saveRest(){if(typeof RestAlert!=='undefined')RestAlert.sync();const a=db().active;if(!a)return;if(timer&&timer.sid&&timer.sid!==a.id)return;
+  const live=(timer&&timer.rows||[]).filter(r=>!r.done&&r.end>Date.now()),p=primaryOf(timer);
+  const v=p?p.end:null,tot=p?p.total:null,ex=p&&p.ex!=null?p.ex:null,rests=live.length?live.map(r=>({ex:r.ex,end:r.end,total:r.total,started:r.started})):null;
+  if((a.restEnd||null)!==v||(a.restTotal||null)!==tot||(a.restEx??null)!==ex||!restsEq(a.rests,rests)){a.restEnd=v;a.restTotal=tot;a.restEx=ex;a.rests=rests;Store.save(true)}}
 function resumeRest(){
   const a=db().active;
   if(!restOn()||!a){if(timer)stopTimer();else paintFrame();return}
   if(timer&&timer.sid&&timer.sid!==a.id)stopTimer();
-  const re=a.restEnd||0;
   if(timer&&timer.sid===a.id){renderTimer();return} // a live countdown alarms itself; don't clear it from a redraw
-  if(!(re>Date.now())){if(a.restEnd){a.restEnd=null;a.restTotal=null;Store.save(true)}paintFrame();return}
-  runTimer(re,a.restTotal||(re-Date.now()))}
+  const raw=Array.isArray(a.rests)&&a.rests.length?a.rests:((a.restEnd||0)>Date.now()?[{ex:a.restEx,end:a.restEnd,total:a.restTotal||(a.restEnd-Date.now()),started:0}]:[]);
+  const live=raw.filter(r=>+r.end>Date.now()).map(r=>({ex:Number.isFinite(+r.ex)?+r.ex:null,end:+r.end,total:Math.max(1000,+r.total||(+r.end-Date.now())),started:+r.started||0,done:false}));
+  if(!live.length){if(a.restEnd||a.rests){a.restEnd=null;a.restTotal=null;a.restEx=null;a.rests=null;Store.save(true)}paintFrame();return}
+  timer=bindTimer({sid:a.id,h:0,rows:live});timer.h=setInterval(renderTimer,250);saveRest();renderTimer()}
 function paintFrame(){let f=$('#appframe');
   if(!f){f=document.createElement('div');f.id='appframe';f.setAttribute('aria-hidden','true');document.body.appendChild(f)}
-  if(!timer){f.style.setProperty('--rest-pct','0');f.classList.remove('live');document.body.classList.remove('resting');return}
-  const left=Math.max(0,timer.end-Date.now()),pct=timer.total>0?Math.max(0,Math.min(100,left/timer.total*100)):0;
-  f.classList.add('live');f.style.setProperty('--rest-pct',pct.toFixed(2));document.body.classList.add('resting')}
-function renderTimer(){let el=$('#timer');
+  const p=primaryOf(timer);
+  if(!timer||!p){f.style.setProperty('--rest-pct','0');document.documentElement.style.setProperty('--rest-pct','0');f.classList.remove('live');document.body.classList.remove('resting');document.documentElement.style.removeProperty('--rest-panel');return}
+  const left=Math.max(0,p.end-Date.now()),pct=p.total>0?Math.max(0,Math.min(100,left/p.total*100)):0;
+  f.classList.add('live');f.style.setProperty('--rest-pct',pct.toFixed(2));document.documentElement.style.setProperty('--rest-pct',pct.toFixed(2));document.body.classList.add('resting');
+  const el=$('#timer'),nav=$('nav#tabs');
+  if(nav)document.documentElement.style.setProperty('--nav',Math.max(0,innerHeight-nav.getBoundingClientRect().top)+'px');
+  if(el)document.documentElement.style.setProperty('--rest-panel',(el.getBoundingClientRect().height+8)+'px')}
+function renderTimer(){
   if(timer&&timer.sid&&db().active&&timer.sid!==db().active.id){stopTimer();return}
-  if(timer&&timer.end<=Date.now()){restDone();return} // fires even off the workout screen or right after the screen turns back on
-  paintFrame();
-  if(!timer){if(el)el.remove();return}
-  const left=Math.max(0,Math.ceil((timer.end-Date.now())/1000));
+  const live=(timer&&timer.rows||[]).filter(r=>!r.done),expired=live.filter(r=>r.end<=Date.now());
+  if(expired.length){restDone(expired[0]);return}
+  if(!timer||!live.length){const gone=$('#timer');if(gone)gone.remove();if(timer){if(timer.h)clearInterval(timer.h);timer=null;saveRest()}paintFrame();return}
+  const done=(timer.rows||[]).filter(r=>r.done),mode=live.length+done.length>=2?'superset':'panel';
+  let el=$('#timer');
   if(!el){el=document.createElement('div');el.id='timer';el.className='timer';el.setAttribute('role','timer');document.body.appendChild(el)}
-  if(el.dataset.lang!==I18N.lang()){el.dataset.lang=I18N.lang();
-    el.innerHTML=`<b id="tl"></b><span class="row"><button class="btn sm" data-act="t15" aria-label="+${t('unit.sec',{n:15})}">+${t('unit.sec',{n:15})}</button><button class="btn sm" data-act="tskip">${t('timer.skip')}</button></span>`}
-  const tl=el.querySelector('#tl');if(tl)tl.textContent=restTxt(left);
-  el.setAttribute('aria-label',t('timer.remain',{t:restTxt(left)}));
-  if(left<=0)restDone()}
+  const lang=I18N.lang(),sig=mode+'|'+lang+'|'+timer.rows.map(r=>(r.done?'d':'a')+':'+(r.ex??'')).join(',');
+  if(el.dataset.sig!==sig){el.dataset.sig=sig;el.dataset.ui=mode;el.dataset.lang=lang;
+    if(mode==='panel'){const j=live[0].ex;
+      el.innerHTML=`<span class="tlab">${t('timer.lab')}</span><b id="tl"></b><span class="row"><button class="btn sm" data-act="t15" data-j="${j??''}" aria-label="+${t('unit.sec',{n:15})}">+${t('unit.sec',{n:15})}</button><button class="btn sm" data-act="tskip" data-j="${j??''}">${t('timer.skip')}</button></span><div class="drain" aria-hidden="true"><i></i></div>`}
+    else{const order=timer.rows.slice().sort((a,b)=>(a.ex==null?999:a.ex)-(b.ex==null?999:b.ex));
+      el.innerHTML=`<div class="ss-title">${esc(t('timer.superset'))}</div>`+order.map(r=>{
+        if(r.done)return `<div class="ss-row is-done" data-ex="${r.ex??''}"><div class="ss-main"><div class="ss-name">${esc(restExName(r.ex))}</div><div class="ss-bar"><i></i></div></div><div class="ss-side"><div class="ss-time">${esc(t('timer.done'))}</div></div></div>`;
+        return `<div class="ss-row" data-ex="${r.ex??''}"><div class="ss-main"><div class="ss-name">${esc(restExName(r.ex))}</div><div class="ss-bar"><i></i></div></div><div class="ss-side"><div class="ss-time"></div><div class="ss-acts"><button class="btn sm" data-act="t15" data-j="${r.ex??''}" aria-label="+${t('unit.sec',{n:15})}">+${t('unit.sec',{n:15})}</button><button class="btn sm" data-act="tskip" data-j="${r.ex??''}">${t('timer.skip')}</button></div></div></div>`}).join('')}}
+  if(mode==='panel'){const p=live[0],left=Math.max(0,Math.ceil((p.end-Date.now())/1000));
+    const tl=el.querySelector('#tl');if(tl)tl.textContent=restClock(left);
+    const fill=el.querySelector('.drain i');if(fill)fill.style.width=Math.max(0,Math.min(100,p.total>0?(left*1000/p.total*100):0)).toFixed(2)+'%';
+    el.setAttribute('aria-label',t('timer.remain',{t:restClock(left)}))}
+  else{const labels=[];
+    for(const row of el.querySelectorAll('.ss-row')){const raw=row.dataset.ex,j=raw===''?null:+raw;
+      const r=timer.rows.find(x=>(x.ex==null?null:x.ex)===j);if(!r)continue;
+      const time=row.querySelector('.ss-time'),bar=row.querySelector('.ss-bar i');
+      if(r.done){if(time)time.textContent=t('timer.done');if(bar)bar.style.width='0%'}
+      else{const left=Math.max(0,Math.ceil((r.end-Date.now())/1000));if(time)time.textContent=restClock(left);if(bar)bar.style.width=Math.max(0,Math.min(100,r.total>0?(left*1000/r.total*100):0)).toFixed(2)+'%';labels.push(restExName(r.ex)+' '+restClock(left))}}
+    el.setAttribute('aria-label',t('timer.superset')+(labels.length?': '+labels.join(', '):''))}
+  paintFrame()}
 function linkLine(){if(typeof Live==='undefined')return '';const on=!!(Live.wear||Live.bt);return `<div class="mut" id="linkLine">${on?t('link.connected'):t('link.offline')}</div>`}
 function pairErr(x){if(!x||x.offline||x.code==='network')return t('pair.needNet');
   const c=String(x.code||'');
@@ -64,11 +110,25 @@ function pairErr(x){if(!x||x.offline||x.code==='network')return t('pair.needNet'
   if(x.status===429)return t('sy.429');
   return t('pair.failPlain')}
 function rememberExperience(){const x=ai&&ai.a&&ai.a.experience;if(x==='beginner'||x==='intermediate'||x==='advanced'){db().settings.experience=x;Store.save()}}
-function saveExerciseRest(session,ex,sec){ex.rest=sec;delete ex.restAuto;
+const REST_MAX_MIN=10,REST_MAX_SEC=600;
+function parseRestTime(minRaw,secRaw){
+  const min=minRaw===''||minRaw==null?0:Number(minRaw),sec=secRaw===''||secRaw==null?0:Number(secRaw);
+  if(!Number.isFinite(min)||!Number.isFinite(sec)||min<0||sec<0)return{ok:false,sec:0};
+  const m=Math.min(REST_MAX_MIN,Math.max(0,Math.trunc(min))),s=Math.min(59,Math.max(0,Math.trunc(sec)));
+  return{ok:true,sec:Math.min(REST_MAX_SEC,m*60+s)}}
+function restClock(s){s=Math.max(0,Math.round(+s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+// Rest is stored on the live session exercise and on the matching plan exercise (id, or the plan name).
+// An alternate of that slot shares the same rest; there is no per-variant override.
+function saveExerciseRest(session,ex,sec){sec=Math.max(0,Math.min(REST_MAX_SEC,Math.round(+sec||0)));ex.rest=sec;delete ex.restAuto;
   const plan=session&&Store.plan(session.planId),day=plan&&plan.days[session.dayIndex];
   const pe=day&&day.exercises.find(x=>(ex.id&&x.id===ex.id)||String(x.name||'').toLowerCase()===String(ex.name||'').toLowerCase());
   if(pe){pe.rest=sec;delete pe.restAuto;Store.upsertPlan(plan)}
-  Store.save()}
+  Store.save();
+  const j=session&&session.exercises?session.exercises.indexOf(ex):-1;
+  if(timer&&session&&timer.sid===session.id&&j>=0)resyncRunningRest(sec,j)}
+function resyncRunningRest(sec,j){const row=timerRow(j);if(!row)return;const total=Math.max(0,Math.round(+sec||0))*1000;
+  const elapsed=Math.max(0,(+row.total||0)-Math.max(0,row.end-Date.now())),left=total-elapsed;
+  if(left<=0){restDone(row);return}row.total=Math.max(1000,total);row.end=Date.now()+left;saveRest();renderTimer()}
 
 /* ---------- events ---------- */
 const errMsg=x=>x&&x.message||String(x);
