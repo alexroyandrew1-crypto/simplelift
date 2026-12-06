@@ -72,7 +72,7 @@ function flowGet(){try{return JSON.parse(localStorage.getItem(FLOW_KEY))||{}}cat
 function flowSet(o){const f=Object.assign(flowGet(),o);for(const k in f)if(f[k]==null)delete f[k];try{if(Object.keys(f).length)localStorage.setItem(FLOW_KEY,JSON.stringify(f));else localStorage.removeItem(FLOW_KEY)}catch(e){}}
 function saveFlow(){if(route.v==='ai'&&ai)flowSet({ai:ai.step||aiHasAnswers()?{step:ai.step,a:ai.a}:null,at:'ai'});else if(route.v==='paste')flowSet({paste:route.p.text||'',at:'paste'})}
   // Back to the chooser (or another Plans screen) keeps the draft, same as the AI wizard; save / cancel / start-over still clear it
-const freshAI=()=>({step:0,a:{injuries:'',focus:[]}});
+const freshAI=()=>({step:0,a:{injuries:'',focus:[],equipment:[]}}); // v48: equipment is multi-pick (old flows with a string still load)
 const aiHasAnswers=()=>!!ai&&Object.entries(ai.a).some(([k,v])=>Array.isArray(v)?v.length:v!==''&&v!=null);
 // Android system back / browser back: one history entry stands for "there is somewhere to go back to"
 let backArmed=false;
@@ -115,6 +115,7 @@ function render(){
   const m=$('#view');m.style.animation='none';m.offsetHeight;m.style.animation='';
   m.innerHTML=VIEWS[v](route.p);
   resumeRest();renderGate();saveFlow();armBack();updateNet();
+  if(typeof cdAfterRender==='function')cdAfterRender(); // v48: cardio stopwatch clock
   if(typeof KeepAwake!=='undefined')KeepAwake.sync(); // v45: screen stays on while a workout is open
   afterNav.v=route.v;
 }

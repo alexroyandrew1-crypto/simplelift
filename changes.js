@@ -10,14 +10,14 @@ function muscleOf(w){w=w.trim().toLowerCase().replace(/^(my|the|some|more|extra)
 const norm=s=>String(s).toLowerCase().replace(/\bdb\b/g,'dumbbell').replace(/\bbb\b/g,'barbell').replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(Boolean).map(w=>w.replace(/(es|s)$/,(m)=>w.length>4?'':m));
 function matchEx(plan,q){const qw=norm(q).filter(w=>!['the','my','a','an','all','exercise','exercises'].includes(w));if(!qw.length)return[];const hits=[];
   plan.days.forEach((d,di)=>d.exercises.forEach((e,ei)=>{const ew=norm(e.name);if(qw.every(w=>ew.some(x=>x.startsWith(w)||w.startsWith(x))))hits.push({d,di,e,ei})}));return hits}
-function dayRef(plan,s){if(!s)return null;s=s.trim().toLowerCase();let m=s.match(/day\s*(\d+)/);if(m){const w=plan.days.filter(d=>!d.rest);return w[+m[1]-1]||plan.days[+m[1]-1]||null}
+function dayRef(plan,s){if(!s)return null;s=s.trim().toLowerCase();let m=s.match(/day\s*(\d+)/);if(m){const w=plan.days.filter(d=>!d.rest&&!d.cardio);return w[+m[1]-1]||plan.days[+m[1]-1]||null}
   return plan.days.find(d=>d.name.toLowerCase().includes(s.replace(/^(the|my)\s+/,'').replace(/\s*day$/,'')))||null}
 function exFromName(n,muscleHint){const L=libFind(n)||libFuzzyName(n);const name=L?L.name:n.trim().replace(/\b\w/g,c=>c.toUpperCase());
   return{id:Store.uid(),name,sets:3,repMin:L&&L.compound?8:10,repMax:L&&L.compound?12:15,weight:'',rest:restFor(n),restAuto:true,note:''}}
 function pickFor(plan,muscle){const have=new Set(plan.days.flatMap(d=>d.exercises.map(e=>e.name)));
   const eqUsed=new Set(plan.days.flatMap(d=>d.exercises.map(e=>libFind(e.name)?.equip).filter(Boolean)));
   const av=plan.avoid||[];const c=LIBRARY.filter(x=>x.muscle===muscle&&!have.has(x.name)&&!av.some(k=>x.avoid.includes(k)));return c.find(x=>!eqUsed.size||eqUsed.has(x.equip))||c[0]||null}
-const workDays=p=>p.days.filter(d=>!d.rest);
+const workDays=p=>p.days.filter(d=>!d.rest&&!d.cardio); // v48: cardio days have no exercises
 function applyChangeRequest(plan,text){
   plan=JSON.parse(JSON.stringify(plan));const changes=[],bad=[];
   const parts=String(text||'').split(/[\n.;!?,]+|\s+and\s+(?=(?:swap|replace|switch|change|remove|drop|delete|no|add|more|less|fewer|make|get rid|put|use)\b)|\s+also\s+/i).map(s=>s.trim()).filter(Boolean);

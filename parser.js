@@ -47,9 +47,14 @@ async function aiRequest(path,body,signal){
 function aiToPlan(p,extra){
   const n=(v,lo,hi,d)=>{v=Math.round(+v);return isFinite(v)?Math.max(lo,Math.min(hi,v)):d};
   const days=(Array.isArray(p&&p.days)?p.days:[]).slice(0,7).map((d,i)=>{const ex=(Array.isArray(d.exercises)?d.exercises:[]).slice(0,12).filter(e=>e&&typeof e.name==='string'&&e.name.trim()).map(e=>{
-      const nm=String(e.name).trim().slice(0,60),L=libFind(nm)||libFuzzy(nm);
-      return fillRest({id:Store.uid(),name:L?L.name:nm,sets:n(e.sets,1,10,3),repMin:n(e.repMin,1,100,8),repMax:Math.max(n(e.repMin,1,100,8),n(e.repMax,1,100,10)),weight:'',rest:hasRest(e.rest)?n(e.rest,0,600,90):null,note:String(e.note||'').slice(0,200)})});
-    const rest=!!d.rest&&!ex.length;return{id:Store.uid(),name:String(d.name||'').slice(0,40)||(rest?t('g.rest'):t('g.day',{n:i+1})),rest,exercises:rest?[]:ex,_est:rest?0:n(d.estMinutes,0,240,0)}});
+      // v48: "A or B" (alternates) keeps both names, each matched to the library on its own
+      const nm=String(e.name).trim().slice(0,90),parts=nm.split(/\s+or\s+/i).map(x=>x.trim()).filter(Boolean).slice(0,2),
+        fix=x=>{const L=libFind(x)||libFuzzy(x);return L?L.name:x.slice(0,60)},name=parts.length>1?parts.map(fix).join(' or '):fix(nm);
+      return fillRest({id:Store.uid(),name,sets:n(e.sets,1,10,3),repMin:n(e.repMin,1,100,8),repMax:Math.max(n(e.repMin,1,100,8),n(e.repMax,1,100,10)),weight:'',rest:hasRest(e.rest)?n(e.rest,0,600,90):null,note:String(e.note||'').slice(0,200)})});
+    // v48: a cardio day (cardio: true, no exercises) opens the cardio logger on Today
+    const cardio=!!d.cardio&&!d.rest&&!ex.length,rest=!cardio&&!!d.rest&&!ex.length;
+    const o={id:Store.uid(),name:String(d.name||'').slice(0,40)||(rest?t('g.rest'):cardio?t('g.cardio'):t('g.day',{n:i+1})),rest,exercises:rest||cardio?[]:ex,_est:rest||cardio?0:n(d.estMinutes,0,240,0)};
+    if(cardio){o.cardio=true;const m=n(d.estMinutes,0,180,0);if(m)o.cardioMin=m}return o});
   const est=days.filter(d=>!d.rest&&d._est).map(d=>`${d.name} ~${d._est} min`);days.forEach(d=>delete d._est);
   const notes=[String(p&&p.notes||'').slice(0,400),est.length?t('g.est',{list:est.join(' · ')}):''].filter(Boolean).join('\n');
   const plan=Object.assign({id:Store.uid(),name:String(p&&p.name||t('g.aiPlan')).slice(0,50),created:Date.now(),next:0},notes?{notes}:{},extra||{},{days});

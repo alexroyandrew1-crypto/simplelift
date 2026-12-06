@@ -212,8 +212,9 @@ function merge(server, incoming) {
 const clean = s => String(s || '').replace(/[~,@\/]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
 function fallbackCode(d) {
   const plan = (d.plans || []).find(p => p.id === d.activePlanId) || (d.plans || [])[0]; if (!plan || !plan.days || !plan.days.length) return null;
-  let i = plan.next || 0; for (let k = 0; k < plan.days.length && plan.days[i].rest; k++) i = (i + 1) % plan.days.length;
-  const day = plan.days[i]; if (day.rest) return null;
+  // v48: skip cardio days like rest days (the watch runs lifting days only)
+  let i = plan.next || 0; for (let k = 0; k < plan.days.length && (plan.days[i].rest || plan.days[i].cardio); k++) i = (i + 1) % plan.days.length;
+  const day = plan.days[i]; if (day.rest || day.cardio) return null;
   const toLb = v => Math.round(d.settings && d.settings.units === 'kg' ? (+v || 0) / 0.4536 : (+v || 0));
   const items = (day.exercises || []).filter(e => e.name && e.name.trim()).map(e => [clean(e.name), Math.max(1, Math.min(10, +e.sets || 3)), +e.repMin || 8, toLb(e.weight), Math.round(+e.rest || 90)].join(','));
   return items.length ? ['SL1', clean(day.name) || 'Workout', ...items].join('~') : null;

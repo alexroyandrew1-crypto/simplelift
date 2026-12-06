@@ -7,7 +7,7 @@ import path from 'path';
 import {fileURLToPath} from 'url';
 
 const require = createRequire(import.meta.url);
-const {pgPlanKind, pgRestAllow, pgDayStart, pgAddDays, pgMonday, pgDayStreak} =
+const {pgPlanKind, pgRestAllow, pgDayStart, pgAddDays, pgMonday, pgDayStreak, pgLiftDay} =
   require(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'streak.js'));
 
 const noon = (y, m, d) => new Date(y, m, d, 12, 0, 0).getTime();
@@ -198,4 +198,75 @@ test('helpers use local midnights (DST-safe day steps)', () => {
   assert.equal(new Date(mon).getDay(), 1);
   assert.equal(pgDayStart(noon(2026, 11, 3)), pgDayStart(new Date(2026, 11, 3, 23, 59, 0).getTime()));
   assert.equal(pgAddDays(mon, 3), pgDayStart(noon(2026, 11, 3)));
+});
+
+// ---- v48 cardio rules ----
+const cardio = (date, id = 'c' + date) => ({id, date, kind: 'cardio', exercises: [], cardio: {sec: 1200, type: 'run', notes: ''}});
+// 5 lifting days + 2 cardio days, Mon–Sun (Tue and Sat are cardio)
+const liftCardioPlan = {days: ['L', 'C', 'L', 'L', 'L', 'C', 'L'].map((k, i) => ({name: k + i, rest: false, cardio: k === 'C', exercises: k === 'C' ? [] : [{name: 'Squat'}]}))};
+
+test('cardio days are not lifting days: the allowance counts lifting days only', () => {
+  assert.equal(pgLiftDay({rest: false}), true);
+  assert.equal(pgLiftDay({rest: false, cardio: true}), false);
+  assert.equal(pgLiftDay({rest: true}), false);
+  assert.equal(pgRestAllow(liftCardioPlan), 2); // 7 - 5 lifting days (the old rule gave 0)
+  // rotation: 3 lifting + 1 cardio + 1 rest → allowance 2
+  assert.equal(pgRestAllow({days: [{}, {}, {}, {cardio: true}, {rest: true}]}), 2);
+});
+
+test('plan.schedule overrides the 7-day guess; old plans without it are unchanged', () => {
+  assert.equal(pgPlanKind({schedule: 'rotate', days: weekPlan(5).days}).weekBased, false);
+  assert.equal(pgPlanKind({schedule: 'week', days: cyclePlan(3, 1).days}).weekBased, true);
+  assert.equal(pgPlanKind({schedule: 'week', days: cyclePlan(3, 1).days}).allow, 4);
+  assert.deepEqual(pgPlanKind(fiveDay), {weekBased: true, cycle: 7, allow: 2});
+});
+
+test('logged cardio is an active day (green) and does not use a rest', () => {
+  // Mon W, Tue cardio, Wed rest, Thu rest, Fri W; today Sat pending. 1-rest plan would break without the cardio counting.
+  const now = noon(2026, 11, 5);
+  const s = pgDayStreak([...hist(noon(2026, 10, 30), noon(2026, 11, 4)), cardio(noon(2026, 11, 1))], fiveDay, now);
+  assert.deepEqual(s.dots, ['w', 'c', 'r', 'r', 'w', '', '']);
+  assert.equal(s.streak, 5);
+  // the same week with a 1-rest plan: cardio still keeps it going, the second off day is the miss
+  const s1 = pgDayStreak([...hist(noon(2026, 10, 30), noon(2026, 11, 4)), cardio(noon(2026, 11, 1))], weekPlan(6), now);
+  assert.deepEqual(s1.dots, ['w', 'c', 'r', '', 'w', '', '']);
+  assert.equal(s1.streak, 1);
+});
+
+test('a workout and cardio on the same day is a gold check', () => {
+  const now = noon(2026, 11, 2); // Wed, trained
+  const s = pgDayStreak([...hist(noon(2026, 10, 30), noon(2026, 11, 1) - 3600e3, noon(2026, 11, 2)), cardio(noon(2026, 11, 1))], fiveDay, now);
+  assert.deepEqual(s.dots.slice(0, 3), ['w', 'g', 'w']);
+  assert.equal(s.streak, 3);
+});
+
+test('cardio alone can start a streak, and today with only cardio counts', () => {
+  const now = noon(2026, 11, 2); // Wed; Mon 30 Nov and Wed 2 Dec are cardio only, Tue is a rest
+  const s = pgDayStreak([cardio(noon(2026, 10, 30)), cardio(noon(2026, 11, 2))], fiveDay, now);
+  assert.deepEqual(s.dots.slice(0, 3), ['c', 'r', 'c']);
+  assert.equal(s.streak, 3);
+});
+
+test('a skipped scheduled cardio day uses a rest, then breaks the streak like a missed workout', () => {
+  // liftCardioPlan has allowance 2. Mon W, Tue (cardio day) skipped, Wed W, Thu W, Fri W, Sat (cardio) skipped, Sun W.
+  const s = pgDayStreak(hist(noon(2026, 10, 30), noon(2026, 11, 2), noon(2026, 11, 3), noon(2026, 11, 4), noon(2026, 11, 6)), liftCardioPlan, noon(2026, 11, 6));
+  assert.deepEqual(s.dots, ['w', 'r', 'w', 'w', 'w', 'r', 'w']);
+  assert.equal(s.streak, 7);
+  // one more skip in the same week (Thu) is a miss
+  const s2 = pgDayStreak(hist(noon(2026, 10, 30), noon(2026, 11, 2), noon(2026, 11, 4), noon(2026, 11, 6)), liftCardioPlan, noon(2026, 11, 6));
+  assert.deepEqual(s2.dots, ['w', 'r', 'w', 'r', 'w', '', 'w']);
+  assert.equal(s2.streak, 1);
+});
+
+test('today with nothing logged stays pending even with cardio before it', () => {
+  const now = noon(2026, 11, 2); // Wed, nothing yet
+  const s = pgDayStreak([...hist(noon(2026, 10, 30)), cardio(noon(2026, 11, 1))], fiveDay, now);
+  assert.deepEqual(s.dots.slice(0, 3), ['w', 'c', '']);
+  assert.equal(s.streak, 2);
+});
+
+test('old history (no kind field) and old plans still work', () => {
+  const s = pgDayStreak([{id: 'x', date: noon(2026, 11, 1), exercises: [{name: 'Squat', sets: []}]}], {days: [{name: 'A', exercises: []}]}, noon(2026, 11, 1));
+  assert.equal(s.dots[1], 'w');
+  assert.equal(s.streak, 1);
 });

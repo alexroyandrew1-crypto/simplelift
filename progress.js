@@ -9,10 +9,10 @@ const pgWeekNo=mon=>Math.round(mon/PG_WEEK); // Monday timestamp -> week number 
 const pgBetter=(a,b)=>a.w>b.w||(a.w===b.w&&a.r>b.r);
 const pgCompact=v=>I18N.num(v,{notation:'compact',maximumFractionDigits:1});
 const pgE1rm=(w,r)=>r>=1&&r<=12?(r===1?w:w*(1+r/30)):0; // Epley; beyond 12 reps it is a poor guess, so it is left out
-function pgGoal(){const p=Store.activePlan(),n=p&&Array.isArray(p.days)?p.days.filter(d=>d&&!d.rest).length:0;return n>0?Math.min(7,n):3}
+function pgGoal(){const p=Store.activePlan(),n=p&&Array.isArray(p.days)?p.days.filter(pgLiftDay).length:0;return n>0?Math.min(7,n):3} // v48: lifting days only (not cardio)
 function pgStats(){
   const d=db(),u=U(),now=Date.now(),mon=pgMonday(now),thisNo=pgWeekNo(mon),wks=new Map(),ex=new Map(),prW=new Map();
-  const sorted=d.history.slice().sort((a,b)=>a.date-b.date);let first=Infinity;
+  const sorted=d.history.filter(w=>!pgIsCardio(w)).sort((a,b)=>a.date-b.date);let first=Infinity; // v48: cardio logs feed the streak only
   for(const w of sorted){
     const wn=pgWeekNo(pgMonday(w.date)),wu=w.units||u,local=new Map();let vol=0;if(wn<first)first=wn;
     for(const e of (w.exercises||[])){const name=String(e.name||'').trim();
@@ -30,10 +30,11 @@ function pgStats(){
   return{wks,recs,prW,first,thisNo,mon,dots:st.dots,streak:st.streak,best:st.best,goal:pgGoal(),n:tw.n,vol:tw.vol,lastVol:lw.vol,today:st.today}}
 function pgSummary(S){
   const done=S.n>=S.goal,head=!S.n?t('pg.head0'):done?t('pg.headDone',{n:S.n}):t('pg.headMid',{n:S.n,g:S.goal});
-  const days=S.dots.map((on,i)=>`<div class="pgd${on==='w'?' on':''}${on==='r'?' rest':''}${i===S.today?' today':''}"><b aria-hidden="true">${on==='w'?'✓':on==='r'?esc(t('pg.rest')):''}</b><span aria-hidden="true">${esc(I18N.weekday(i).slice(0,2))}</span></div>`).join('');
+  // v48: 'c' cardio only = green check like a workout; 'g' workout + cardio = gold check
+  const days=S.dots.map((on,i)=>`<div class="pgd${on==='w'||on==='c'||on==='g'?' on':''}${on==='g'?' gold':''}${on==='r'?' rest':''}${i===S.today?' today':''}"><b aria-hidden="true">${on==='w'||on==='c'||on==='g'?'✓':on==='r'?esc(t('pg.rest')):''}</b><span aria-hidden="true">${esc(I18N.weekday(i).slice(0,2))}</span></div>`).join('');
   const pct=Math.min(100,Math.round(S.n/S.goal*100)),u=esc(U());
-  const restN=S.dots.filter(x=>x==='r').length;
-  const weekAria=tA('pg.tWk')+': '+S.n+' / '+S.goal+(restN?'; '+restN+' '+tA('pg.rest'):'');
+  const restN=S.dots.filter(x=>x==='r').length,goldN=S.dots.filter(x=>x==='g').length,cardN=S.dots.filter(x=>x==='c'||x==='g').length;
+  const weekAria=tA('pg.tWk')+': '+S.n+' / '+S.goal+(restN?'; '+restN+' '+tA('pg.rest'):'')+(cardN?'; '+tA('cd.ariaDays',{n:cardN}):'')+(goldN?'; '+tA('cd.ariaGold',{n:goldN}):'');
   return `<div class="card pghero" id="pgSummary"><div class="pgkick"><span aria-hidden="true">🔥</span> ${S.streak?t('pg.streakN',{n:S.streak}):t('pg.streak0')}</div>
     <h2 class="pghead">${head}</h2><div class="pgdays" role="img" aria-label="${weekAria}">${days}</div>
     <div class="pgstats"><div class="pgst"><div class="pgv">${num(S.n)}<small> / ${num(S.goal)}</small></div><div class="pgl">${t('pg.tWk')}</div><div class="pgbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${tA('pg.tWk')}"><i style="width:${pct}%"></i></div></div>
@@ -73,6 +74,7 @@ function pgRows(list,S,p){
   const html=shown.map(w=>{
     const d=new Date(w.date),k=d.getFullYear()+'-'+d.getMonth();let head='';
     if(k!==mk){mk=k;head=`<div class="pgmonth">${esc(d.toLocaleDateString(I18N.locale(),{month:'long',year:'numeric'}))}</div>`}
+    if(pgIsCardio(w))return head+cardioRow(w);
     const prs=S.prW.get(w.id),pr=prs&&prs.length?`<div class="pgprl"><span aria-hidden="true">🏆</span> ${t('pg.newPR',{x:esc(prs.slice(0,2).map(x=>`${I18N.exName(x.name)} ${fmtN(x.w)}×${x.r}`).join(', '))+(prs.length>2?' '+t('pg.more',{n:prs.length-2}):'')})}</div>`:'';
     return head+`<button class="card plain hrow" data-act="openHist" data-id="${esc(w.id)}"><div class="between"><div><div class="mut">${fmtDate(w.date)}</div><h3>${esc(w.dayName)}</h3></div><span aria-hidden="true">›</span></div>
     <div class="mut">${t('n.exercise',{n:w.exercises.length})} · ${t('n.set',{n:sets(w)})} · ${t('h.volume',{v:num(Math.round(vol(w))),u:esc(w.units)})}${w.minutes?` · ${t('unit.min',{n:w.minutes})}`:''}</div>${pr}</button>`}).join('');
@@ -80,3 +82,85 @@ function pgRows(list,S,p){
 ACT.pgTrend=b=>{route.p=Object.assign({},route.p,{trend:b.dataset.v});render()};
 ACT.recAll=()=>{route.p=Object.assign({},route.p,{recAll:!route.p.recAll});render()};
 ACT.histMore=()=>{route.p=Object.assign({},route.p,{n:(Math.max(PG_ROWS,+route.p.n||PG_ROWS))+PG_ROWS});render()};
+
+// ===== v48 cardio logger =====
+// Simple Lift is not a cardio app: a cardio log is a time (stopwatch or typed min:sec), an optional type and notes.
+// It is saved as a history entry with kind 'cardio' and exercises: [] (so it syncs, backs up and deletes like a workout),
+// and counts toward the streak (streak.js). The same logger opens inline on a plan's cardio day (day.cardio) and in a
+// sheet from the "+ Cardio" chip at the end of Today's day picker. The stopwatch keeps running across re-renders and
+// reloads (start time in localStorage); a typed time wins over the stopwatch when the stopwatch is stopped.
+const CARDIO_TYPES=['run','bike','row','walk','swim','other'];
+const CD_KEY='simplelift_cardio_sw';
+let cdTick=null;
+const cdBlank=()=>({t0:0,acc:0,type:'',notes:'',min:'',sec:''});
+function cdState(){try{const s=JSON.parse(localStorage.getItem(CD_KEY)||'null');if(s&&typeof s==='object')return Object.assign(cdBlank(),s)}catch(e){}return cdBlank()}
+function cdPut(s){try{localStorage.setItem(CD_KEY,JSON.stringify(s))}catch(e){}}
+const cdElapsed=s=>Math.max(0,Math.floor(((+s.acc||0)+(s.t0?Date.now()-s.t0:0))/1000));
+const cdFmt=sec=>{sec=Math.max(0,Math.floor(+sec||0));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),x=sec%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
+const cdManual=s=>(s.min!==''&&s.min!=null)||(s.sec!==''&&s.sec!=null);
+function cdToday(){const d0=pgDayStart(Date.now());return db().history.filter(w=>pgIsCardio(w)&&pgDayStart(w.date)===d0).sort((a,b)=>a.date-b.date)}
+function cdDesc(w){const c=w.cardio||{};return[c.sec?cdFmt(c.sec):'',CARDIO_TYPES.includes(c.type)?t('cd.t.'+c.type):''].filter(Boolean).join(' · ')||t('g.cardio')}
+// history list row and the detail page for a cardio log
+function cardioRow(w){const c=w.cardio||{};
+  return `<button class="card plain hrow" data-act="openHist" data-id="${esc(w.id)}"><div class="between"><div><div class="mut">${fmtDate(w.date)}</div><h3>${esc(w.dayName||t('g.cardio'))} <span class="tag cardio">${t('g.cardio')}</span></h3></div><span aria-hidden="true">›</span></div>
+  <div class="mut">${esc(cdDesc(w))}</div>${c.notes?`<div class="mut hnote"><span aria-hidden="true">📝</span> ${esc(c.notes)}</div>`:''}</button>`}
+function cardioHist(w){const c=w.cardio||{};
+  return `<div class="mut">${fmtDate(w.date)}${w.planName?' · '+esc(w.planName):''}</div><h2>${esc(w.dayName||t('g.cardio'))}</h2>
+  <div class="card"><div class="cardio-time"><div class="tlab">${t('g.cardio')}${CARDIO_TYPES.includes(c.type)?' · '+esc(t('cd.t.'+c.type)):''}</div><b>${cdFmt(c.sec||0)}</b></div>
+  ${c.notes?`<div class="hnote"><span aria-hidden="true">📝</span> ${esc(c.notes)}</div>`:`<div class="mut">${t('cd.noNotes')}</div>`}</div>
+  <button class="btn bad full" data-act="delHist" data-id="${esc(w.id)}">${t('cd.del')}</button>`}
+// o.day = plan day index (inline on a cardio day), o.sheet = inside the + Cardio sheet (its Save is the sheet button)
+function cardioLoggerHTML(o){o=o||{};const s=cdState(),sec=cdElapsed(s),run=!!s.t0,man=!run&&cdManual(s);
+  const mv=man?s.min:sec?Math.floor(sec/60):'',sv=man?s.sec:sec?String(sec%60).padStart(2,'0'):'';
+  const done=cdToday();
+  return `<div class="cardio-log" id="cardioLog">
+  <div class="cardio-time"><div class="tlab">${t('cd.timer')}</div><b id="cdClock">${cdFmt(sec)}</b>
+  <button type="button" class="btn acc full cd-go" data-act="cardioGo" aria-pressed="${run}">${run?t('cd.stop'):sec?t('cd.resume'):t('cd.start')}</button>
+  ${!run&&sec?`<button type="button" class="linkbtn" data-act="cardioReset">↺ ${t('cd.reset')}</button>`:''}</div>
+  <div class="mut">${t('cd.manual')}</div>
+  <div class="timepick"><div><label for="cdMin">${t('cd.min')}</label><input id="cdMin" type="number" inputmode="numeric" min="0" max="999" value="${esc(mv)}" placeholder="0"></div><div class="colon" aria-hidden="true">:</div><div><label for="cdSec">${t('cd.sec')}</label><input id="cdSec" type="number" inputmode="numeric" min="0" max="59" value="${esc(sv)}" placeholder="00"></div></div>
+  <div class="mut" id="cdTypeL">${t('cd.type')} <span class="mut">(${t('optionalLc')})</span></div>
+  <div class="chips" role="group" aria-labelledby="cdTypeL">${CARDIO_TYPES.map(v=>`<button type="button" class="chip ${s.type===v?'on':''}" data-act="cardioType" data-v="${v}" aria-pressed="${s.type===v}">${t('cd.t.'+v)}</button>`).join('')}</div>
+  <label for="cdNotes">${t('cd.notes')} <span class="mut">(${t('optionalLc')})</span></label><textarea id="cdNotes" rows="3" placeholder="${tA('cd.notesPh')}">${esc(s.notes||'')}</textarea>
+  ${o.sheet?'':`<div class="sheet-err cd-err" role="alert"></div><button type="button" class="btn acc full mt3" data-act="cardioSave"${o.day!=null?` data-i="${o.day}"`:''}>${t('cd.save')}</button>`}
+  ${done.length?`<div class="cdlogged"><div class="mut">${t('cd.loggedToday')}</div>${done.map(w=>`<div class="between lrow"><span>${esc(w.dayName||t('g.cardio'))}</span><span class="right">${esc(cdDesc(w))}</span></div>`).join('')}</div>`:''}
+  </div>`}
+// a cardio day on Today: the logger instead of set cards
+function cardioDayHTML(d,sel){
+  const plan=[d.cardioType&&CARDIO_PLAN_TYPES.includes(d.cardioType)?t('cdp.'+d.cardioType):'',d.cardioMin?t('unit.min',{n:d.cardioMin}):''].filter(Boolean).join(' · ');
+  return `${plan?`<div class="mut">${t('cd.planned',{v:esc(plan)})}</div>`:''}<div class="mut mt2">${t('cd.hint')}</div>${cardioLoggerHTML({day:sel})}`}
+// keep typed values across re-renders
+function cdSync(){const s=cdState(),mi=$('#cdMin'),se=$('#cdSec'),no=$('#cdNotes');if(!mi&&!no)return s;
+  if(no)s.notes=no.value.slice(0,500);if(mi&&!s.t0){s.min=mi.value;s.sec=se?se.value:''}cdPut(s);return s}
+function cdTickNow(){const s=cdState(),c=$('#cdClock');if(!c||!s.t0){clearInterval(cdTick);cdTick=null;return}
+  const sec=cdElapsed(s);c.textContent=cdFmt(sec);const mi=$('#cdMin'),se=$('#cdSec');
+  if(mi&&document.activeElement!==mi)mi.value=Math.floor(sec/60);if(se&&document.activeElement!==se)se.value=String(sec%60).padStart(2,'0')}
+// render() calls this: run the clock while a logger is on screen and the stopwatch is going
+function cdAfterRender(){if(cdState().t0&&$('#cdClock')){if(!cdTick)cdTick=setInterval(cdTickNow,1000)}else if(cdTick){clearInterval(cdTick);cdTick=null}}
+// save the log; returns true or an error message
+function cdSave(day){const s=cdSync(),mi=$('#cdMin'),se=$('#cdSec'),no=$('#cdNotes');
+  const notes=String(no?no.value:s.notes||'').trim().slice(0,500);
+  const m=Math.max(0,Math.min(999,Math.floor(+(mi&&mi.value)||0))),x=Math.max(0,Math.min(59,Math.floor(+(se&&se.value)||0)));
+  const sec=s.t0?cdElapsed(s):(m*60+x)||cdElapsed(s);
+  if(!sec&&!notes)return t('cd.need');
+  const plan=Store.activePlan(),d=plan&&day!=null&&plan.days[day]&&plan.days[day].cardio?plan.days[day]:null;
+  Store.addHistory({id:Store.uid(),date:Date.now(),kind:'cardio',planId:plan?plan.id:'',planName:plan?plan.name:'',dayName:d?d.name:t('g.cardio'),units:U(),minutes:Math.round(sec/60),
+    cardio:{sec,type:CARDIO_TYPES.includes(s.type)?s.type:'',notes},exercises:[]});
+  cdPut(cdBlank());clearInterval(cdTick);cdTick=null;return true}
+ACT.cardioGo=()=>{const s=cdSync();if(s.t0){s.acc=(+s.acc||0)+(Date.now()-s.t0);s.t0=0;s.min='';s.sec=''}else{if(cdManual(s)&&!s.acc){const m=Math.floor(+s.min||0),x=Math.floor(+s.sec||0);s.acc=(m*60+x)*1000}s.t0=Date.now();s.min='';s.sec=''}
+  cdPut(s);cdRefresh()};
+ACT.cardioReset=()=>{const s=cdSync();s.t0=0;s.acc=0;s.min='';s.sec='';cdPut(s);cdRefresh()};
+// type chips toggle in place (no re-render, so a half-typed note is kept)
+ACT.cardioType=b=>{const s=cdSync(),v=b.dataset.v;if(!CARDIO_TYPES.includes(v))return;s.type=s.type===v?'':v;cdPut(s);
+  b.closest('.chips').querySelectorAll('.chip').forEach(c=>{const on=c.dataset.v===s.type;c.classList.toggle('on',on);c.setAttribute('aria-pressed',on)})};
+ACT.cardioSave=b=>{const r=cdSave(b.dataset.i!=null?+b.dataset.i:null);if(r!==true){const e=document.querySelector('.cd-err');if(e)e.textContent=r;return}toast(t('cd.saved'));render()};
+// + Cardio chip: the same logger in a sheet
+ACT.cardioOpen=async()=>{
+  const p=sheet({title:t('g.cardio'),msg:t('cd.hint'),html:cardioLoggerHTML({sheet:true}),actions:[{v:'save',label:t('cd.save'),cls:'acc',run:()=>cdSave(null)},{v:null,label:t('cancel')}]});
+  const sh=document.querySelector('.sheet-bg .sheet');if(sh){sh.classList.add('cardio-sheet');const go=sh.querySelector('.cd-go');if(go)go.focus()}cdAfterRender(); // focus Start, not the minutes box (no keyboard pop-up)
+  const v=await p;if(v==='save'){toast(t('cd.saved'));render()}else{cdAfterRender()}};
+// re-draw only the logger (inline or in the sheet) after Start/Stop/Reset
+function cdRefresh(){const box=$('#cardioLog');if(!box){render();return}const inSheet=!!box.closest('.sheet');
+  const day=box.querySelector('[data-act="cardioSave"]');const w=document.createElement('div');w.innerHTML=cardioLoggerHTML(inSheet?{sheet:true}:{day:day&&day.dataset.i!=null?+day.dataset.i:null});
+  box.replaceWith(w.firstElementChild);cdAfterRender()}
+document.addEventListener('input',e=>{const id=e.target&&e.target.id;if(id==='cdNotes'||id==='cdMin'||id==='cdSec')cdSync()});

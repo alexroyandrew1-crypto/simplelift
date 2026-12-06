@@ -39,31 +39,47 @@
 //
 // Best is the longest run of workout + counted-rest days in the log. Current is the run
 // ending today (if already trained) or yesterday (if today is still pending).
+//
+// v48 cardio (owner rules, Dec 2026):
+//   - Cardio logs are history entries with kind 'cardio' (they sync with the rest of history).
+//   - A day with a logged workout OR logged cardio is active: green check. It never uses a rest.
+//   - A day with BOTH a workout and cardio is a gold check ('g').
+//   - The rest allowance counts lifting days only: a cardio day (`day.cardio`) is not a
+//     lifting day, so its slot is part of the allowance. A scheduled cardio day with nothing
+//     logged is an off day like any other: it uses a rest if one is left, otherwise it is a
+//     miss and breaks the streak (the same as a skipped workout).
+//   - plan.schedule 'week' forces the calendar-week rule and 'rotate' forces the rotation
+//     rule; without it the old rule (0 or 7 days = week) applies, so old plans are unchanged.
+// Dots: 'w' workout, 'c' cardio only, 'g' workout + cardio, 'r' rest, '' empty.
 'use strict';
 const pgMonday=ts=>{const d=new Date(ts);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()};
 const pgDayStart=ts=>{const d=new Date(ts);d.setHours(0,0,0,0);return d.getTime()};
 const pgAddDays=(ts,n)=>{const d=new Date(ts);d.setDate(d.getDate()+n);d.setHours(0,0,0,0);return d.getTime()};
 const pgDaysBetween=(a,b)=>Math.round((pgDayStart(b)-pgDayStart(a))/864e5);
+// A lifting day: not rest and not cardio. Cardio days and rest days both feed the allowance.
+const pgLiftDay=d=>!!d&&!d.rest&&!d.cardio;
 function pgPlanKind(plan){
-  const days=plan&&Array.isArray(plan.days)?plan.days:[],n=days.length;
-  const work=days.filter(d=>d&&!d.rest).length,rest=days.filter(d=>d&&d.rest).length;
-  const weekBased=n===0||n===7,cycle=weekBased?7:n;
-  const allow=weekBased?Math.max(0,7-(n===0?3:Math.min(7,work))):Math.max(0,rest>0?rest:cycle-work);
+  const days=plan&&Array.isArray(plan.days)?plan.days:[],n=days.length,sch=plan&&plan.schedule;
+  const work=days.filter(pgLiftDay).length;
+  const weekBased=sch==='week'?true:sch==='rotate'&&n>0?false:(n===0||n===7),cycle=weekBased?7:n;
+  // (cycle - lifting days) is the old "rest: true count" when every non-lifting slot is flagged, and the old fallback otherwise
+  const allow=weekBased?Math.max(0,7-(n===0?3:Math.min(7,work))):Math.max(0,cycle-work);
   return{weekBased,cycle,allow}}
+const pgIsCardio=w=>!!w&&w.kind==='cardio';
 const pgRestAllow=plan=>pgPlanKind(plan).allow;
 function pgPeriodId(dayStart,kind,anchor){
   if(kind.weekBased)return pgMonday(dayStart);
   const cycle=Math.max(1,kind.cycle|0);
   return Math.floor(pgDaysBetween(anchor,dayStart)/cycle)}
 function pgDayStreak(history,plan,now){
-  const kind=pgPlanKind(plan),allow=kind.allow,today=pgDayStart(now||Date.now()),workoutDays=new Set();
-  for(const w of history||[]){if(w&&w.date)workoutDays.add(pgDayStart(w.date))}
-  const firsts=[...workoutDays].sort((a,b)=>a-b);
+  const kind=pgPlanKind(plan),allow=kind.allow,today=pgDayStart(now||Date.now()),workoutDays=new Set(),cardioDays=new Set(),activeDays=new Set();
+  for(const w of history||[]){if(!w||!w.date)continue;const d=pgDayStart(w.date);(pgIsCardio(w)?cardioDays:workoutDays).add(d);activeDays.add(d)}
+  const firsts=[...activeDays].sort((a,b)=>a-b);
   const dotsFor=()=>{const mon=pgMonday(today),out=[];for(let i=0;i<7;i++)out.push('');return{streak:0,best:0,dots:out,kind,allow,today:(new Date(today).getDay()+6)%7,mon}};
   if(!firsts.length)return dotsFor();
   const first=firsts[0],anchor=first,mark=new Map(),offByPeriod=new Map();
   for(let d=first;d<=today;d=pgAddDays(d,1)){
-    if(workoutDays.has(d)){mark.set(d,'w');continue}
+    if(activeDays.has(d)){const w=workoutDays.has(d),c=cardioDays.has(d);mark.set(d,w&&c?'g':w?'w':'c');continue}
     if(d===today){mark.set(d,'p');continue}
     const pid=pgPeriodId(d,kind,anchor);
     if(!offByPeriod.has(pid))offByPeriod.set(pid,[]);
@@ -74,10 +90,10 @@ function pgDayStreak(history,plan,now){
   if(end>=first){
     for(let d=first;d<=end;d=pgAddDays(d,1)){
       const m=mark.get(d);
-      if(m==='w'||m==='r'){run++;if(run>best)best=run;if(d===end)cur=run}
+      if(m==='w'||m==='c'||m==='g'||m==='r'){run++;if(run>best)best=run;if(d===end)cur=run}
       else run=0}}
   const mon=pgMonday(today),dots=[];
-  for(let i=0;i<7;i++){const m=mark.get(pgAddDays(mon,i));dots.push(m==='w'?'w':m==='r'?'r':'')}
+  for(let i=0;i<7;i++){const m=mark.get(pgAddDays(mon,i));dots.push(m==='w'||m==='c'||m==='g'||m==='r'?m:'')}
   return{streak:cur,best,dots,kind,allow,today:(new Date(today).getDay()+6)%7,mon,first}}
 if(typeof module!=='undefined'&&module.exports){
-  module.exports={pgMonday,pgDayStart,pgAddDays,pgDaysBetween,pgPlanKind,pgRestAllow,pgPeriodId,pgDayStreak}}
+  module.exports={pgLiftDay,pgIsCardio,pgMonday,pgDayStart,pgAddDays,pgDaysBetween,pgPlanKind,pgRestAllow,pgPeriodId,pgDayStreak}}

@@ -52,7 +52,7 @@ export function clean(value) {
 
 /** SL1 for one training day. Rest days return null. Weights are whole pounds. */
 export function dayCode(day, units, mode) {
-  if (!day || day.rest) return null;
+  if (!day || day.rest || day.cardio) return null;
   const items = (day.exercises || []).filter(ex => ex && String(ex.name || '').trim()).map(ex => {
     const sets = Math.max(1, Math.min(10, +ex.sets || 3));
     const reps = +ex.repMin || 8;
@@ -70,8 +70,10 @@ export function todayIndex(plan) {
   if (!days.length) return -1;
   let i = plan.next | 0;
   if (i < 0 || i >= days.length) i = 0;
-  for (let k = 0; k < days.length && days[i] && days[i].rest; k++) i = (i + 1) % days.length;
-  return days[i] && days[i].rest ? -1 : i;
+  // v48: cardio days (cardio: true, no exercises) are skipped like rest days; the watch only runs lifting days
+  const off = d => !!d && (d.rest || d.cardio);
+  for (let k = 0; k < days.length && off(days[i]); k++) i = (i + 1) % days.length;
+  return off(days[i]) ? -1 : i;
 }
 
 export function plansFromData(data) {

@@ -52,8 +52,9 @@ const Sync={
     try{if(tok)await this.req('POST','/logout',{},tok)}catch(e){}
     localStorage.removeItem(AUTH_KEY);clearTimeout(this.timer);Store.reset();localStorage.removeItem(OWNER_KEY)},
   nextCode(){try{const d=db(),plan=Store.activePlan();if(!plan||!plan.days.length)return null;let i;
-    if(d.active&&d.active.planId===plan.id)i=d.active.dayIndex;else{i=plan.next||0;for(let k=0;k<plan.days.length&&plan.days[i].rest;k++)i=(i+1)%plan.days.length}
-    if(plan.days[i].rest)return null;const c=watchCode(plan,i);d.watch={planId:plan.id,dayIndex:i,title:c.title,at:Date.now()};return c.code}catch(e){return null}},
+    if(d.active&&d.active.planId===plan.id)i=d.active.dayIndex;else{i=plan.next||0;for(let k=0;k<plan.days.length&&(plan.days[i].rest||plan.days[i].cardio);k++)i=(i+1)%plan.days.length}
+    // v48: skip cardio days like rest days (the watch runs lifting days only)
+    if(plan.days[i].rest||plan.days[i].cardio)return null;const c=watchCode(plan,i);d.watch={planId:plan.id,dayIndex:i,title:c.title,at:Date.now()};return c.code}catch(e){return null}},
   soon(ms=3000){if(!this.on())return;clearTimeout(this.timer);this.timer=setTimeout(()=>this.now(),ms)},
   // Wi-Fi only is a phone setting. Cellular is the only type we hold back. Unknown (most iPhones) still syncs.
   wifiBlocked(){try{if(!db().settings.syncWifiOnly)return false}catch(e){return false}return netInfo().kind==='cell'},
