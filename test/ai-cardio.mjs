@@ -99,6 +99,48 @@ async function main() {
     check(r.legacyNames.join('|') === 'Mon · Push|Tue · Rest|Wed · Pull|Thu · Rest|Fri · Legs|Sat · Rest|Sun · Rest' && r.legacyMach, 'old answers (no split, equipment as a string) build the same plan as before');
     check(r.streakAllow === 2, 'the streak allowance of a 5-lift + 2-cardio week counts lifting days only (2)');
 
+    // Movement pattern: a pull day must not get a press (the bug: Pull A had Barbell Overhead Press because
+    // the pull template used the 'shoulders' slot, which prefers compounds). Vice versa for push days.
+    r = await page.evaluate(() => {
+      const dayKind = name => {
+        const n = String(name || '').replace(/^[^·]*·\s*/, '').replace(/\s+[A-Z]$/, '').trim();
+        if (/chest\s*&\s*back|upper|full body|recovery|shoulders\s*&\s*arms/i.test(n)) return 'mixed';
+        if (/^push/i.test(n) || /^chest$/i.test(n)) return 'push';
+        if (/^pull/i.test(n) || /^back$/i.test(n)) return 'pull';
+        if (/^legs$/i.test(n) || /^lower$/i.test(n)) return 'legs';
+        if (/^shoulders$/i.test(n)) return 'shoulders';
+        if (/^arms$/i.test(n)) return 'arms';
+        return 'other';
+      };
+      const parts = n => String(n || '').split(/\s+or\s+/i).map(x => x.trim()).filter(Boolean);
+      const bad = [], sample = [];
+      const splits = ['ppl', 'upper', 'bro', 'arnold', 'auto', 'full'];
+      for (const split of splits) for (const days of [3, 4, 5, 6, 7]) {
+        const p = rulePlan({split, days, minutes: 60, equipment: 'full', experience: 'intermediate', alternates: 'yes', focus: [], injuries: ''});
+        for (const d of p.days) {
+          if (d.rest || d.cardio) continue;
+          const kind = dayKind(d.name);
+          const names = d.exercises.flatMap(e => parts(e.name));
+          if (kind === 'pull' && /Overhead Press|Shoulder Press|Bench Press|Chest Press|Pike Push/i.test(names.join(' | '))) {
+            bad.push(d.name + ': ' + names.join(', '));
+          }
+          for (const n of names) {
+            const move = exMove(n);
+            if (kind === 'pull' && move === 'push') bad.push(split + '/' + days + ' ' + d.name + ' has push ' + n);
+            if (kind === 'push' && move === 'pull') bad.push(split + '/' + days + ' ' + d.name + ' has pull ' + n);
+            // bro shoulder day may have rear delts, not rows or pulldowns
+            if (kind === 'shoulders' && move === 'pull' && !REAR_DELT.test(n)) bad.push(split + '/' + days + ' ' + d.name + ' has pull ' + n);
+          }
+          if (split === 'ppl' && days === 5 && /Pull A/.test(d.name)) sample.push(d.name + ': ' + names.join(', '));
+        }
+      }
+      return {bad, sample, pullMove: exMove('Barbell Overhead Press'), rearMove: exMove('Face Pull')};
+    });
+    check(r.pullMove === 'push' && r.rearMove === 'pull', 'exMove: overhead press is push, face pull is pull');
+    check(!r.bad.length, 'no pressing movement on a pull day and no pulling movement on a push day' + (r.bad.length ? ' (' + r.bad.slice(0, 8).join(' | ') + ')' : ''));
+    check(r.sample.length && !/Overhead Press|Shoulder Press|Bench Press/.test(r.sample[0]), 'PPL Pull A has no press (' + r.sample[0] + ')');
+
+
     // ---------- AI wizard: 10 questions + review, split + cardio mix-in, days + weekdays, multi equipment ----------
     r = await page.evaluate(() => { ACT.ai(); return {steps: AI_STEPS.length, keys: AI_STEPS.map(s => s.key).join(','), head: document.querySelector('.wiz-step').textContent}; });
     check(r.steps === 10 && r.keys === 'goal,experience,split,days,minutes,equipment,focus,injuries,intensity,alternates' && r.head === 'Step 1 of 11', 'wizard: 10 questions + review (' + r.keys + ')');

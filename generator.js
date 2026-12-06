@@ -31,13 +31,15 @@ const T={
   upper:['chest','back','shoulders','back','chest','triceps','biceps','shoulders','triceps','biceps','core'],
   lower:['quads','hamstrings','glutes','quads','calves','core','hamstrings','glutes','core','calves'],
   push:['chest','shoulders','chest','triceps','shoulders','triceps','chest','shoulders','triceps','core'],
-  pull:['back','back','shoulders','biceps','back','biceps','core','shoulders','back','biceps'],
+  // v48: pull days use rear delts (Face Pull, Rear Delt Fly, Reverse Pec Deck), never overhead press — the library
+  // tags those as shoulders, so slot 'rear_delts' means "the pulling shoulder work" (see slotFit).
+  pull:['back','back','rear_delts','biceps','back','biceps','core','rear_delts','back','biceps'],
   legs:['quads','hamstrings','glutes','calves','quads','core','hamstrings','glutes','core','calves'],
   recovery:['core','glutes','core','calves'],
-  // v48 bro / Arnold splits
+  // v48 bro / Arnold splits. Bro shoulders: presses, laterals and rear delts — not rows (the old 'back' slots).
   chest:['chest','chest','chest','triceps','chest','core','chest','triceps','core','chest'],
   back:['back','back','back','biceps','back','core','back','biceps','core','back'],
-  shoulders:['shoulders','shoulders','shoulders','back','shoulders','core','shoulders','core','shoulders','back'],
+  shoulders:['shoulders','shoulders','shoulders','rear_delts','shoulders','core','shoulders','core','shoulders','rear_delts'],
   arms:['biceps','triceps','biceps','triceps','biceps','triceps','core','biceps','triceps','core'],
   chestback:['chest','back','chest','back','chest','back','core','chest','back','core'],
   shoulderarms:['shoulders','biceps','triceps','shoulders','biceps','triceps','core','shoulders','biceps','triceps']
@@ -83,6 +85,26 @@ const gName=s=>s.replace(/^(Full Body|Upper|Lower|Push|Pull|Legs)/,m=>t('g.'+m.r
 const SIZE={20:[3,2],30:[4,3],45:[5,3],60:[6,3],75:[7,3],90:[8,4],105:[9,4],120:[10,4]};
 // v48 rep style: overrides the goal's rep scheme (endurance = the high-rep, short-rest "lean" scheme)
 const STYLE={strength:'strength',muscle:'muscle',endurance:'fatloss'};
+// v48: a day's movement pattern. Rear delts are pull even though the library lists them under shoulders
+// (that's why Pull A used to get Barbell Overhead Press — 'shoulders' prefers compounds). Core is 'other' and is allowed on any day.
+const REAR_DELT=/rear delt|face pull|reverse pec deck|reverse fly/i;
+function exMove(x){
+  const name=typeof x==='string'?x:(x&&x.name)||'';
+  const mus=(x&&x.muscle)||((typeof libFind==='function'&&(libFind(name)||(typeof libFuzzy==='function'&&libFuzzy(name))))||{}).muscle;
+  if(REAR_DELT.test(name))return 'pull';
+  if(mus==='chest'||mus==='triceps'||mus==='shoulders')return 'push';
+  if(mus==='back'||mus==='biceps')return 'pull';
+  if(mus==='quads'||mus==='hamstrings'||mus==='glutes'||mus==='calves')return 'legs';
+  return 'other'}
+// Templates that are one pattern only. Mixed days (full, upper, chestback, shoulderarms, arms, recovery, shoulders) are not filtered this way;
+// 'shoulders' still uses rear_delts slots so it can pick Face Pull, but never rows.
+const TPL_MOVE={push:'push',pull:'pull',legs:'legs',chest:'push',back:'pull',lower:'legs'};
+const slotMuscle=m=>m==='rear_delts'?'shoulders':m;
+function slotFit(tpl,m,x){
+  if(x.muscle!==slotMuscle(m))return false;
+  if(m==='rear_delts'&&exMove(x)!=='pull')return false;
+  const want=TPL_MOVE[tpl],got=exMove(x);
+  return !want||got==='other'||got===want}
 function rulePlan(a){
   a=a||{};
   const days=Math.min(7,Math.max(2,+a.days||3));
@@ -124,7 +146,7 @@ function rulePlan(a){
     slots=slots.slice(0,n);
     const used=new Set();const ex=[];
     slots.forEach((m,i)=>{
-      const cands=ok.filter(x=>x.muscle===m&&!used.has(x.name)&&(ch!=='A'||x.equip==='bodyweight'||x.equip==='cable')).sort((p,q)=>(q.compound-p.compound)*(i<3?1:-1));
+      const cands=ok.filter(x=>slotFit(tpl,m,x)&&!used.has(x.name)&&(ch!=='A'||x.equip==='bodyweight'||x.equip==='cable')).sort((p,q)=>(q.compound-p.compound)*(i<3?1:-1));
       if(!cands.length)return;
       const v=variant[tpl+m+i]=(variant[tpl+m+i]??-1)+1;
       const pick=cands[(v*2)%cands.length]||cands[0];used.add(pick.name);const e=mk(pick,i);
@@ -134,7 +156,7 @@ function rulePlan(a){
       ex.push(e);
     });
     // fallback: if filters left the day thin, fill with any allowed exercise for this day's muscles
-    for(const x of ok){if(ex.length>=n)break;if(T[tpl].includes(x.muscle)&&!used.has(x.name)){used.add(x.name);ex.push(mk(x))}}
+    for(const x of ok){if(ex.length>=n)break;if(!used.has(x.name)&&T[tpl].some(m=>slotFit(tpl,m,x))){used.add(x.name);ex.push(mk(x))}}
     if(ch==='A')ex.forEach(e=>{e.sets=2;e.rest=45;e.note=(e.note?e.note+' · ':'')+t('g.easy')});
     // short sessions: pair accessories as supersets
     if(mins<=30&&ch!=='A')for(let i=ex.length%2?1:0;i+1<ex.length;i+=2){ex[i].note=(ex[i].note?ex[i].note+' · ':'')+t('g.superset');ex[i].rest=0}
