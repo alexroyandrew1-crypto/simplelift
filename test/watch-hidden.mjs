@@ -11,7 +11,7 @@ import {artifactDir, chromePath, pipeFile} from './browser-env.mjs';
 
 const require = createRequire(import.meta.url);
 const puppeteer = require('puppeteer-core');
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = process.env.SL_ROOT ? path.resolve(process.env.SL_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'); // SL_ROOT: test a built www folder instead
 const ART = artifactDir('watch-hidden');
 const PORT = 8793;
 const server = http.createServer((req, res) => {
