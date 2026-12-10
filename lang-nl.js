@@ -1096,5 +1096,12 @@ I18N.add('nl',{
 "g.cardio": "Cardio",
 "g.cardioNote": {"one": "+ 1 cardiodag. Log hem via de Cardiodag of de chip + Cardio op Vandaag.", "other": "+ {n} cardiodagen. Log ze via de Cardiodag of de chip + Cardio op Vandaag."},
 
+// v49: watch-free variants (used while WATCH_ENABLED is false)
+"set.aboutText.nw": "Simple Lift is gemaakt voor mensen die hard willen trainen zonder naar een scherm te staren. Plan je workout in seconden, log elke set met een tik en ga weer tillen. AI-functies zijn er wanneer je ze nodig hebt.",
+"net.offlineBody.nw": "Trainingen blijven op deze telefoon. Inloggen, sync en AI wachten tot je online bent.",
+"acc.optional.nw": "Optioneel. Log in om je schema's en geschiedenis online te bewaren en op andere apparaten te gebruiken. Zonder account blijft alles op deze telefoon en wordt niets verstuurd.",
+"acc.unverified.nw": "E-mail nog niet bevestigd. Vul de 6-cijferige code in die we mailden om sync aan te zetten.",
+"acc.wifiOnlyHint.nw": "Back-ups wachten op wifi. Een set loggen werkt altijd offline. Als deze telefoon wifi en mobiele data niet uit elkaar kan houden, gaat de sync door zodra er verbinding is.",
+"ac.untilVerify.nw": "Tot je bevestigt, synchroniseert je account niet. Verder werkt alles op deze telefoon.",
 }
 });

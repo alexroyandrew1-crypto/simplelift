@@ -67,6 +67,8 @@ var LiveSnap = {
   }
 };
 
+// v49: no watch/Wear link, no live-snapshot polling and no server live channel while WATCH_ENABLED (config.js) is false.
+var liveWatchOn = () => typeof WATCH_ENABLED === 'undefined' || WATCH_ENABLED !== false;
 var Live = {
   bt: false,
   btTried: false,
@@ -80,6 +82,7 @@ var Live = {
     return C && C.Plugins && C.Plugins.GarminLink || null;
   },
   start() {
+    if (!liveWatchOn()) return;
     const p = this.plugin();
     if (p && !this.btTried) {
       this.btTried = true;
@@ -109,8 +112,9 @@ var Live = {
     } catch (e) {}
     return s;
   },
-  schedule() { if (this.quiet) return; clearTimeout(this._t); this._t = setTimeout(() => this.push(), 250); },
+  schedule() { if (!liveWatchOn() || this.quiet) return; clearTimeout(this._t); this._t = setTimeout(() => this.push(), 250); },
   push() {
+    if (!liveWatchOn()) return;
     clearTimeout(this._t);
     if (this.quiet || !db().active) return;
     const a = db().active;
@@ -119,6 +123,7 @@ var Live = {
     this.tx(this.snap());
   },
   finish() {
+    if (!liveWatchOn()) return;
     clearTimeout(this._t);
     const a = db().active; if (!a || this.quiet) return;
     a.finPending = 1;
@@ -128,6 +133,7 @@ var Live = {
     this.tx(this.snap());
   },
   drop() {
+    if (!liveWatchOn()) return;
     clearTimeout(this._t);
     const a = db().active; if (!a || this.quiet) return;
     a.dropPending = 1;
@@ -137,6 +143,7 @@ var Live = {
     this.tx(this.snap());
   },
   tx(snap) {
+    if (!liveWatchOn()) return;
     if (!snap) return;
     const p = this.plugin();
     if (p && p.send) { try { const r = p.send({ json: JSON.stringify(snap) }); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
@@ -145,6 +152,7 @@ var Live = {
     }
   },
   pull() {
+    if (!liveWatchOn()) return;
     if (typeof Sync === 'undefined' || !Sync.on || !Sync.on()) return;
     if (this.httpOff && Date.now() - this.httpTry < 30000) return;
     this.httpTry = Date.now();
@@ -174,11 +182,13 @@ var Live = {
     if (typeof render === 'function') render();
   },
   pushSettings() {
+    if (!liveWatchOn()) return;
     const s = this.settings; if (!s) return;
     const p = this.plugin();
     if (p && p.send) { try { const r = p.send({ json: JSON.stringify(s) }); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
   },
   claim(code) {
+    if (!liveWatchOn()) return;
     const c = String(code || '').replace(/\D/g, '');
     if (c.length !== 6 || this.claimed === c) return;
     if (typeof Sync === 'undefined' || !Sync.on || !Sync.on()) return;
@@ -186,6 +196,7 @@ var Live = {
     Sync.pairClaim(c).then(() => { if (typeof toast === 'function') toast(t('pair.ok')); if (typeof route !== 'undefined' && route.v === 'pair') { stack = []; tab('settings'); } }).catch(() => { this.claimed = ''; });
   },
   onIncoming(snap) {
+    if (!liveWatchOn()) return;
     if (!snap || typeof snap !== 'object') return;
     if (snap.t === 'pair') { this.claim(snap.code); return; }
     if (snap.t === 'settings') { this.keepSettings(snap); return; }

@@ -8,6 +8,8 @@ function sessionClr(){try{return +(localStorage.getItem(sessionClrKey())||0)}cat
 function markSessionCleared(){try{localStorage.setItem(sessionClrKey(),String(Date.now()))}catch(e){}}
 function clearSessionMarker(){try{localStorage.removeItem(sessionClrKey())}catch(e){}}
 function staleActive(a,clr){return !!(a&&clr&&(a.started||0)<=clr)}
+// v49: false while WATCH_ENABLED (config.js) is false. Tests and old builds without the flag keep the watch on.
+const watchOn=()=>typeof WATCH_ENABLED==='undefined'||WATCH_ENABLED!==false;
 const Sync={
   get a(){try{return JSON.parse(localStorage.getItem(AUTH_KEY))||{}}catch(e){return{}}},
   set(o){localStorage.setItem(AUTH_KEY,JSON.stringify(Object.assign(this.a,o)))},
@@ -68,7 +70,7 @@ const Sync={
       // Live workouts belong to this device. Never publish `active` so a second phone cannot
       // adopt (or revive after finish) another device's in-progress session. History still syncs.
       delete d.active;
-      const code=this.nextCode();Store.save(true);
+      const code=watchOn()?this.nextCode():undefined;Store.save(true); // v49: no watch code while the watch is hidden
       const j=await this.req('PUT','/data',{data:d,updatedAt:d.updatedAt||0,watchCode:code,ackResults:this.a.acks||[]},this.a.token);
       if(stale())return;
       this.set({acks:[]});if(j.plan)this.set({plan:j.plan});
@@ -82,7 +84,7 @@ const Sync={
         if(keep||clr)Store.save(true)}
       else this.again=true;
       if(stale())return;
-      const applied=[];for(const r of j.watchResults||[]){const p=parseResult(r.code);try{if(p){const o=applyResult(p);toast('⌚ '+o.msg)}}catch(e){toast('⌚ '+e.message)}applied.push(r.id)}
+      const applied=[];if(watchOn())for(const r of j.watchResults||[]){const p=parseResult(r.code);try{if(p){const o=applyResult(p);toast('⌚ '+o.msg)}}catch(e){toast('⌚ '+e.message)}applied.push(r.id)}
       if(applied.length){this.set({acks:applied});this.again=true}
       this.set({lastSync:Date.now(),err:'',held:''})}
     catch(e){if(stale())return;if(e.code==='unverified')this.set({verified:false,err:'',held:''});else if(e.status===401){localStorage.removeItem(AUTH_KEY);toast(t('sy.out'))}else this.set({err:navigator.onLine===false?t('sy.offline'):e.message,held:''})}

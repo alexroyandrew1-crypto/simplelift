@@ -64,8 +64,8 @@ const ACT={
  bgPreset:b=>{setBg({kind:'preset',id:b.dataset.id});render()},
  bgPhoto:()=>{const f=$('#bgFile');f.value='';f.onchange=async()=>{try{const u=await loadBgFile(f.files[0]);try{localStorage.setItem(BG_KEY,u)}catch(e){throw new Error(t('err.noSpace'))}setBg({kind:'custom'});toast(t('set.bgSet'));render()}catch(e){toast(errMsg(e),'err')}};f.click()},
  paste:()=>go('paste',{text:flowGet().paste||''}),
- sessMenu:async()=>{const a=db().active;if(!a)return;const v=await sheet({title:t('s.options'),actions:[{v:'pair',label:t('watch.pair')},{v:'discard',label:t('s.discard'),cls:'bad'},{v:null,label:t('close')}]});
-   if(v==='pair')go('pair');
+ sessMenu:async()=>{const a=db().active;if(!a)return;const v=await sheet({title:t('s.options'),actions:[...(WATCH_ENABLED?[{v:'pair',label:t('watch.pair')}]:[]),{v:'discard',label:t('s.discard'),cls:'bad'},{v:null,label:t('close')}]});
+   if(v==='pair'&&WATCH_ENABLED)go('pair');
    else if(v==='discard'&&await ask(t('s.discardQ'),t('s.discardMsg'),t('s.discard'),'bad',t('fin.keep'))){if(typeof Live!=='undefined')Live.drop();endSession();toast(t('s.discarded'));tab('home')}},
  finish:()=>finishFlow(),
  // v22: Today's empty screen also opens sign-in / sign-up; after signing in we return to Today (sync pulls the account's data)

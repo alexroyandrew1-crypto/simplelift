@@ -1075,5 +1075,12 @@ I18N.add('zh',{
 "g.cardio": "有氧",
 "g.cardioNote": {"other": "+ {n} 个有氧日。可在有氧日或“今天”的 + 有氧 芯片里记录。"},
 
+// v49: watch-free variants (used while WATCH_ENABLED is false)
+"set.aboutText.nw": "Simple Lift 为想要认真训练、不想一直盯着屏幕的人而做。几秒钟规划训练，点一下记录每一组，然后继续举铁。需要时还有 AI 功能。",
+"net.offlineBody.nw": "训练记录保存在这部手机上。登录、同步和 AI 会等你联网后再进行。",
+"acc.optional.nw": "可选。登录后可在线备份计划和历史记录，并在其他设备上使用。没有账号时，一切都保存在这部手机上，不会发送任何内容。",
+"acc.unverified.nw": "邮箱尚未验证。请输入我们发给你的 6 位验证码以开启同步。",
+"acc.wifiOnlyHint.nw": "备份会等待 Wi-Fi。记录一组训练无需网络。如果这部手机分不清 Wi-Fi 和移动数据，联网时就会同步。",
+"ac.untilVerify.nw": "验证之前，你的账号无法同步。其他功能在这部手机上都能正常使用。",
 }
 });

@@ -102,9 +102,13 @@ async function tab(v){if(!legalOK()){toast(t('lg.ackFirst'));if(route.v!=='home'
 $('#back').onclick=back;
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 
+// v49: when WATCH_ENABLED is false, strings that mention the watch use their ".nw" (no watch) variant.
+const tw=(k,v)=>t(WATCH_ENABLED?k:k+'.nw',v);
+const WATCH_VIEWS=['watch','pair','watchSettings'];
 const TITLES={legal:'lg.legal',home:'tab.today',plans:'tab.plans',day:'title.editDay',ai:'title.newPlan',paste:'title.paste',watch:'title.watch',account:'title.account',pair:'title.pair',chooser:'title.newPlan',session:'title.workout',history:'tab.history',hist:'title.workout',settings:'tab.settings',watchSettings:'title.watchSettings'};
 const ROOT={legal:'settings',home:'home',session:'home',plans:'plans',editor:'plans',day:'plans',chooser:'plans',ai:'plans',paste:'plans',history:'history',hist:'history',settings:'settings',account:'settings',pair:'settings',watch:'settings',watchSettings:'settings'};
 function render(){
+  if(!WATCH_ENABLED&&(WATCH_VIEWS.includes(route.v)||(route.v==='settings'&&route.p.sec==='devices'))){route={v:'settings',p:{}};stack=[]}
   if(!legalOK()&&route.v!=='legal'&&route.v!=='home'){route={v:'home',p:{}};stack=[]}
   document.body.classList.toggle('need-ack',!legalOK());
   let v=route.v;if(!VIEWS[v]){v=route.v=v==='progress'?'history':'home'}

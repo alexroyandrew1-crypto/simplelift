@@ -128,16 +128,16 @@ function linkLabel(){const n=typeof netInfo==='function'?netInfo():{on:navigator
   if(!n.on)return t('net.offlineTitle');if(n.kind==='wifi')return t('net.viaWifi');if(n.kind==='cell')return t('net.viaCell');return t('net.viaUnknown')}
 function syncClass(){if(navigator.onLine===false)return 'bad';if(Sync.a.held==='wifi')return 'wait';if(Sync.a.err)return 'bad';if(Sync.busy)return 'wait';return 'ok'}
 function accountCard(){if(typeof API_URL!=='string'||!API_URL)return '';const a=Sync.a;
-  if(!a.token)return `<div class="card"><h3>${t('title.account')}</h3><div class="mut">${t('acc.optional')}</div>
+  if(!a.token)return `<div class="card"><h3>${t('title.account')}</h3><div class="mut">${tw('acc.optional')}</div>
   <div class="row mt2"><button class="btn acc" data-act="account" data-mode="up">${t('acc.signUp')}</button><button class="btn" data-act="account" data-mode="in">${t('ac.signIn')}</button></div>
   <div class="mut mt3">${t('net.thisPhone',{v:esc(linkLabel())})}</div></div>`;
-  if(a.verified===false)return `<div class="card"><h3>${t('title.account')}</h3><div class="acct-email">${esc(a.email||'')}</div><div class="mut">⚠ ${t('acc.unverified')}</div>
+  if(a.verified===false)return `<div class="card"><h3>${t('title.account')}</h3><div class="acct-email">${esc(a.email||'')}</div><div class="mut">⚠ ${tw('acc.unverified')}</div>
   <div class="row wrap mt2"><button class="btn sm acc" data-act="account" data-mode="verify">${t('acc.enterCode')}</button><button class="btn sm" data-act="acOut">${t('ac.signOut')}</button><button class="btn sm bad" data-act="delAcct">${t('acc.del')}</button></div></div>`;
   const wifi=!!db().settings.syncWifiOnly;
   return `<div class="card" id="acctCard"><h3>${t('title.account')}</h3><div class="acct-email">${esc(a.email||'')}</div>${a.plan?`<div class="mut">${t('acc.plan',{v:a.plan==='paid'?t('acc.paid'):t('acc.free')})}</div>`:''}<div class="sync-line ${syncClass()}" id="syncStatus">${esc(Sync.status())}</div>
   <div class="mut">${t('net.thisPhone',{v:esc(linkLabel())})}</div>
   <button class="btn full" data-act="syncNow">${t('acc.syncNow')}</button>
-  <div class="between mt3"><div class="grow"><b>${t('acc.wifiOnly')}</b><div class="mut">${t('acc.wifiOnlyHint')}</div></div><button class="chip ${wifi?'on':''}" data-act="wifiOnly" aria-pressed="${wifi}">${wifi?t('on'):t('off')}</button></div>
+  <div class="between mt3"><div class="grow"><b>${t('acc.wifiOnly')}</b><div class="mut">${tw('acc.wifiOnlyHint')}</div></div><button class="chip ${wifi?'on':''}" data-act="wifiOnly" aria-pressed="${wifi}">${wifi?t('on'):t('off')}</button></div>
   <div class="mut mt2">${t('acc.syncHint')}</div>
   <div class="row wrap mt2"><button class="btn sm" data-act="acOut">${t('ac.signOut')}</button></div>
   <button class="btn sm bad mt3" data-act="delAcct">${t('acc.del')}…</button></div>`}
@@ -145,7 +145,7 @@ function updateNet(){const bar=$('#netbar'),dot=$('#netdot');if(!bar||!dot)retur
   const n=typeof netInfo==='function'?netInfo():{on:navigator.onLine!==false,kind:'unknown'};
   const a=(typeof Sync!=='undefined'&&Sync.a)||{};
   let mode='',title='',body='';
-  if(!n.on){mode='off';title=t('net.offlineTitle');body=t('net.offlineBody')}
+  if(!n.on){mode='off';title=t('net.offlineTitle');body=tw('net.offlineBody')}
   else if(a.token&&a.held==='wifi'){mode='wait';title=t('net.wifiTitle');body=t('net.wifiBody')}
   else if(a.token&&a.err&&a.held!=='wifi'){mode='err';title=t('net.errTitle');body=String(a.err).replace(/^⚠\s*/,'')}
   bar.className='netbar'+(mode?' '+mode:'');bar.hidden=!mode;

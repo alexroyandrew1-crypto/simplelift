@@ -1096,5 +1096,12 @@ I18N.add('de',{
 "g.cardio": "Cardio",
 "g.cardioNote": {"one": "+ 1 Cardio-Tag. Logge ihn über den Cardio-Tag oder den Chip + Cardio unter Heute.", "other": "+ {n} Cardio-Tage. Logge sie über den Cardio-Tag oder den Chip + Cardio unter Heute."},
 
+// v49: watch-free variants (used while WATCH_ENABLED is false)
+"set.aboutText.nw": "Simple Lift ist für Leute, die hart trainieren wollen, ohne auf einen Bildschirm zu starren. Plane dein Training in Sekunden, protokolliere jeden Satz mit einem Tipp und geh wieder ans Heben. KI-Funktionen sind da, wenn du sie brauchst.",
+"net.offlineBody.nw": "Trainings bleiben auf diesem Handy. Anmeldung, Sync und KI warten, bis du online bist.",
+"acc.optional.nw": "Optional. Melde dich an, um Pläne und Verlauf online zu sichern und auf anderen Geräten zu nutzen. Ohne Konto bleibt alles auf diesem Handy und nichts wird gesendet.",
+"acc.unverified.nw": "E-Mail noch nicht bestätigt. Gib den 6-stelligen Code aus unserer E-Mail ein, um Sync zu aktivieren.",
+"acc.wifiOnlyHint.nw": "Sicherungen warten auf WLAN. Einen Satz eintragen geht immer offline. Wenn dieses Handy WLAN und Mobilfunk nicht unterscheiden kann, läuft der Sync bei jeder Verbindung.",
+"ac.untilVerify.nw": "Bis zur Bestätigung kann dein Konto nicht synchronisieren. Auf diesem Handy funktioniert trotzdem alles.",
 }
 });

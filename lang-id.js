@@ -1075,5 +1075,12 @@ I18N.add('id',{
 "g.cardio": "Kardio",
 "g.cardioNote": {"other": "+ {n} hari kardio. Catat dari hari Kardio atau chip + Kardio di Hari ini."},
 
+// v49: watch-free variants (used while WATCH_ENABLED is false)
+"set.aboutText.nw": "Simple Lift dibuat untuk orang yang ingin berlatih keras tanpa terus menatap layar. Rencanakan latihan dalam hitungan detik, catat setiap set dengan satu ketukan, lalu kembali mengangkat. Fitur AI siap saat Anda membutuhkannya.",
+"net.offlineBody.nw": "Latihan tetap ada di ponsel ini. Masuk, sinkronisasi, dan AI menunggu sampai Anda online.",
+"acc.optional.nw": "Opsional. Masuk untuk mencadangkan rencana dan riwayat secara online dan memakainya di perangkat lain. Tanpa akun, semuanya tetap di ponsel ini dan tidak ada yang dikirim.",
+"acc.unverified.nw": "Email belum diverifikasi. Masukkan kode 6 digit yang kami kirim lewat email untuk mengaktifkan sinkronisasi.",
+"acc.wifiOnlyHint.nw": "Cadangan menunggu Wi-Fi. Mencatat set selalu bisa tanpa koneksi. Jika ponsel ini tidak bisa membedakan Wi-Fi dan data seluler, sinkronisasi berjalan saat Anda online.",
+"ac.untilVerify.nw": "Sebelum diverifikasi, akun Anda tidak bisa sinkronisasi. Semuanya tetap berfungsi di ponsel ini.",
 }
 });

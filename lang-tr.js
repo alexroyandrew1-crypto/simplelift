@@ -1096,5 +1096,12 @@ I18N.add('tr',{
 "g.cardio": "Kardiyo",
 "g.cardioNote": {"one": "+ 1 kardiyo günü. Kardiyo gününden veya Bugün’deki + Kardiyo çipinden kaydet.", "other": "+ {n} kardiyo günü. Kardiyo gününden veya Bugün’deki + Kardiyo çipinden kaydet."},
 
+// v49: watch-free variants (used while WATCH_ENABLED is false)
+"set.aboutText.nw": "Simple Lift, ekrana bakıp durmadan sert antrenman yapmak isteyenler için yapıldı. Antrenmanını saniyeler içinde planla, her seti tek dokunuşla kaydet ve tekrar kaldırmaya dön. Yapay zekâ özellikleri ihtiyaç duyduğunda orada.",
+"net.offlineBody.nw": "Antrenmanlar bu telefonda kalır. Giriş, eşitleme ve yapay zekâ çevrimiçi olana kadar bekler.",
+"acc.optional.nw": "İsteğe bağlı. Planlarını ve geçmişini çevrimiçi yedeklemek ve diğer cihazlarda kullanmak için giriş yap. Hesap olmadan her şey bu telefonda kalır ve hiçbir şey gönderilmez.",
+"acc.unverified.nw": "E-posta henüz doğrulanmadı. Eşitlemeyi açmak için e-postayla gönderdiğimiz 6 haneli kodu gir.",
+"acc.wifiOnlyHint.nw": "Yedekler Wi-Fi'yi bekler. Set kaydetmek bağlantı olmadan da çalışır. Bu telefon Wi-Fi ile mobil veriyi ayırt edemezse eşitleme çevrimiçi olunca çalışır.",
+"ac.untilVerify.nw": "Doğrulayana kadar hesabın eşitlenemez. Bu telefonda her şey çalışmaya devam eder.",
 }
 });

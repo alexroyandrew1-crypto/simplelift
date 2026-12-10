@@ -1096,5 +1096,12 @@ I18N.add('es',{
 "g.cardio": "Cardio",
 "g.cardioNote": {"one": "+ 1 día de cardio. Regístralo desde el día de Cardio o el chip + Cardio en Hoy.", "other": "+ {n} días de cardio. Regístralos desde el día de Cardio o el chip + Cardio en Hoy."},
 
+// v49: watch-free variants (used while WATCH_ENABLED is false)
+"set.aboutText.nw": "Simple Lift está hecho para quienes quieren entrenar duro sin estar pendientes de una pantalla. Planifica tu entrenamiento en segundos, anota cada serie con un toque y vuelve a levantar. Las funciones de IA están ahí cuando las necesitas.",
+"net.offlineBody.nw": "Los entrenamientos se quedan en este teléfono. El inicio de sesión, la sincronización y la IA esperan a que haya conexión.",
+"acc.optional.nw": "Opcional. Inicia sesión para guardar tus planes e historial en línea y usarlos en otros dispositivos. Sin cuenta, todo se queda en este teléfono y no se envía nada.",
+"acc.unverified.nw": "Correo aún no verificado. Escribe el código de 6 dígitos que te enviamos para activar la sincronización.",
+"acc.wifiOnlyHint.nw": "Las copias esperan a la Wi-Fi. Anotar una serie siempre funciona sin conexión. Si este teléfono no distingue la Wi-Fi de los datos móviles, la sincronización se hace siempre que haya conexión.",
+"ac.untilVerify.nw": "Hasta que verifiques, tu cuenta no puede sincronizar. Todo sigue funcionando en este teléfono.",
 }
 });

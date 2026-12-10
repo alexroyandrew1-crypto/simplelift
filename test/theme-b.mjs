@@ -8,7 +8,7 @@ import path from 'path';
 import os from 'os';
 import vm from 'vm';
 import {fileURLToPath} from 'url';
-import {artifactDir, chromePath} from './browser-env.mjs';
+import {artifactDir, chromePath, pipeFile} from './browser-env.mjs';
 
 const require = createRequire(import.meta.url);
 const puppeteer = require('puppeteer-core');
@@ -53,7 +53,7 @@ const server = http.createServer((req, res) => {
   if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end('no'); return; }
   const types = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json'};
   res.writeHead(200, {'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store'});
-  fs.createReadStream(file).pipe(res);
+  pipeFile(file, res);
 });
 // WCAG contrast of an rgb() string over an [r,g,b] background.
 function lum([r, g, b]) { return [r, g, b].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0); }

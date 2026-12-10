@@ -6,7 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import os from 'os';
 import {fileURLToPath} from 'url';
-import {artifactDir, chromePath, legalVersion} from './browser-env.mjs';
+import {artifactDir, chromePath, legalVersion, pipeFile} from './browser-env.mjs';
 
 const require = createRequire(import.meta.url);
 const puppeteer = require('puppeteer-core');
@@ -52,7 +52,7 @@ function serve(port) {
     const ext = path.extname(file);
     const types = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.json':'application/json','.ico':'image/x-icon'};
     res.writeHead(200, {'Content-Type': types[ext] || 'application/octet-stream', 'Cache-Control': 'no-store'});
-    fs.createReadStream(file).pipe(res);
+    pipeFile(file, res);
   });
   return new Promise(r => server.listen(port, '127.0.0.1', () => r(server)));
 }

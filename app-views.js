@@ -9,7 +9,7 @@ const SET_SECS={
   customize:{title:'sec.customize',hint:'sec.customizeHint'},
   workout:{title:'sec.work',hint:'sec.workHint'},
   account:{title:'title.account',hint:'sec.accountHint'},
-  devices:{title:'sec.devices',hint:'sec.devicesHint'},
+  ...(WATCH_ENABLED?{devices:{title:'sec.devices',hint:'sec.devicesHint'}}:{}),
   data:{title:'sec.dataSupport',hint:'sec.dataSupportHint'}
 };
 const VIEWS={
@@ -103,7 +103,7 @@ account(){const m=route.p.mode||'in',up=m==='up',a=Sync.a,em=esc(route.p.email||
   if(m==='verify')return `<div class="card"><h3>${t('ac.checkEmail')}</h3><div>${t('ac.enterCode')}</div><div class="mut">${t('ac.sentTo',{email:esc(a.email||'')})}</div>${codeIn}
   <button class="btn acc full" data-act="acVerify">${t('ac.verify')}</button>
   <div class="row mt2"><button class="btn" data-act="acResend">${t('ac.resend')}</button><button class="btn" data-act="acOut">${t('ac.signOut')}</button></div>${note}</div>
-  <div class="mut">${t('ac.untilVerify')}</div>`;
+  <div class="mut">${tw('ac.untilVerify')}</div>`;
   if(m==='forgot')return `<div class="card"><h3>${t('ac.forgot')}</h3><div class="mut">${t('ac.forgotHint')}</div>
   <label for="acEmail">${t('ac.email')}</label><input id="acEmail" type="email" autocomplete="email" placeholder="you@example.com" value="${em}">
   <button class="btn acc full" data-act="acForgot">${t('ac.sendCode')}</button>
@@ -238,7 +238,7 @@ settings(p){
     <button class="btn full" data-act="export">${t('set.export')}</button>
     <button class="btn full" data-act="import">${t('set.restore')}</button>
     <button class="btn bad full" data-act="reset">${t('set.reset')}</button></div>`;
-  if(on&&Sync.watchList==null){Sync.listWatches().then(()=>{if(route.v==='settings')render()})}
+  if(WATCH_ENABLED&&on&&Sync.watchList==null){Sync.listWatches().then(()=>{if(route.v==='settings')render()})}
   const wl=Sync.watchList||[];
   const wrows=wl.map(w=>`<div class="between mt2" data-watch="${esc(w.id)}"><div><b>${esc(w.name||w.model||t('watch.unnamed'))}</b>
     <div class="mut">${t('watch.paired')}${w.model?` · ${esc(w.model)}`:''}${w.lastSeen?` · ${t('watch.last',{d:new Date(w.lastSeen).toLocaleString(I18N.locale())})}`:''}</div></div>
@@ -247,7 +247,7 @@ settings(p){
   const watch=`<div class="card" id="watchCard"><h3>${t('sec.watch')}</h3><div class="mut">${on?t('watch.hintOn'):t('pair.signIn')}</div>
     ${on?`<h3 class="mt3">${t('watch.mine')}</h3>${wrows||`<div class="mut" id="watchNone">${t('watch.none')}</div>`}${wsBtn}`:''}
     <button class="btn acc full" data-act="pair">${t('watch.pair')}</button></div>`;
-  const about=`<div class="card"><h3>Simple Lift</h3><div class="mut">${t('set.aboutText')}</div>
+  const about=`<div class="card"><h3>Simple Lift</h3><div class="mut">${tw('set.aboutText')}</div>
     <div class="row wrap mt2">${/^https:\/\//.test(DONATE_URL)&&!isNativeApp()?`<a class="btn sm" href="${esc(DONATE_URL)}" target="_blank" rel="noopener noreferrer">${t('set.donate')}</a>`:''}
     ${/^[^@\s]+@[^@\s]+$/.test(SUPPORT_EMAIL)?`<a class="btn sm" href="mailto:${esc(SUPPORT_EMAIL)}?subject=Simple%20Lift%20support">${t('set.email')}</a>`:''}
     </div></div>
@@ -255,7 +255,7 @@ settings(p){
   if(sec==='customize')return look+units;
   if(sec==='workout')return work;
   if(sec==='account')return acct;
-  if(sec==='devices')return watch;
+  if(sec==='devices'&&WATCH_ENABLED)return watch;
   if(sec==='data')return S('data',t('sec.data'),data)+S('about',t('sec.about'),about)+S('errors',t('sec.errors'),errorLogCard());
   return `<div class="setlist">${Object.entries(SET_SECS).map(([k,s])=>`<button type="button" class="card plain hrow setsec" id="setSec-${k}" data-act="setSec" data-sec="${k}"><div class="between"><div class="grow"><h3>${t(s.title)}</h3><div class="mut">${t(s.hint)}</div></div><span class="chev" aria-hidden="true">›</span></div></button>`).join('')}</div>`;
 },

@@ -328,6 +328,13 @@ const D={en:{
 "set.about": "Free. No ads, no tracking, no account needed. Works offline. Add it to your home screen from your browser menu.",
 "set.free": "I made Simple Lift to be completely free, and I'm trying to keep it free forever. If you ever want to chip in, it's optional and appreciated, never expected.",
 "set.aboutText": "Simple Lift is built for people who want to train hard without babysitting a screen. Plan your workout in seconds, log each set with a tap, and get back to lifting. Pair a watch if you like and keep your phone in your pocket. AI features are there when you need them.",
+// v49: watch-free variants of strings that mention the watch, used while WATCH_ENABLED is false
+"set.aboutText.nw": "Simple Lift is built for people who want to train hard without babysitting a screen. Plan your workout in seconds, log each set with a tap, and get back to lifting. AI features are there when you need them.",
+"net.offlineBody.nw": "Workouts stay on this phone. Sign-in, sync and AI wait until you are online.",
+"acc.optional.nw": "Optional. Sign in to back up your plans and history online and use them on other devices. Without an account, everything stays on this phone and nothing is sent anywhere.",
+"acc.unverified.nw": "Email not verified yet. Enter the 6-digit code we emailed you to turn on sync.",
+"acc.wifiOnlyHint.nw": "Backups wait for Wi-Fi. Logging a set always works with no connection. If this phone can't tell Wi-Fi from mobile data, sync runs whenever you are online.",
+"ac.untilVerify.nw": "Until you verify, your account can't sync. Everything still works on this phone.",
 "set.donate": "Donate via PayPal (optional)",
 "set.email": "Email support",
 "set.privacy": "Privacy policy",
