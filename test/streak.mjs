@@ -7,7 +7,7 @@ import path from 'path';
 import {fileURLToPath} from 'url';
 
 const require = createRequire(import.meta.url);
-const {pgPlanKind, pgRestAllow, pgDayStart, pgAddDays, pgMonday, pgDayStreak, pgLiftDay} =
+const {pgPlanKind, pgRestAllow, pgDayStart, pgAddDays, pgMonday, pgDayStreak, pgLiftDay, pgStreakTs} =
   require(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'streak.js'));
 
 const noon = (y, m, d) => new Date(y, m, d, 12, 0, 0).getTime();
@@ -269,4 +269,110 @@ test('old history (no kind field) and old plans still work', () => {
   const s = pgDayStreak([{id: 'x', date: noon(2026, 11, 1), exercises: [{name: 'Squat', sets: []}]}], {days: [{name: 'A', exercises: []}]}, noon(2026, 11, 1));
   assert.equal(s.dots[1], 'w');
   assert.equal(s.streak, 1);
+});
+
+// ---- v49: the streak uses the day a workout was STARTED ----
+import http from 'node:http';
+import fs from 'node:fs';
+import {artifactDir, chromePath} from './browser-env.mjs';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const at = (y, m, d, hh, mm = 0) => new Date(y, m, d, hh, mm, 0).getTime();
+
+test('start day: started Tue 11:30 PM, finished Wed 12:40 AM counts as Tuesday, not Wednesday', () => {
+  // Week Mon 30 Nov – Sun 6 Dec 2026. Today Wed 2 Dec, 9 AM.
+  const late = {id: 'late', date: at(2026, 11, 2, 0, 40), started: at(2026, 11, 1, 23, 30)};
+  const s = pgDayStreak([late], fiveDay, at(2026, 11, 2, 9));
+  assert.deepEqual(s.dots, ['', 'w', '', '', '', '', '']);
+  assert.equal(s.streak, 1); // Tue counts, Wed is still pending (does not break it)
+  // the same entry read by its finish time (old behaviour) would have landed on Wednesday
+  const old = pgDayStreak([{id: 'late', date: late.date}], fiveDay, at(2026, 11, 2, 9));
+  assert.deepEqual(old.dots, ['', '', 'w', '', '', '', '']);
+});
+
+test('start day: started Tue night, finished Wed, plus a workout started Wed = 2 consecutive days', () => {
+  const h = [
+    {id: 'late', date: at(2026, 11, 2, 0, 40), started: at(2026, 11, 1, 23, 30)},
+    {id: 'wed', date: at(2026, 11, 2, 19, 0), started: at(2026, 11, 2, 18, 0)}
+  ];
+  const s = pgDayStreak(h, fiveDay, at(2026, 11, 2, 20));
+  assert.deepEqual(s.dots, ['', 'w', 'w', '', '', '', '']);
+  assert.equal(s.streak, 2);
+  assert.equal(s.best, 2);
+});
+
+test('start day: legacy entries without started fall back to date; bad started values are ignored', () => {
+  const tue = noon(2026, 11, 1);
+  assert.equal(pgStreakTs({id: 'x', date: tue}), tue);
+  assert.equal(pgStreakTs({id: 'x', date: tue, started: 0}), tue);
+  assert.equal(pgStreakTs({id: 'x', date: tue, started: 'abc'}), tue);
+  assert.equal(pgStreakTs({id: 'x', date: tue, started: tue + 3600e3}), tue); // start after finish: clock change
+  assert.equal(pgStreakTs({id: 'x', date: tue, started: tue - 3600e3}), tue - 3600e3);
+  const s = pgDayStreak([{id: 'a', date: noon(2026, 10, 30)}, {id: 'b', date: tue, started: null}], fiveDay, at(2026, 11, 1, 20));
+  assert.deepEqual(s.dots.slice(0, 2), ['w', 'w']);
+  assert.equal(s.streak, 2);
+  // mixed: legacy Mon, late-night Tue start finished Wed; today Thu pending → Mon W, Tue W, Wed counted rest
+  const m = pgDayStreak([{id: 'a', date: noon(2026, 10, 30)}, {id: 'late', date: at(2026, 11, 2, 0, 40), started: at(2026, 11, 1, 23, 30)}], fiveDay, at(2026, 11, 3, 9));
+  assert.deepEqual(m.dots.slice(0, 4), ['w', 'w', 'r', '']);
+  assert.equal(m.streak, 3);
+});
+
+test('start day: a cardio log with no started still uses its date', () => {
+  const s = pgDayStreak([{id: 'c', date: noon(2026, 11, 1), kind: 'cardio', cardio: {sec: 600}}], fiveDay, at(2026, 11, 1, 20));
+  assert.equal(s.dots[1], 'c');
+});
+
+test('browser: finishing a workout saves its start time, and Progress puts the check on the start day', async () => {
+  const puppeteer = createRequire(import.meta.url)('puppeteer-core');
+  const types = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon'};
+  const srv = http.createServer((req, res) => {
+    const u = decodeURIComponent(req.url.split('?')[0]);
+    const f = path.join(ROOT, u === '/' ? 'index.html' : u);
+    if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, {'content-type': types[path.extname(f)] || 'application/octet-stream'});
+    fs.createReadStream(f).pipe(res);
+  });
+  await new Promise(r => srv.listen(0, '127.0.0.1', r));
+  const port = srv.address().port;
+  const browser = await puppeteer.launch({executablePath: chromePath(), headless: 'new', args: ['--no-sandbox']});
+  try {
+    const page = await browser.newPage();
+    await page.setViewport({width: 390, height: 844});
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    const now = new Date(), today0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const yest = new Date(today0); yest.setDate(yest.getDate() - 1);
+    const started = new Date(yest.getFullYear(), yest.getMonth(), yest.getDate(), 23, 30).getTime(); // yesterday 11:30 PM
+    const plan = {id: 'p1', name: 'Plan', created: 1, next: 0, days: [{id: 'd1', name: 'Push', rest: false, exercises: [{id: 'e1', name: 'Bench Press', sets: 2, repMin: 8, repMax: 10, weight: 135, rest: 90}]}]};
+    const active = {id: 'a-late', planId: 'p1', planName: 'Plan', dayIndex: 0, dayName: 'Push', started, focus: 0, rev: 0, order: [0],
+      exercises: [{id: 'e1', name: 'Bench Press', lower: false, repMin: 8, repMax: 10, rest: 90, sets: [{w: 135, r: 8, done: true, ws: 'm'}, {w: 135, r: 8, done: true, ws: 'm'}]}]};
+    await page.goto(`http://127.0.0.1:${port}/`, {waitUntil: 'load'});
+    await page.evaluate((plan, active, LEGAL_V) => {
+      localStorage.clear();
+      localStorage.setItem('simplelift_terms', JSON.stringify({v: LEGAL_V, at: new Date().toISOString()}));
+      localStorage.setItem('simplelift_lang', 'en'); localStorage.setItem('simplelift_lang_toast', 'en');
+      localStorage.setItem('simplelift_v1', JSON.stringify({version: 1, settings: {units: 'lb', unitsChosen: true}, plans: [plan], activePlanId: 'p1', history: [], active, updatedAt: 1}));
+    }, plan, active, await page.evaluate(() => (typeof LEGAL !== 'undefined' ? LEGAL.v : '')));
+    await page.reload({waitUntil: 'load'});
+    await page.evaluate(() => finishWorkout());
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('simplelift_v1')).history);
+    assert.equal(saved.length, 1, 'workout saved to history');
+    assert.equal(saved[0].started, started, 'history entry keeps the session start time');
+    assert.ok(saved[0].date >= today0, 'finish time is today');
+    await page.evaluate(() => tab('history'));
+    const dots = await page.$$eval('#pgSummary .pgd', els => els.map(e => e.classList.contains('on') ? 'on' : ''));
+    const yi = (yest.getDay() + 6) % 7, ti = (new Date(today0).getDay() + 6) % 7;
+    if (yi < ti) { // yesterday and today in the same Mon–Sun week
+      assert.equal(dots[yi], 'on', 'check on the start day (yesterday)');
+      assert.equal(dots[ti], '', 'no check on the finish day (today)');
+    } else { // today is Monday: yesterday was last week, so this week's row is empty
+      assert.equal(dots[ti], '', 'no check on the finish day (today, Monday)');
+    }
+    const streakTxt = await page.$eval('#pgSummary .pgst:nth-child(2) .pgv', e => e.textContent.trim());
+    assert.match(streakTxt, /^1\b/, 'streak is 1 (yesterday counts, today pending)');
+    await page.screenshot({path: path.join(artifactDir('streak-start-day'), 'progress-start-day.png')});
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+    srv.close();
+  }
 });

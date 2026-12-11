@@ -289,7 +289,7 @@ function finishWorkout(){
   const a=db().active;if(!a)return;
   if(typeof Live!=='undefined')Live.finish();
   const exs=a.exercises.map(e=>({name:e.alt||e.name,...(e.alt?{base:e.name}:{}),oldId:e.alt?undefined:e.oldId,type:e.type,lower:e.lower,sets:e.sets.filter(s=>s.done).map(s=>{const o={w:+s.w||0,r:+s.r||0},n=setNote(s);if(n)o.note=n;return o})})).filter(e=>e.sets.length);
-  if(exs.length)Store.addHistory({id:a.id,date:Date.now(),planId:a.planId,planName:a.planName,dayName:a.dayName,units:U(),minutes:Math.round((Date.now()-a.started)/6e4),exercises:exs});
+  if(exs.length)Store.addHistory({id:a.id,date:Date.now(),...(+a.started>0&&+a.started<=Date.now()?{started:+a.started}:{}),planId:a.planId,planName:a.planName,dayName:a.dayName,units:U(),minutes:Math.round((Date.now()-a.started)/6e4),exercises:exs});
   const p=Store.plan(a.planId);if(p){p.next=(a.dayIndex+1)%p.days.length;Store.upsertPlan(p)}
   endSession();stack=[];toast(exs.length?t('fin.saved'):t('fin.closed'));route={v:'history',p:{}};afterNav()}
 async function wipeLocalAppData(){

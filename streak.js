@@ -66,6 +66,14 @@ function pgPlanKind(plan){
   const allow=weekBased?Math.max(0,7-(n===0?3:Math.min(7,work))):Math.max(0,cycle-work);
   return{weekBased,cycle,allow}}
 const pgIsCardio=w=>!!w&&w.kind==='cardio';
+// v49 (owner rule, Dec 2026): for streak purposes a workout counts on the local day it was STARTED, not the day it was
+// finished (a workout started late on day D and finished after midnight counts as day D). Finished workouts saved from
+// v49 on carry `started` (ms, copied from the active session's `started`). Older entries have no `started`, and watch
+// results logged straight to history have no session start, so they fall back to `date` (the finish/log time).
+// A `started` after `date` (clock change) or not a positive number is ignored.
+function pgStreakTs(w){
+  const st=w&&+w.started,d=w&&+w.date;
+  return st>0&&Number.isFinite(st)&&!(d>0&&st>d)?st:w?w.date:0}
 const pgRestAllow=plan=>pgPlanKind(plan).allow;
 function pgPeriodId(dayStart,kind,anchor){
   if(kind.weekBased)return pgMonday(dayStart);
@@ -73,7 +81,7 @@ function pgPeriodId(dayStart,kind,anchor){
   return Math.floor(pgDaysBetween(anchor,dayStart)/cycle)}
 function pgDayStreak(history,plan,now){
   const kind=pgPlanKind(plan),allow=kind.allow,today=pgDayStart(now||Date.now()),workoutDays=new Set(),cardioDays=new Set(),activeDays=new Set();
-  for(const w of history||[]){if(!w||!w.date)continue;const d=pgDayStart(w.date);(pgIsCardio(w)?cardioDays:workoutDays).add(d);activeDays.add(d)}
+  for(const w of history||[]){if(!w||!w.date)continue;const d=pgDayStart(pgStreakTs(w));(pgIsCardio(w)?cardioDays:workoutDays).add(d);activeDays.add(d)}
   const firsts=[...activeDays].sort((a,b)=>a-b);
   const dotsFor=()=>{const mon=pgMonday(today),out=[];for(let i=0;i<7;i++)out.push('');return{streak:0,best:0,dots:out,kind,allow,today:(new Date(today).getDay()+6)%7,mon}};
   if(!firsts.length)return dotsFor();
@@ -96,4 +104,4 @@ function pgDayStreak(history,plan,now){
   for(let i=0;i<7;i++){const m=mark.get(pgAddDays(mon,i));dots.push(m==='w'||m==='c'||m==='g'||m==='r'?m:'')}
   return{streak:cur,best,dots,kind,allow,today:(new Date(today).getDay()+6)%7,mon,first}}
 if(typeof module!=='undefined'&&module.exports){
-  module.exports={pgLiftDay,pgIsCardio,pgMonday,pgDayStart,pgAddDays,pgDaysBetween,pgPlanKind,pgRestAllow,pgPeriodId,pgDayStreak}}
+  module.exports={pgStreakTs,pgLiftDay,pgIsCardio,pgMonday,pgDayStart,pgAddDays,pgDaysBetween,pgPlanKind,pgRestAllow,pgPeriodId,pgDayStreak}}
