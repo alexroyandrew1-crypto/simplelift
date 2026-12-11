@@ -20,6 +20,8 @@ English strings live in `i18n.js`. The other languages are `lang-es.js`, `lang-f
 
 **Watch switch (v49).** `WATCH_ENABLED` in `config.js` is `false`: every watch entry point is hidden in the phone app (Settings > Devices, Pair a watch, watch settings, the workout menu's pair row, the welcome row, the link status line, the strings that mention a watch use their `.nw` variants via `tw()`), the old `pair` / `watch` / `watchSettings` routes redirect to Settings, and `live.js` / `sync.js` start no Wear or Garmin listener, live polling or watch code upload. All watch code and translations stay in place; set the flag to `true` to bring it back. Browser tests that cover the dormant watch code serve `config.js` with the flag on (`pipeFile` in `test/browser-env.mjs`); `test/watch-hidden.mjs` checks the shipped flag-off app.
 
+**Weight keypad (v49).** `keypad.js` opens a bottom keypad from a set's weight box (`inputmode="none"`, so no phone keyboard). Default tab `123` (number pad); `Plates` shows a barbell sleeve with plate buttons (lb 45/35/25/10/5/2.5, kg 25/20/15/10/5/2.5), a `Bar` pill (lb 45→35→25→15→0, kg 20→15→10→0, remembered per exercise in `simplelift_bars`) and a `×2`/`×1` pill. Every tap writes the real input and fires its normal `input` event, so saving and copy-down are unchanged. Styles at the end of `style.css` (`#slkp`, opaque `--surf`), strings `kp.*`, test `test/keypad.mjs`.
+
 Run the site locally with `python3 -m http.server 8000`.
 
 ### Tests
