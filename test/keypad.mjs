@@ -89,6 +89,8 @@ async function main() {
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--lang=en-US']
   });
   const page = await browser.newPage();
+  // Chrome rejects touch ids past a small range and puppeteer never reuses them; taps here are sequential, so reuse id 0.
+  page.touchscreen.idGenerator = () => 0;
   await page.setViewport({width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true});
   const errors = [];
   page.on('pageerror', e => { errors.push(e.message); console.log('PAGEERROR', e.message); });
