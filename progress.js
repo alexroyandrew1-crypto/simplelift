@@ -86,8 +86,7 @@ ACT.histMore=()=>{route.p=Object.assign({},route.p,{n:(Math.max(PG_ROWS,+route.p
 // ===== v48 cardio logger =====
 // Simple Lift is not a cardio app: a cardio log is a time (stopwatch or typed min:sec), an optional type and notes.
 // It is saved as a history entry with kind 'cardio' and exercises: [] (so it syncs, backs up and deletes like a workout),
-// and counts toward the streak (streak.js). The same logger opens inline on a plan's cardio day (day.cardio) and in a
-// sheet from the "+ Cardio" chip at the end of Today's day picker. The stopwatch keeps running across re-renders and
+// and counts toward the streak (streak.js). v50: plans have no cardio days; the logger opens in a sheet from the "+ Add cardio" button on any day of Today (rest or workout). The stopwatch keeps running across re-renders and
 // reloads (start time in localStorage); a typed time wins over the stopwatch when the stopwatch is stopped.
 const CARDIO_TYPES=['run','bike','row','walk','swim','other'];
 const CD_KEY='simplelift_cardio_sw';
@@ -125,10 +124,6 @@ function cardioLoggerHTML(o){o=o||{};const s=cdState(),sec=cdElapsed(s),run=!!s.
   ${o.sheet?'':`<div class="sheet-err cd-err" role="alert"></div><button type="button" class="btn acc full mt3" data-act="cardioSave"${o.day!=null?` data-i="${o.day}"`:''}>${t('cd.save')}</button>`}
   ${done.length?`<div class="cdlogged"><div class="mut">${t('cd.loggedToday')}</div>${done.map(w=>`<div class="between lrow"><span>${esc(w.dayName||t('g.cardio'))}</span><span class="right">${esc(cdDesc(w))}</span></div>`).join('')}</div>`:''}
   </div>`}
-// a cardio day on Today: the logger instead of set cards
-function cardioDayHTML(d,sel){
-  const plan=[d.cardioType&&CARDIO_PLAN_TYPES.includes(d.cardioType)?t('cdp.'+d.cardioType):'',d.cardioMin?t('unit.min',{n:d.cardioMin}):''].filter(Boolean).join(' · ');
-  return `${plan?`<div class="mut">${t('cd.planned',{v:esc(plan)})}</div>`:''}<div class="mut mt2">${t('cd.hint')}</div>${cardioLoggerHTML({day:sel})}`}
 // keep typed values across re-renders
 function cdSync(){const s=cdState(),mi=$('#cdMin'),se=$('#cdSec'),no=$('#cdNotes');if(!mi&&!no)return s;
   if(no)s.notes=no.value.slice(0,500);if(mi&&!s.t0){s.min=mi.value;s.sec=se?se.value:''}cdPut(s);return s}
@@ -143,8 +138,8 @@ function cdSave(day){const s=cdSync(),mi=$('#cdMin'),se=$('#cdSec'),no=$('#cdNot
   const m=Math.max(0,Math.min(999,Math.floor(+(mi&&mi.value)||0))),x=Math.max(0,Math.min(59,Math.floor(+(se&&se.value)||0)));
   const sec=s.t0?cdElapsed(s):(m*60+x)||cdElapsed(s);
   if(!sec&&!notes)return t('cd.need');
-  const plan=Store.activePlan(),d=plan&&day!=null&&plan.days[day]&&plan.days[day].cardio?plan.days[day]:null;
-  Store.addHistory({id:Store.uid(),date:Date.now(),kind:'cardio',planId:plan?plan.id:'',planName:plan?plan.name:'',dayName:d?d.name:t('g.cardio'),units:U(),minutes:Math.round(sec/60),
+  const plan=Store.activePlan();
+  Store.addHistory({id:Store.uid(),date:Date.now(),kind:'cardio',planId:plan?plan.id:'',planName:plan?plan.name:'',dayName:t('g.cardio'),units:U(),minutes:Math.round(sec/60),
     cardio:{sec,type:CARDIO_TYPES.includes(s.type)?s.type:'',notes},exercises:[]});
   cdPut(cdBlank());clearInterval(cdTick);cdTick=null;return true}
 ACT.cardioGo=()=>{const s=cdSync();if(s.t0){s.acc=(+s.acc||0)+(Date.now()-s.t0);s.t0=0;s.min='';s.sec=''}else{if(cdManual(s)&&!s.acc){const m=Math.floor(+s.min||0),x=Math.floor(+s.sec||0);s.acc=(m*60+x)*1000}s.t0=Date.now();s.min='';s.sec=''}

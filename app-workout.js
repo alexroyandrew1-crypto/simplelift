@@ -31,13 +31,13 @@ function loadBgFile(file){return new Promise((res,rej)=>{if(!file||!/^image\//.t
 const COLORS=['#4ade80','#60a5fa','#f472b6','#facc15','#fb923c','#a78bfa','#2dd4bf','#f87171'];
 // Wizard steps. Questions, hints, option labels and descriptions are translation keys: q.KEY, qh.KEY (or qh.HINT), o.KEY.VALUE, od.KEY.VALUE.
 // opts: [value, hasDescription]. v48: 10 questions + review. opt = optional step (header says Optional, Next skips it),
-// custom = the step has its own controls and never auto-advances (split + cardio mix-in, days + weekdays/rotate),
+// custom = the step has its own controls (days + weekdays/rotate). v50: no step auto-advances; only Next does.
 // chips = title-chip options (multi-pick equipment).
 const AI_STEPS=[
  {key:'goal',opts:[['muscle',1],['strength',1],['general',1],['fatloss',1]]},
  {key:'experience',opts:[['beginner',1],['intermediate',1],['advanced',1]]},
- {key:'split',custom:1,chips:1,hint:1,opts:[['full'],['upper'],['ppl'],['bro',1],['arnold',1],['auto',1]]},
- {key:'days',custom:1,hint:'liftDays',grid:1,opts:[[2],[3],[4],[5],[6],[7]]},
+ {key:'split',chips:1,hint:1,opts:[['full'],['upper'],['ppl'],['bro',1],['arnold',1],['auto',1]]},
+ {key:'days',custom:1,grid:1,opts:[[2],[3],[4],[5],[6],[7]]},
  {key:'minutes',grid:1,opts:[[20],[30],[45],[60],[75],[90],[105],[120]]},
  {key:'equipment',multi:1,chips:1,hint:1,opts:[['full'],['barbell'],['dumbbells'],['machines'],['bodyweight']]},
  {key:'focus',multi:1,hint:1,opt:1,opts:[['chest'],['back'],['shoulders'],['biceps'],['triceps'],['quads'],['glutes'],['core']]},
@@ -45,7 +45,6 @@ const AI_STEPS=[
  {key:'intensity',hint:1,opt:1,opts:[['auto',1],['strength',1],['muscle',1],['endurance',1]]},
  {key:'alternates',hint:1,opt:1,opts:[['yes',1],['no',1]]}
 ];
-const CARDIO_PLAN_TYPES=['steady','hiit','walk','mix'],CARDIO_LENS=[10,20,30,45];
 const aiEquip=a=>{const e=a&&a.equipment;return(Array.isArray(e)?e:e?[e]:[]).filter(x=>EQUIP_KEYS.includes(x))};
 function optLabel(k,v){return k==='days'?t('n.day',{n:v}):k==='minutes'?(v===120?t('o.minutes.120'):t('unit.min',{n:v})):k==='equipment'?t('o.eq.'+v):t('o.'+k+'.'+v)}
 function aiGoalLine(a){const g=['muscle','strength','general','fatloss'].includes(a.goal)?a.goal:'general',x=['beginner','intermediate','advanced'].includes(a.experience)?a.experience:'beginner';return[t('o.goal.'+g),t('o.experience.'+x)].join(' · ')}
@@ -61,16 +60,8 @@ function aiRecap(a){const n=+a.days||3,rows=[],wd=Array.isArray(a.weekdays)?a.we
   const f=(a.focus||[]).filter(x=>x!=='none');if(f.length)rows.push([t('sum.focusL'),f.map(x=>t('o.focus.'+x)).join(', ')]);
   const w=parseInjuries(a.injuries).words;if(w.length)rows.push([t('sum.avoid'),w.map(x=>t('inj.'+x)).join(', ')]);
   if(a.intensity&&a.intensity!=='auto')rows.push([t('sum.style'),t('o.intensity.'+a.intensity)]);
-  const c=+a.cardioDays||0;if(c)rows.push([t('sum.cardioL'),[c>=4?t('sum.cardio4'):t('sum.cardioN',{n:c}),a.cardioType?t('cdp.'+a.cardioType):'',a.cardioMin?t('unit.min',{n:a.cardioMin}):''].filter(Boolean).join(' · ')]);
   if(a.alternates==='yes'||a.alternates===true)rows.push([t('sum.alts'),t('sum.altsYes')]);
   return rows}
-// v48: "Mix in cardio days?" card on the split step (type and length only once cardio days > 0)
-function aiCardioCard(a){const n=+a.cardioDays||0;
-  const c=(k,v,label,cur)=>`<button class="chip ${cur==v?'on':''}" data-act="aiSet" data-k="${k}" data-v="${v}" aria-pressed="${cur==v}">${esc(label)}</button>`;
-  return `<div class="card mixcard"><div class="mut" id="mixQ">${t('wiz.mixQ')}</div><div class="chips" role="group" aria-labelledby="mixQ">${[0,1,2,3,4].map(v=>c('cardioDays',v,v===0?t('wiz.none'):v===4?'4+':String(v),n)).join('')}</div>
-  <div class="mut mixhint">${t('wiz.mixHint')}</div>
-  ${n?`<div class="mixrow"><div class="mut">${t('wiz.cType')} <span class="mut">(${t('optionalLc')})</span></div><div class="chips">${CARDIO_PLAN_TYPES.map(v=>c('cardioType',v,t('cdp.'+v),a.cardioType)).join('')}</div></div>
-  <div class="mixrow"><div class="mut">${t('wiz.cLen')} <span class="mut">(${t('optionalLc')})</span></div><div class="chips">${CARDIO_LENS.map(v=>c('cardioMin',v,t('unit.min',{n:v}),a.cardioMin)).join('')}</div></div>`:''}</div>`}
 // v48: days step extras: fixed weekdays (Mon=0) or a rotation
 function aiSchedCard(a){const n=+a.days||0,rot=a.schedule==='rotate',wd=Array.isArray(a.weekdays)?a.weekdays:[];
   return `<div class="card mixcard"><div class="mut" id="schQ">${t('wiz.sched')}</div>
@@ -89,6 +80,8 @@ function setCheckMode(v){if(!CHECK_MODES.includes(v))return;db().settings.checkM
   const a=db().active,plan=Store.activePlan();
   const here=a&&(route.v==='session'||(route.v==='home'&&plan&&a.planId===plan.id&&a.dayIndex===(route.p.sel??a.dayIndex)));
   if(here)a.checkMode=v;Store.save();render();if(here&&typeof Live!=='undefined')Live.push()}
+// v50: cardio is not part of a plan any more: every day (rest or workout) gets this button, which opens the cardio logger (stopwatch or typed time)
+const cardioBtn=()=>'<button type="button" class="btn full add-cardio-btn" data-act="cardioOpen" aria-haspopup="dialog">+ '+t('cd.add')+'</button>';
 function todayHTML(plan){
   // v48: a weekday plan (schedule 'week', 7 days) opens on today's weekday; otherwise on the next training day
   let sel=route.p.sel;if(sel==null||!plan.days[sel]){sel=plan.schedule==='week'&&plan.days.length===7?(new Date().getDay()+6)%7:nextDayIndex(plan);if(sel<0)sel=0}
@@ -96,18 +89,17 @@ function todayHTML(plan){
   const cur=db().active,live=!!(cur&&cur.planId===plan.id&&cur.dayIndex===sel);
   const liveDone=live?cur.exercises.reduce((s,e)=>s+e.sets.filter(x=>x.done).length,0):0;
   const liveTot=live?cur.exercises.reduce((s,e)=>s+e.sets.length,0):0;
-  const tabs=`<div class="daytabs" role="tablist" aria-label="${tA('t.days',{name:plan.name})}">${plan.days.map((x,j)=>`<button class="daytab ${j===sel?'on':''}" role="tab" aria-selected="${j===sel}" style="--dc:${esc(dayColor(x))}" data-act="selDay" data-i="${j}">${esc(x.name)}${x.rest?' 💤':''}</button>`).join('')}<button type="button" class="daytab add-cardio" data-act="cardioOpen" aria-haspopup="dialog">+ ${t('g.cardio')}</button></div>`;
+  const tabs=`<div class="daytabs" role="tablist" aria-label="${tA('t.days',{name:plan.name})}">${plan.days.map((x,j)=>`<button class="daytab ${j===sel?'on':''}" role="tab" aria-selected="${j===sel}" style="--dc:${esc(dayColor(x))}" data-act="selDay" data-i="${j}">${esc(x.name)}${x.rest?' 💤':''}</button>`).join('')}</div>`;
   if(!d)return tabs;
   let body=`<div class="card daycard" style="--dc:${esc(c)}"><div class="between"><div class="grow"><div class="mut">${t('t.plan',{name:esc(plan.name)})}</div><h2 class="dayname">${esc(d.name)} ${sel===nx?`<span class="tag">${t('t.upNext')}</span>`:''}</h2></div>
     <button class="btn sm" data-act="editDay" data-i="${sel}">✎ ${t('title.editDay')}</button></div>`;
-  if(d.rest)body+=`<div class="center restbox"><div class="empty-ico" aria-hidden="true">💤</div><h3>${t('day.rest')}</h3><div class="mut">${t('t.restHint')}</div></div></div>`;
-  else if(d.cardio)body+=cardioDayHTML(d,sel)+'</div>';
+  if(d.rest)body+=`<div class="center restbox"><div class="empty-ico" aria-hidden="true">💤</div><h3>${t('day.rest')}</h3><div class="mut">${t('t.restHint')}</div></div>${cardioBtn()}</div>`;
   else if(!d.exercises.length)body+=`<div class="mut pad">${t('t.noEx')}</div></div>`;
   else body+=`<div class="mut">${t('n.exercise',{n:d.exercises.length})} · ${t('n.set',{n:d.exercises.reduce((s,e)=>s+(+e.sets||0),0)})}</div>
     ${live?`<div class="mut">${t('home.inProgress',{day:esc(cur.dayName)})} · ${t('s.progress',{done:liveDone,tot:liveTot})}</div>`:''}
     <div class="exlist">${d.exercises.map(e=>`<div class="between lrow"><span>${esc(I18N.exName(e.name))}</span><span class="right">${e.sets}×${repTxt(e)}</span></div>`).join('')}</div>
     ${modePicker()}
-    <button class="btn full dc-btn" data-act="start" data-i="${sel}">${live?t('home.resume'):t('t.start')}</button></div>`;
+    <button class="btn full dc-btn" data-act="start" data-i="${sel}">${live?t('home.resume'):t('t.start')}</button>${cardioBtn()}</div>`;
   return tabs+body;
 }
 function uniqueNames(list){const out=[];list.forEach(n=>{const s=String(n||'').trim();if(!s)return;if(!out.some(x=>x.toLowerCase()===s.toLowerCase()))out.push(s)});return out}
@@ -217,20 +209,18 @@ function autoRests(p){p.days.forEach(d=>d.exercises.forEach(e=>{if(e.restAuto)e.
 const newEx=()=>({id:Store.uid(),name:'',sets:3,repMin:8,repMax:12,weight:'',rest:'',restAuto:true,note:''}); // rest filled from the library when a name is chosen
 const clone=o=>JSON.parse(JSON.stringify(o));
 function blankPlan(){return{id:Store.uid(),name:t('ed.namePh'),created:Date.now(),next:0,days:[{id:Store.uid(),name:t('dayN',{n:1}),rest:false,exercises:[newEx()]}]}}
-// ===== v48 builder: split templates, cardio days, weekdays / rotate, rep style, alternates =====
+// ===== v48 builder: split templates, weekdays / rotate, rep style, alternates =====
 // An alternate is stored the same way AI plans write it: the exercise name "Primary or Alternate" (alts.js shows the chips).
 const exPrimary=n=>String(n||'').split(/\s+or\s+/i)[0];
 const exAltPart=n=>String(n||'').split(/\s+or\s+/i).slice(1).join(' or ');
 const exJoin=(a,b)=>{a=String(a||'').trim();b=String(b||'').trim();return b?(a?a+' or '+b:' or '+b):a};
 const TPL_SPLITS=['full','upper','ppl','bro','arnold'],REP_STYLES={strength:[4,6],muscle:[8,12],endurance:[12,20]};
-const tplOf=p=>Object.assign({split:'ppl',days:3,cardio:0,schedule:p.schedule==='rotate'?'rotate':'week'},p._tpl||{});
-const cardioDayLine=d=>[t('ed.cardioDay'),d.cardioType&&CARDIO_PLAN_TYPES.includes(d.cardioType)?t('cdp.'+d.cardioType):'',d.cardioMin?t('unit.min',{n:d.cardioMin}):''].filter(Boolean).join(' · ');
+const tplOf=p=>Object.assign({split:'ppl',days:3,schedule:p.schedule==='rotate'?'rotate':'week'},p._tpl||{});
 function tplCard(p){const T=tplOf(p),open=p._new&&!p._flow&&!p._tplDone;
   const c=(act,k,v,label,on)=>`<button type="button" class="chip ${on?'on':''}" data-act="${act}" data-k="${k}" data-v="${v}" aria-pressed="${!!on}">${esc(label)}</button>`;
   return `<details class="card tpl" id="tplCard"${open||p._tplOpen?' open':''}><summary><b>${t('tpl.title')}</b> <span class="mut">· ${t('optionalLc')}</span></summary><div class="mut mt2">${t('tpl.hint')}</div>
   <div class="mixrow"><div class="mut">${t('sum.split')}</div><div class="chips">${TPL_SPLITS.map(v=>c('tplSet','split',v,t('o.split.'+v),T.split===v)).join('')}</div></div>
   <div class="mixrow"><div class="mut">${t('tpl.days')}</div><div class="chips">${[2,3,4,5,6,7].map(v=>c('tplSet','days',v,String(v),T.days===v)).join('')}</div></div>
-  <div class="mixrow"><div class="mut">${t('wiz.mixQ')}</div><div class="chips">${[0,1,2,3].map(v=>c('tplSet','cardio',v,v?String(v):t('wiz.none'),T.cardio===v)).join('')}</div></div>
   <div class="mixrow"><div class="mut">${t('wiz.sched')}</div><div class="chips">${c('tplSet','schedule','week',t('wiz.weekdays'),T.schedule==='week')}${c('tplSet','schedule','rotate',t('wiz.rotate'),T.schedule==='rotate')}</div></div>
   <button type="button" class="btn acc full mt3" data-act="tplFill">${t('tpl.fill')}</button>
   <div class="mixrow mt3"><div class="mut">${t('tpl.reps')}</div><div class="chips">${Object.keys(REP_STYLES).map(v=>c('repAll','style',v,t('tpl.rep.'+v),T.style===v)).join('')}</div></div></details>`}
@@ -238,12 +228,8 @@ function schedCard(p){const sch=p.schedule||(p.days.length===7?'week':'rotate'),
   return `<div class="seg two mt2" role="radiogroup" aria-label="${tA('wiz.sched')}"><button type="button" role="radio" data-act="planSched" data-v="week" aria-checked="${wk}" aria-pressed="${wk}">${t('wiz.weekdays')}</button><button type="button" role="radio" data-act="planSched" data-v="rotate" aria-checked="${!wk}" aria-pressed="${!wk}">${t('wiz.rotate')}</button></div>
   <div class="mut mt2">${wk?(p.days.length===7?t('ed.weekOk'):t('ed.weekN',{n:p.days.length})):t('wiz.rotHint')}</div>
   ${wk&&p.days.length<7?`<button type="button" class="btn full mt2" data-act="padWeek">${t('ed.padWeek')}</button>`:''}`}
-function cardioDayCard(d){const c=(k,v,label,on)=>`<button type="button" class="chip ${on?'on':''}" data-act="dayCardio" data-k="${k}" data-v="${v}" aria-pressed="${!!on}">${esc(label)}</button>`;
-  return `<div class="card mixcard"><div class="mut">${t('cd.dayHint')}</div>
-  <div class="mixrow"><div class="mut">${t('wiz.cType')} <span class="mut">(${t('optionalLc')})</span></div><div class="chips">${CARDIO_PLAN_TYPES.map(v=>c('type',v,t('cdp.'+v),d.cardioType===v)).join('')}</div></div>
-  <div class="mixrow"><div class="mut">${t('wiz.cLen')} <span class="mut">(${t('optionalLc')})</span></div><div class="chips">${CARDIO_LENS.map(v=>c('min',v,t('unit.min',{n:v}),d.cardioMin===v)).join('')}</div></div></div>`}
-// before saving: cardio days carry no exercises, and an alternate typed without a main exercise becomes the exercise
-function tidyDays(p){p.days.forEach(d=>{if(d.cardio){d.rest=false;d.exercises=[]}else delete d.cardio;
+// before saving: an old cardio day becomes a rest day (v50), and an alternate typed without a main exercise becomes the exercise
+function tidyDays(p){p.days.forEach(d=>{if(d.cardio){d.rest=true;d.exercises=[]}delete d.cardio;delete d.cardioType;delete d.cardioMin;
   d.exercises.forEach(e=>{if(!exPrimary(e.name).trim()&&exAltPart(e.name).trim())e.name=exAltPart(e.name).trim()})})}
 const swap=(a,i,j)=>{if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]]};
 

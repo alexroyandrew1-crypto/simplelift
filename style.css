@@ -510,7 +510,7 @@ nav#tabs button.on{background:rgba(79,224,138,.18);color:#7CF5A8;box-shadow:none
 .recap-list li span{color:var(--mut);flex:none}.recap-list li b{font-weight:700;text-align:end}
 .pgd.gold b{background:var(--gold);border:0;color:var(--gold-ink);font-weight:800;box-shadow:0 0 0 3px rgba(245,197,66,.28)}
 .pgd.today.gold b{border:0}
-.daytab.add-cardio{border:1.5px dashed rgba(94,232,178,.55);color:var(--acc);background:rgba(94,232,178,.08);box-shadow:none;font-weight:750}
+.add-cardio-btn{margin-top:var(--s3);border:1.5px dashed rgba(94,232,178,.55)!important;color:var(--acc)!important;background:rgba(94,232,178,.08)!important;box-shadow:none!important;font-weight:750}
 .cardio-time{text-align:center;margin:8px 0 14px}
 .cardio-time .tlab{font-size:calc(11px*var(--fs));font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);opacity:.9}
 .cardio-time b{display:block;font-size:64px;font-weight:800;line-height:.9;letter-spacing:-.05em;color:var(--acc);font-variant-numeric:tabular-nums;text-shadow:0 0 28px rgba(94,232,178,.35);margin:4px 0 12px}

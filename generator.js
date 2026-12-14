@@ -6,7 +6,7 @@
 // answers: {goal, experience, days:2-7 (lifting days), minutes:20..120,
 //           equipment:['full'|'barbell'|'dumbbells'|'machines'|'bodyweight',...] (a single legacy string still works),
 //           injuries:'free text', focus:['chest',...],
-//           v48: split:'full'|'upper'|'ppl'|'bro'|'arnold'|'auto', cardioDays:0-4 (4 = 4+), cardioType, cardioMin,
+//           v48: split:'full'|'upper'|'ppl'|'bro'|'arnold'|'auto', 
 //                schedule:'week'|'rotate', weekdays:[0..6] (Mon=0, used when schedule is 'week' and it has `days` entries),
 //                intensity:'auto'|'strength'|'muscle'|'endurance', alternates:true|false}
 // v17: AI first (signed-in + verified accounts, server -> xAI Grok API; see parser.js aiRequest), rule-based fallback on ANY failure.
@@ -18,7 +18,7 @@ async function generatePlan(answers,opts){
 // What the server gets (worker/src/ai.js normAnswers re-checks every field).
 function aiAnswers(a){
   return{goal:a.goal,experience:a.experience,days:+a.days||3,minutes:+a.minutes||45,equipment:equipKeys(a.equipment),injuries:String(a.injuries||'').slice(0,500),
-    focus:a.focus||[],changes:String(a.changes||'').slice(0,500),split:a.split||'auto',cardioDays:+a.cardioDays||0,cardioType:a.cardioType||'',cardioMin:+a.cardioMin||0,
+    focus:a.focus||[],changes:String(a.changes||'').slice(0,500),split:a.split||'auto',
     schedule:a.schedule==='rotate'?'rotate':'week',weekdays:Array.isArray(a.weekdays)?a.weekdays.slice():[],intensity:a.intensity||'auto',alternates:a.alternates===true||a.alternates==='yes'}}
 
 const EQUIP={full:['barbell','dumbbell','machine','cable','bodyweight'],barbell:['barbell','bodyweight'],machines:['machine','cable','bodyweight'],dumbbells:['dumbbell','bodyweight'],bodyweight:['bodyweight']};
@@ -62,21 +62,18 @@ function splitDays(split,days,experience){
   if(!rot){const sp=SPLITS[days===3&&experience!=='beginner'?3.1:days];return sp.map(([n,tpl])=>[gName(n),tpl])}
   const wraps=split==='full'||days>rot.length;
   return Array.from({length:days},(_,i)=>{const tpl=rot[i%rot.length];return[t(TPL_NAME[tpl])+(wraps?' '+String.fromCharCode(65+Math.floor(i/rot.length)):''),tpl]})}
-// W=workout, R=rest, A=active recovery (light core/mobility day), C=cardio (v48)
+// W=workout, R=rest, A=active recovery (light core/mobility day). v50: plans have lifting days and rest days only; cardio is logged on any day from Today.
 const WEEK={2:'WRRWRRR',3:'WRWRWRR',4:'WWRWWRR',5:'WWWRWWR',6:'WWWWWWR',7:'WWWAWWW'};
 // v48: a 7-day pattern of W/C/R for the week. Lifting days go on `weekdays` (when it has exactly `days` entries) or the
-// default pattern; cardio goes on the free days, spread out. 'A' (active recovery) only for the old auto 7-day plan.
-function weekLayout(days,cardio,weekdays,auto){
+// default pattern. 'A' (active recovery) only for the old auto 7-day plan.
+function weekLayout(days,weekdays,auto){
   const pat=[...WEEK[days]].map(c=>c==='A'&&!auto?'W':c);
   const wd=Array.isArray(weekdays)?[...new Set(weekdays.map(Number).filter(i=>i>=0&&i<7))]:[];
   if(wd.length===days)for(let i=0;i<7;i++)pat[i]=wd.includes(i)?'W':'R';
-  const free=pat.map((c,i)=>c==='R'?i:-1).filter(i=>i>=0),n=Math.min(cardio,free.length);
-  for(let k=0;k<n;k++)pat[free[Math.floor((k+0.5)*free.length/n)]]='C';
   return pat}
-// rotation: lifting days with cardio spread between them, then one rest day (if the cycle is under 8 days)
-function rotateLayout(days,cardio){
+// rotation: the lifting days, then one rest day (if the cycle is under 8 days)
+function rotateLayout(days){
   const pat=Array(days).fill('W');
-  for(let k=0;k<cardio;k++)pat.splice(Math.round((k+1)*days/(cardio+1))+k,0,'C');
   pat.push('R');return pat}
 const WD=i=>I18N.weekday(i); // Mon..Sun in the UI language
 // split names are translated when the plan is built (stored plans keep the language they were made in)
@@ -110,7 +107,6 @@ function rulePlan(a){
   const days=Math.min(7,Math.max(2,+a.days||3));
   const split=SPLIT_KEYS.includes(a.split)?a.split:'auto',auto=split==='auto';
   const rotate=a.schedule==='rotate';
-  const cardio=Math.max(0,Math.min(rotate?4:7-days,Math.round(+a.cardioDays||0)));
   const plan=splitDays(split,days,a.experience);
   const eq=equipOf(a.equipment);
   const st=STYLE[a.intensity]||a.goal;
@@ -131,14 +127,11 @@ function rulePlan(a){
     if(x.equip==='bodyweight'&&x.muscle!=='core'){lo=Math.max(lo,8);hi=Math.max(hi,15)}
     if(x.name==='Plank'){lo=30;hi=60}
     return{id:Store.uid(),name:x.name,sets:s,repMin:lo,repMax:hi,weight:'',rest:r,note:x.name==='Plank'?t('g.plank'):''}};
-  const layout=rotate?rotateLayout(days,cardio):weekLayout(days,cardio,a.weekdays,auto);
-  const cardioMin=Math.max(0,Math.min(180,+a.cardioMin||0));
-  const out=[];let wi=0,ci=0;const variant={},altUsed=new Set();
+  const layout=rotate?rotateLayout(days):weekLayout(days,a.weekdays,auto);
+  const out=[];let wi=0;const variant={},altUsed=new Set();
   layout.forEach((ch,di)=>{
     const pre=rotate?'':WD(di)+' · ';
     if(ch==='R'){out.push({id:Store.uid(),name:pre+t('g.rest'),rest:true,exercises:[]});return}
-    if(ch==='C'){ci++;const d={id:Store.uid(),name:pre+t('g.cardio')+(rotate&&cardio>1?' '+ci:''),rest:false,cardio:true,exercises:[]};
-      if(a.cardioType)d.cardioType=String(a.cardioType);if(cardioMin)d.cardioMin=cardioMin;out.push(d);return}
     let name,tpl;if(ch==='A'){name=t('g.recovery');tpl='recovery'}else{[name,tpl]=plan[wi++]}
     let slots=T[tpl].slice();
     const n=ch==='A'?Math.min(4,count):count;
@@ -164,7 +157,6 @@ function rulePlan(a){
   });
   const gl=t('g.goal.'+({strength:1,muscle:1,general:1,fatloss:1}[a.goal]?a.goal:'general'));
   const notes=[t('g.notes',{days,mins})];
-  if(cardio)notes.push(t('g.cardioNote',{n:cardio}));
   if(a.injuries&&a.injuries.trim())notes.push(t(inj.words.length?'g.inj':'g.injNone',{x:a.injuries.trim(),list:inj.words.join(', ')}));
   return{id:Store.uid(),name:t('g.name',{gl,days}),created:Date.now(),next:0,schedule:rotate?'rotate':'week',notes:notes.join('\n'),avoid:inj.codes,days:out};
 }

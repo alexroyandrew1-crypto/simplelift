@@ -26,8 +26,8 @@ home(){
 },
 plans(){
   const ps=db().plans;
-  return `<button class="btn acc full" data-act="chooser">${t('plans.new')}</button>`+(ps.length?ps.map(p=>{const tr=p.days.filter(d=>!d.rest&&!d.cardio).length,cd=p.days.filter(d=>!d.rest&&d.cardio).length,rs=p.days.length-tr-cd;
-    return `<div class="card"><div class="between"><div class="grow"><h3>${esc(p.name)}</h3><div class="mut">${t('n.trainingDay',{n:tr})}${cd?` · ${t('n.cardioDay',{n:cd})}`:''}${rs?` · ${t('n.restDay',{n:rs})}`:''}</div></div>
+  return `<button class="btn acc full" data-act="chooser">${t('plans.new')}</button>`+(ps.length?ps.map(p=>{const tr=p.days.filter(d=>!d.rest).length,rs=p.days.length-tr;
+    return `<div class="card"><div class="between"><div class="grow"><h3>${esc(p.name)}</h3><div class="mut">${t('n.trainingDay',{n:tr})}${rs?` · ${t('n.restDay',{n:rs})}`:''}</div></div>
     ${p.id===db().activePlanId?`<span class="tag">${t('plans.active')}</span>`:`<button class="btn sm" data-act="activate" data-id="${p.id}">${t('plans.use')}</button>`}</div>
     <div class="row mt3"><button class="btn grow" data-act="edit" data-id="${p.id}">${t('edit')}</button><button class="btn" data-act="dup" data-id="${p.id}">${t('copy')}</button><button class="btn bad" data-act="delPlan" data-id="${p.id}">${t('delete')}</button></div></div>`}).join('')
     :`<div class="card empty"><div class="empty-ico" aria-hidden="true">📋</div><h3>${t('plans.none')}</h3><div class="mut">${t('plans.noneHint')}</div></div>`);
@@ -48,19 +48,17 @@ editor(){
   <h3 class="sec-sm">${t('ed.days')}</h3><div class="mut">${t('ed.daysHint')}</div>
   ${schedCard(p)}
   ${p.days.map((d,i)=>`<div class="card dayrow" style="--dc:${esc(dayColor(d))}"><div class="row"><button class="grow plain" data-act="openDay" data-i="${i}">
-    <h3>${esc(d.name)} ${d.rest?`<span class="tag">${t('rest')}</span>`:d.cardio?`<span class="tag cardio">${t('g.cardio')}</span>`:''}</h3>
-    <span class="mut">${d.rest?t('ed.recovery'):d.cardio?esc(cardioDayLine(d)):d.exercises.length?esc(d.exercises.map(e=>I18N.exName(e.name)).join(', ')):t('ed.noEx')}</span></button>
+    <h3>${esc(d.name)} ${d.rest?`<span class="tag">${t('rest')}</span>`:''}</h3>
+    <span class="mut">${d.rest?t('ed.recovery'):d.exercises.length?esc(d.exercises.map(e=>I18N.exName(e.name)).join(', ')):t('ed.noEx')}</span></button>
     <div class="col"><button class="icon-btn sm" data-act="dayUp" data-i="${i}" aria-label="${tA('ed.moveUp',{name:d.name})}">▲</button><button class="icon-btn sm" data-act="dayDown" data-i="${i}" aria-label="${tA('ed.moveDown',{name:d.name})}">▼</button></div></div></div>`).join('')}
-  <div class="grid3 dayadd"><button class="btn" data-act="addDay">${t('ed.addDay')}</button><button class="btn" data-act="addRest">${t('ed.addRest')}</button><button class="btn" data-act="addCardio">${t('ed.addCardio')}</button></div>
+  <div class="grid2 dayadd"><button class="btn" data-act="addDay">${t('ed.addDay')}</button><button class="btn" data-act="addRest">${t('ed.addRest')}</button></div>
   ${req}${foot(`<button class="btn acc" data-act="savePlan">${t('ed.save')}</button>`)}`;
 },
 day({i,direct}){
   const d=draft.days[i];if(!d)return'';
   return `<label for="dName">${t('day.name')}</label><input id="dName" data-bind="day.name" value="${esc(d.name)}">
   <div class="between mt3"><span>${t('day.rest')}</span><button class="chip ${d.rest?'on':''}" data-act="toggleRest" aria-pressed="${!!d.rest}">${d.rest?t('yes'):t('no')}</button></div>
-  <div class="between mt3"><span>${t('day.cardio')}</span><button class="chip ${d.cardio?'on':''}" data-act="toggleCardio" aria-pressed="${!!d.cardio}">${d.cardio?t('yes'):t('no')}</button></div>
-  ${d.cardio?cardioDayCard(d):''}
-  ${d.rest||d.cardio?'':d.exercises.map((e,j)=>`<div class="ex">
+  ${d.rest?'':d.exercises.map((e,j)=>`<div class="ex">
     <div class="ac"><label for="exn${j}">${t('day.exercise')}</label><input id="exn${j}" data-bind="ex.${j}.name" data-ac="${j}" value="${esc(I18N.exName(exPrimary(e.name)))}" placeholder="${tA('day.exPh')}" autocomplete="off"><div class="aclist" id="ac${j}" hidden></div></div>
     <label for="exalt${j}">${t('day.alt')} <span class="mut">(${t('optionalLc')})</span></label><input id="exalt${j}" class="altin" data-bind="ex.${j}.alt" value="${esc(exAltPart(e.name))}" placeholder="${tA('day.altPh')}" autocomplete="off">
     <div class="grid3"><div><label for="exs${j}">${t('sets')}</label><input id="exs${j}" type="number" inputmode="numeric" min="1" data-bind="ex.${j}.sets" value="${esc(e.sets)}"></div>
@@ -70,7 +68,7 @@ day({i,direct}){
     <div><label for="exr${j}">${t('day.restSec')}</label><input id="exr${j}" type="number" inputmode="numeric" data-bind="ex.${j}.rest" value="${esc(e.rest)}" placeholder="${restFor(e.name)}"></div></div>
     <label for="exo${j}">${t('day.note')}</label><input id="exo${j}" data-bind="ex.${j}.note" value="${esc(e.note)}" placeholder="${tA('optional')}">
     <div class="row mt3"><button class="btn sm" data-act="exUp" data-j="${j}" aria-label="${tA('day.exUp')}">▲</button><button class="btn sm" data-act="exDown" data-j="${j}" aria-label="${tA('day.exDown')}">▼</button><span class="grow"></span><button class="btn sm bad" data-act="exDel" data-j="${j}">${t('remove')}</button></div></div>`).join('')}
-  ${d.rest||d.cardio?'':`<button class="btn full" data-act="exAdd">${t('day.addEx')}</button>`}
+  ${d.rest?'':`<button class="btn full" data-act="exAdd">${t('day.addEx')}</button>`}
   <div class="card"><h3>${t('day.colour')}</h3><div class="chips">${COLORS.map(c=>`<button class="swatch ${dayColor(d)===c?'on':''}" style="background:${c}" data-act="setColor" data-c="${c}" aria-label="${tA('day.colourN',{c})}" aria-pressed="${dayColor(d)===c}"></button>`).join('')}
     <label class="swatch custom" title="${tA('day.custom')}" style="background:${esc(dayColor(d))}"><input type="color" id="customColor" value="${esc(dayColor(d))}" aria-label="${tA('day.custom')}"></label></div>
     <button class="btn full" data-act="colorAll">${t('day.colourAll')}</button></div>
@@ -91,7 +89,7 @@ ai(){
   const s=S[ai.step],raw=ai.a[s.key],val=s.multi?(Array.isArray(raw)?raw:raw?[raw]:[]):raw,on=v=>s.multi?val.includes(v):val==v,q=t('q.'+s.key),hint=s.hint?t('qh.'+(s.hint===1?s.key:s.hint)):'';
   const optsHTML=s.chips?`<div class="alttitle optwrap" role="group" aria-label="${tA('q.'+s.key)}">${s.opts.map(([v,d])=>`<button class="chip ${on(v)?'on':''}" data-act="aiPick" data-v="${esc(v)}" aria-pressed="${on(v)}">${esc(optLabel(s.key,v))}${d?`<small>${esc(t('od.'+s.key+'.'+v))}</small>`:''}</button>`).join('')}</div>`
     :`<div class="opts${s.grid?' g2':''}">${s.opts.map(([v,d])=>`<button class="big opt ${on(v)?'on':''}" data-act="aiPick" data-v="${esc(v)}" aria-pressed="${on(v)}">${esc(optLabel(s.key,v))}${d?`<small>${esc(t('od.'+s.key+'.'+v))}</small>`:''}</button>`).join('')}</div>`;
-  const extra=s.key==='split'?aiCardioCard(ai.a):s.key==='days'?aiSchedCard(ai.a):'';
+  const extra=s.key==='days'?aiSchedCard(ai.a):'';
   return head+`<h2>${esc(q)}</h2>${hint?`<div class="mut">${esc(hint)}</div>`:''}
   ${s.text?`<label for="aiText" class="sr">${esc(q)}</label><textarea id="aiText" class="mt3" rows="4" placeholder="${tA('wiz.injPh')}">${esc(val||'')}</textarea><div id="injHint" class="mut mt2" aria-live="polite">${injHint(val)}</div>`:''}
   ${optsHTML}${extra}

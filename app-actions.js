@@ -19,30 +19,25 @@ const ACT={
  addDay:()=>{draft.days.push({id:Store.uid(),name:t('dayN',{n:draft.days.filter(d=>!d.rest).length+1}),rest:false,exercises:[newEx()]});go('day',{i:draft.days.length-1})},
  addRest:()=>{draft.days.push({id:Store.uid(),name:t('rest'),rest:true,exercises:[]});render()},
  // v48 builder
- addCardio:()=>{draft.days.push({id:Store.uid(),name:t('g.cardio'),rest:false,cardio:true,exercises:[]});render()},
- toggleCardio:()=>{const d=draft.days[route.p.i];d.cardio=!d.cardio;if(d.cardio)d.rest=false;else if(!d.exercises.length)d.exercises.push(newEx());render()},
- dayCardio:b=>{const d=draft.days[route.p.i],k=b.dataset.k,v=b.dataset.v;
-   if(k==='type'&&CARDIO_PLAN_TYPES.includes(v)){if(d.cardioType===v)delete d.cardioType;else d.cardioType=v}
-   else if(k==='min'&&CARDIO_LENS.includes(+v)){if(d.cardioMin===+v)delete d.cardioMin;else d.cardioMin=+v}render()},
  planSched:b=>{const v=b.dataset.v;if(v==='week'||v==='rotate'){draft.schedule=v;render()}},
  padWeek:()=>{while(draft.days.length<7)draft.days.push({id:Store.uid(),name:t('rest'),rest:true,exercises:[]});draft.schedule='week';render()},
  tplSet:b=>{const k=b.dataset.k,v=b.dataset.v,T=tplOf(draft);
-   if(k==='split'&&TPL_SPLITS.includes(v))T.split=v;else if(k==='days')T.days=Math.max(2,Math.min(7,+v||3));else if(k==='cardio')T.cardio=Math.max(0,Math.min(3,+v||0));
+   if(k==='split'&&TPL_SPLITS.includes(v))T.split=v;else if(k==='days')T.days=Math.max(2,Math.min(7,+v||3));
    else if(k==='schedule'&&(v==='week'||v==='rotate'))T.schedule=v;else return;draft._tpl=T;draft._tplOpen=1;render()},
  tplFill:async()=>{const T=tplOf(draft);
    if(draft.days.some(d=>d.exercises.some(e=>e.name.trim()))&&!await ask(t('tpl.replaceQ'),t('tpl.replaceMsg'),t('tpl.fill'),'acc'))return;
-   const pl=rulePlan({goal:'muscle',experience:liftExperience(),split:T.split,days:T.days,cardioDays:T.cardio,schedule:T.schedule,minutes:45,equipment:['full'],intensity:T.style||'auto',focus:[],injuries:''});
+   const pl=rulePlan({goal:'muscle',experience:liftExperience(),split:T.split,days:T.days,schedule:T.schedule,minutes:45,equipment:['full'],intensity:T.style||'auto',focus:[],injuries:''});
    draft.days=pl.days;draft.schedule=pl.schedule;draft._tplDone=1;draft._tplOpen=0;
    if(!draft.name.trim()||draft.name===t('ed.namePh'))draft.name=t('o.split.'+T.split)+' · '+t('sum.lift',{n:T.days});
    render();toast(t('tpl.filled'))},
  repAll:b=>{const v=b.dataset.v,r=REP_STYLES[v];if(!r)return;let n=0;
-   draft.days.forEach(d=>{if(d.rest||d.cardio)return;d.exercises.forEach(e=>{if(/plank/i.test(e.name))return;e.repMin=r[0];e.repMax=r[1];n++})});
+   draft.days.forEach(d=>{if(d.rest)return;d.exercises.forEach(e=>{if(/plank/i.test(e.name))return;e.repMin=r[0];e.repMax=r[1];n++})});
    draft._tpl=Object.assign(tplOf(draft),{style:v});draft._tplOpen=1;render();toast(t('tpl.repsDone',{n}))},
  savePlan:()=>{if(!draft.name.trim())draft.name=t('ed.namePh');tidyDays(draft);draft.days.forEach(d=>d.exercises=d.exercises.filter(e=>e.name.trim()));autoRests(draft);
    if(!draft.days.length){toast(t('ed.oneDay'));return}
    const isNew=draft._new;if(draft._flow){flowSet(draft._flow==='ai'?{ai:null,at:null}:{paste:null,at:null});if(draft._flow==='ai')ai=null}delete draft._flow;delete draft._new;delete draft._issues;delete draft._cr;delete draft._ai;delete draft._tpl;delete draft._tplDone;delete draft._tplOpen;Store.upsertPlan(draft);if(isNew)Store.setActive(draft.id);draftSnap=snap(draft);
    toast(t('ed.saved'));stack=[];go(isNew?'home':'plans',{},false)},
- toggleRest:()=>{const d=draft.days[route.p.i];d.rest=!d.rest;if(d.rest)d.cardio=false;else if(!d.exercises.length)d.exercises.push(newEx());render()},
+ toggleRest:()=>{const d=draft.days[route.p.i];d.rest=!d.rest;if(!d.rest) if(!d.exercises.length)d.exercises.push(newEx());render()},
  exAdd:()=>{draft.days[route.p.i].exercises.push(newEx());render();const ins=document.querySelectorAll('[data-ac]');ins[ins.length-1]?.focus()},
  exDel:b=>{draft.days[route.p.i].exercises.splice(+b.dataset.j,1);render()},
  exUp:b=>{swap(draft.days[route.p.i].exercises,+b.dataset.j,+b.dataset.j-1);render()},exDown:b=>{swap(draft.days[route.p.i].exercises,+b.dataset.j,+b.dataset.j+1);render()},
@@ -136,12 +131,9 @@ const ACT={
      ai.a[s.key]=arr;render();return}
    if(s.custom){ai.a[s.key]=v;if(s.key==='days'&&Array.isArray(ai.a.weekdays)&&ai.a.weekdays.length>v)ai.a.weekdays=ai.a.weekdays.slice(-v);render();return}
    ai.a[s.key]=v;render()}, // v50: a tap only selects; Next is the only thing that advances
- // v48: extra controls on the split and days steps (cardio mix-in, weekdays / rotate). Tapping an optional chip again clears it.
+ // v48: extra controls on the days step (weekdays / rotate).
  aiSet:b=>{const k=b.dataset.k,v=b.dataset.v,a=ai.a;
-   if(k==='cardioDays')a.cardioDays=Math.max(0,Math.min(4,+v||0));
-   else if(k==='cardioType'&&CARDIO_PLAN_TYPES.includes(v))a.cardioType=a.cardioType===v?'':v;
-   else if(k==='cardioMin'&&CARDIO_LENS.includes(+v))a.cardioMin=a.cardioMin===+v?0:+v;
-   else if(k==='schedule'&&(v==='week'||v==='rotate'))a.schedule=v;
+   if(k==='schedule'&&(v==='week'||v==='rotate'))a.schedule=v;
    else if(k==='weekday'){const i=+v,n=+a.days||7;let w=Array.isArray(a.weekdays)?a.weekdays.slice():[];w=w.includes(i)?w.filter(x=>x!==i):[...w,i];if(w.length>n)w.shift();a.weekdays=w}
    else return;
    render()},

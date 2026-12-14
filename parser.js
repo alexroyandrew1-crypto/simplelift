@@ -51,10 +51,10 @@ function aiToPlan(p,extra){
       const nm=String(e.name).trim().slice(0,90),parts=nm.split(/\s+or\s+/i).map(x=>x.trim()).filter(Boolean).slice(0,2),
         fix=x=>{const L=libFind(x)||libFuzzy(x);return L?L.name:x.slice(0,60)},name=parts.length>1?parts.map(fix).join(' or '):fix(nm);
       return fillRest({id:Store.uid(),name,sets:n(e.sets,1,10,3),repMin:n(e.repMin,1,100,8),repMax:Math.max(n(e.repMin,1,100,8),n(e.repMax,1,100,10)),weight:'',rest:hasRest(e.rest)?n(e.rest,0,600,90):null,note:String(e.note||'').slice(0,200)})});
-    // v48: a cardio day (cardio: true, no exercises) opens the cardio logger on Today
-    const cardio=!!d.cardio&&!d.rest&&!ex.length,rest=!cardio&&!!d.rest&&!ex.length;
-    const o={id:Store.uid(),name:String(d.name||'').slice(0,40)||(rest?t('g.rest'):cardio?t('g.cardio'):t('g.day',{n:i+1})),rest,exercises:rest||cardio?[]:ex,_est:rest||cardio?0:n(d.estMinutes,0,240,0)};
-    if(cardio){o.cardio=true;const m=n(d.estMinutes,0,180,0);if(m)o.cardioMin=m}return o});
+    // v50: plans have no cardio days: an old-style cardio day (cardio: true, no exercises) is a rest day
+    const rest=(!!d.rest||!!d.cardio)&&!ex.length;
+    const o={id:Store.uid(),name:String(d.name||'').slice(0,40)||(rest?t('g.rest'):t('g.day',{n:i+1})),rest,exercises:rest?[]:ex,_est:rest?0:n(d.estMinutes,0,240,0)};
+    return o});
   const est=days.filter(d=>!d.rest&&d._est).map(d=>`${d.name} ~${d._est} min`);days.forEach(d=>delete d._est);
   const notes=[String(p&&p.notes||'').slice(0,400),est.length?t('g.est',{list:est.join(' · ')}):''].filter(Boolean).join('\n');
   const plan=Object.assign({id:Store.uid(),name:String(p&&p.name||t('g.aiPlan')).slice(0,50),created:Date.now(),next:0},notes?{notes}:{},extra||{},{days});
