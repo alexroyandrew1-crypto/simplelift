@@ -135,7 +135,7 @@ const ACT={
      if(s.key==='equipment'&&arr.length>1)arr=v==='full'&&arr.includes('full')?['full']:arr.filter(x=>x!=='full');
      ai.a[s.key]=arr;render();return}
    if(s.custom){ai.a[s.key]=v;if(s.key==='days'&&Array.isArray(ai.a.weekdays)&&ai.a.weekdays.length>v)ai.a.weekdays=ai.a.weekdays.slice(-v);render();return}
-   ai.a[s.key]=v;ai.step++;render();scrollTo(0,0)},
+   ai.a[s.key]=v;render()}, // v50: a tap only selects; Next is the only thing that advances
  // v48: extra controls on the split and days steps (cardio mix-in, weekdays / rotate). Tapping an optional chip again clears it.
  aiSet:b=>{const k=b.dataset.k,v=b.dataset.v,a=ai.a;
    if(k==='cardioDays')a.cardioDays=Math.max(0,Math.min(4,+v||0));

@@ -585,3 +585,9 @@ body.kp-open main{padding-bottom:calc(var(--kph,330px) + 24px)}
 body.kp-open.resting main{padding-bottom:calc(var(--kph,330px) + var(--rest-panel,160px) + 24px)}
 @media (prefers-reduced-motion:no-preference){#slkp:not([hidden]){animation:kpup .16s ease-out}@keyframes kpup{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}}
 #slkp .kp-seg button{color:var(--mut)}#slkp .kp-seg button.on{color:var(--btn)}
+
+/* v50: a picked wizard option is green like every other selected button (the dark-glass rule above out-ranked .big.opt.on) */
+.big.opt.on{background:var(--btn-fill);color:var(--btn);border-color:transparent;box-shadow:var(--btn-shadow);font-weight:800}
+.big.opt.on small{color:var(--btn);opacity:.78}
+/* v50: keep the last hint on the wizard's schedule card clear of the fixed Back/Next bar */
+.mixcard+.foot{margin-top:28px}

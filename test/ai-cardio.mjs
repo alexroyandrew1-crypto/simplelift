@@ -144,7 +144,13 @@ async function main() {
     // ---------- AI wizard: 10 questions + review, split + cardio mix-in, days + weekdays, multi equipment ----------
     r = await page.evaluate(() => { ACT.ai(); return {steps: AI_STEPS.length, keys: AI_STEPS.map(s => s.key).join(','), head: document.querySelector('.wiz-step').textContent}; });
     check(r.steps === 10 && r.keys === 'goal,experience,split,days,minutes,equipment,focus,injuries,intensity,alternates' && r.head === 'Step 1 of 11', 'wizard: 10 questions + review (' + r.keys + ')');
-    await clickAct(page, 'aiPick', '[data-v="muscle"]'); await clickAct(page, 'aiPick', '[data-v="intermediate"]');
+    // v50: tapping an option only selects it (green, same step); single-select replaces; only Next advances
+    await clickAct(page, 'aiPick', '[data-v="strength"]'); await clickAct(page, 'aiPick', '[data-v="muscle"]');
+    r = await page.evaluate(() => ({step: ai.step, on: [...document.querySelectorAll('#view [data-act="aiPick"].on')].map(b => b.dataset.v), bg: getComputedStyle(document.querySelector('#view [data-act="aiPick"].on')).backgroundImage}));
+    check(r.step === 0 && r.on.join() === 'muscle' && /gradient/.test(r.bg), 'goal: a tap selects (green) and stays on the step; the next tap replaces it');
+    await clickAct(page, 'aiNext'); await clickAct(page, 'aiPick', '[data-v="intermediate"]');
+    check(await page.evaluate(() => ai.step === 1), 'experience: a tap does not advance');
+    await clickAct(page, 'aiNext');
     r = await page.evaluate(() => ({h: document.querySelector('#view h2').textContent, chips: document.querySelectorAll('.alttitle.optwrap .chip').length, mix: !!document.querySelector('.mixcard'), type: document.querySelectorAll('[data-k="cardioType"]').length}));
     check(r.h === 'What kind of split do you like?' && r.chips === 6 && r.mix && r.type === 0, 'split step: 6 split chips and the "Mix in cardio days?" card (type/length hidden at None)');
     await clickAct(page, 'aiPick', '[data-v="ppl"]'); await clickAct(page, 'aiSet', '[data-k="cardioDays"][data-v="2"]');
@@ -160,7 +166,11 @@ async function main() {
     r = await page.evaluate(() => ({step: ai.step, toast: document.querySelector('#toast').textContent}));
     check(r.step === 3 && /Pick 4 weekdays/.test(r.toast), 'days step: 3 of 4 weekdays picked blocks Next with a hint');
     await clickAct(page, 'aiSet', '[data-k="weekday"][data-v="4"]'); await clickAct(page, 'aiNext');
-    await clickAct(page, 'aiPick', '[data-v="45"]');
+    await clickAct(page, 'aiPick', '[data-v="45"]'); await clickAct(page, 'aiPick', '[data-v="60"]');
+    r = await page.evaluate(() => ({step: ai.step, on: [...document.querySelectorAll('#view [data-act="aiPick"].on')].map(b => b.dataset.v)}));
+    check(r.step === 4 && r.on.join() === '60', 'session length: a tap selects only (60 replaces 45), no jump');
+    await page.screenshot({path: path.join(ART, 'wizard-minutes-selected.png')});
+    await clickAct(page, 'aiNext');
     r = await page.evaluate(() => ({h: document.querySelector('#view h2').textContent, chips: [...document.querySelectorAll('.alttitle.optwrap .chip')].map(b => b.textContent)}));
     check(r.h === 'What equipment do you have?' && r.chips.join(',') === 'Full gym,Barbell,Dumbbells,Machines & cables,Bodyweight', 'equipment step: multi-pick chips including Barbell');
     await clickAct(page, 'aiNext');
@@ -180,6 +190,8 @@ async function main() {
     await clickAct(page, 'aiNext'); // rep style skipped
     check(await page.evaluate(() => ai.step === 9 && ai.a.intensity == null), 'optional rep style can be skipped');
     await clickAct(page, 'aiPick', '[data-v="yes"]');
+    check(await page.evaluate(() => ai.step === 9 && ai.a.alternates === 'yes'), 'alternates: a tap selects only');
+    await clickAct(page, 'aiNext');
     r = await page.evaluate(() => ({step: ai.step, rows: [...document.querySelectorAll('.recap-list li')].map(li => li.querySelector('span').textContent + '=' + li.querySelector('b').textContent)}));
     check(r.step === 10 && r.rows.includes('Split=Push / Pull / Legs') && r.rows.includes('Schedule=4 lift days · Mon, Tue, Thu, Fri') && r.rows.includes('Equipment=Barbell, Dumbbells, Bodyweight') && r.rows.includes('Cardio=2 days · Steady · 20 min') && r.rows.includes('Alternates=Include A or B swaps'), 'review recap lists every answer (' + r.rows.join(' | ') + ')');
     r = await page.evaluate(() => { const x = aiAnswers(ai.a); return x; });
