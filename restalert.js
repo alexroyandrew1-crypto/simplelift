@@ -1,15 +1,18 @@
-// Rest-over alert while Simple Lift is in the background (v42). See docs/REST-ALERTS.md.
-// While the page is visible it beeps and buzzes on its own (app-boot.js restDone). When the page is hidden
-// (other app, screen off, app swiped away) the end time is handed to the background:
-//  - the Android wrapper's Capacitor LocalNotifications plugin, when the wrapper ships it (an exact, OS-scheduled alert), else
-//  - the service worker, which shows a notification at the end time (Notification Triggers where a browser has them,
+// Rest-over alert while Simple Lift is in the background (v42, native scheduling v50). See docs/REST-ALERTS.md.
+// While the page is visible it beeps and buzzes on its own (app-boot.js restDone). The end time is handed to the background:
+//  - Android wrapper (v50): the moment a rest starts (or is adjusted), a system notification is scheduled for the end time with
+//    Capacitor LocalNotifications (channel with sound + vibration, exact alarm when allowed, allowWhileIdle). The OS fires it even if
+//    the app was closed. While the app is on screen the page cancels it ~1.5s before the end and beeps itself; skip/adjust/finish
+//    cancels or reschedules it.
+//  - web / PWA: only when the page is hidden (other app, screen off):
+//    the service worker, which shows a notification at the end time (Notification Triggers where a browser has them,
 //    otherwise a timer the worker keeps alive with waitUntil).
 // It is taken back as soon as the page is visible again, so only one of the two ever alerts.
 // Per device, off until the person allows notifications (simplelift_bgalert=1).
 'use strict';
 const RestAlert=(()=>{
-  const KEY='simplelift_bgalert',ASKED='simplelift_bgalert_asked',TAG='simplelift-rest',NID=4201;
-  let armed=0,handed=0,nPerm='default';
+  const KEY='simplelift_bgalert',ASKED='simplelift_bgalert_asked',TAG='simplelift-rest',NID=4201,CH='rest-timer',CUT=1500;
+  let armed=0,handed=0,nPerm='default',cutT=0,chMade=0;
   const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}};
   const N=()=>typeof Notification!=='undefined'?Notification:null;
   function native(){try{const L=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.LocalNotifications;return L&&typeof L.schedule==='function'?L:null}catch(e){return null}}
@@ -25,14 +28,20 @@ const RestAlert=(()=>{
   function toSW(m){try{const sw=navigator.serviceWorker;if(!sw)return;if(sw.controller){sw.controller.postMessage(m);return}
     sw.ready.then(r=>r.active&&r.active.postMessage(m)).catch(()=>{})}catch(e){}}
   function note(end){return{title:'Simple Lift',body:t('timer.over'),tag:TAG,icon:'icon-192.png',badge:'icon-192.png',end}}
+  function channel(L){if(chMade||!L.createChannel)return;chMade=1;try{Promise.resolve(L.createChannel({id:CH,name:'Rest timer',description:'Alert when your rest is over',importance:5,visibility:1,vibration:true,lights:true})).catch(()=>{})}catch(e){}}
+  // in the app the page beeps itself, so the scheduled system notification is dropped just before the end
+  function cutoff(L,end){clearTimeout(cutT);cutT=0;const ms=end-CUT-Date.now();if(hidden()||ms<=0)return;
+    cutT=setTimeout(()=>{cutT=0;if(hidden()||armed!==end)return;armed=0;window.__bgCancel=(window.__bgCancel||0)+1;Promise.resolve(L.cancel({notifications:[{id:NID}]})).catch(()=>{})},ms)}
   function arm(end){if(armed===end)return;armed=end;window.__bgArm=(window.__bgArm||[]).concat(end);const m=note(end),L=native();
-    if(L){Promise.resolve(L.cancel({notifications:[{id:NID}]})).catch(()=>{}).then(()=>L.schedule({notifications:[{id:NID,title:m.title,body:m.body,schedule:{at:new Date(end),allowWhileIdle:true}}]})).catch(()=>{});return}
+    if(L){channel(L);cutoff(L,end);Promise.resolve(L.cancel({notifications:[{id:NID}]})).catch(()=>{}).then(()=>L.schedule({notifications:[{id:NID,title:m.title,body:m.body,channelId:CH,schedule:{at:new Date(end),allowWhileIdle:true}}]})).catch(()=>{});return}
     toSW(Object.assign({type:'rest-arm'},m))}
   // close=true also clears a rest notification that is already showing (the person is back in the app)
-  function disarm(close){if(!armed&&!close)return;const was=armed;armed=0;if(was)window.__bgCancel=(window.__bgCancel||0)+1;const L=native();
-    if(L){Promise.resolve(L.cancel({notifications:[{id:NID}]})).catch(()=>{});return}
+  function disarm(close){if(!armed&&!close)return;const was=armed;armed=0;clearTimeout(cutT);cutT=0;if(was)window.__bgCancel=(window.__bgCancel||0)+1;const L=native();
+    if(L){Promise.resolve(L.cancel({notifications:[{id:NID}]})).catch(()=>{});if(close&&L.removeAllDeliveredNotifications)Promise.resolve(L.removeAllDeliveredNotifications()).catch(()=>{});return}
     if(web())toSW({type:'rest-cancel',close:!!close})}
-  function sync(close){const end=restEnd();if(on()&&hidden()&&end>Date.now())arm(end);else disarm(close)}
+  function sync(close){const end=restEnd();if(on()&&end>Date.now()&&(hidden()||native()))arm(end);else disarm(close)}
+  // back in the app: clear a shown rest notification, keep a pending one (it is cut off just before the end)
+  function back(){const L=native();if(L&&L.removeAllDeliveredNotifications)Promise.resolve(L.removeAllDeliveredNotifications()).catch(()=>{});sync(!native())}
   // the page's own countdown reached the end while hidden: leave the background alert in place to fire
   // (or it ended while hidden and the background already had it: the page only shows its toast then)
   const owns=end=>end>0&&((armed===end&&hidden())||handed===end);
@@ -52,8 +61,8 @@ const RestAlert=(()=>{
   function later(){ls.set(ASKED,'1');ls.set('simplelift_bgalert_offer',null)}
   async function refresh(){const L=native();if(!L||!L.checkPermissions)return;try{const r=await L.checkPermissions();nPerm=normN(r&&r.display)}catch(e){}}
   if(typeof document!=='undefined'){
-    document.addEventListener('visibilitychange',()=>{if(!hidden()){const end=restEnd();if(armed&&armed===end&&end<=Date.now())handed=end}sync(!hidden())});
+    document.addEventListener('visibilitychange',()=>{if(!hidden()){const end=restEnd();if(armed&&armed===end&&end<=Date.now())handed=end}if(hidden())sync(false);else back()});
     addEventListener('pagehide',()=>{const end=restEnd();if(on()&&end>Date.now())arm(end)});
-    refresh();setTimeout(()=>{if(!hidden())disarm(true)},0)} // a fresh page takes back any alert an earlier page left with the worker
+    refresh().then(()=>{if(native())sync()});setTimeout(()=>{if(!hidden()){if(native())back();else disarm(true)}},0)} // a fresh page takes back any alert an earlier page left with the worker
   return{supported,perm,wanted,on,enable,disable,sync,owns,release,shouldOffer,offer,banner,later,armed:()=>armed,TAG};
 })();
