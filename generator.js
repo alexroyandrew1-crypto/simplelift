@@ -13,17 +13,8 @@
 async function generatePlan(answers,opts){
   const a=answers||{};
   const r=await aiRequest('/ai/plan',{answers:aiAnswers(a)},opts&&opts.signal);
-  if(r.ok){const plan=fixCardioDays(aiToPlan(r.j.plan,{avoid:parseInjuries(a.injuries).codes,schedule:a.schedule==='rotate'?'rotate':'week'}),a);if(plan.days.some(d=>d.exercises.length))return plan;lastAI=aiNote(null,'bad')}
+  if(r.ok){const plan=aiToPlan(r.j.plan,{avoid:parseInjuries(a.injuries).codes,schedule:a.schedule==='rotate'?'rotate':'week'});if(plan.days.some(d=>d.exercises.length))return plan;lastAI=aiNote(null,'bad')}
   return rulePlan(answers)}
-// v50: the wizard asked for N cardio days. If the AI left some of them as rest days, turn evenly spaced rest days into cardio until N is met
-// (same rule as worker/src/ai.js fixCardio). Rest days beyond N stay rest; cardio is never turned into rest.
-function fixCardioDays(plan,a){
-  const rot=a.schedule==='rotate',want=Math.max(0,Math.min(rot?4:7-(+a.days||3),Math.round(+a.cardioDays||0))),days=plan.days;
-  const rests=days.map((d,i)=>d.rest?i:-1).filter(i=>i>=0),n=Math.min(want-days.filter(d=>d.cardio).length,rests.length);
-  for(let k=0;k<n;k++){const d=days[rests[Math.floor((k+0.5)*rests.length/n)]];
-    d.rest=false;d.cardio=true;d.exercises=[];d.name=/rest|recovery|\boff\b/i.test(d.name)?d.name.replace(/rest( day)?|recovery|\boff\b/i,t('g.cardio')):t('g.cardio')}
-  days.forEach(d=>{if(!d.cardio)return;if(a.cardioType&&!d.cardioType)d.cardioType=String(a.cardioType);if(+a.cardioMin&&!d.cardioMin)d.cardioMin=Math.min(180,+a.cardioMin)});
-  return plan}
 // What the server gets (worker/src/ai.js normAnswers re-checks every field).
 function aiAnswers(a){
   return{goal:a.goal,experience:a.experience,days:+a.days||3,minutes:+a.minutes||45,equipment:equipKeys(a.equipment),injuries:String(a.injuries||'').slice(0,500),
