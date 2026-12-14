@@ -53,7 +53,7 @@ function aiToPlan(p,extra){
       return fillRest({id:Store.uid(),name,sets:n(e.sets,1,10,3),repMin:n(e.repMin,1,100,8),repMax:Math.max(n(e.repMin,1,100,8),n(e.repMax,1,100,10)),weight:'',rest:hasRest(e.rest)?n(e.rest,0,600,90):null,note:String(e.note||'').slice(0,200)})});
     // v50: plans have no cardio days: an old-style cardio day (cardio: true, no exercises) is a rest day
     const rest=(!!d.rest||!!d.cardio)&&!ex.length;
-    const o={id:Store.uid(),name:String(d.name||'').slice(0,40)||(rest?t('g.rest'):t('g.day',{n:i+1})),rest,exercises:rest?[]:ex,_est:rest?0:n(d.estMinutes,0,240,0)};
+    const o={id:Store.uid(),name:(rest&&/cardio/i.test(d.name||'')?String(d.name).replace(/cardio[^·\-–]*/i,t('g.rest')).trim():String(d.name||'')).slice(0,40)||(rest?t('g.rest'):t('g.day',{n:i+1})),rest,exercises:rest?[]:ex,_est:rest?0:n(d.estMinutes,0,240,0)};
     return o});
   const est=days.filter(d=>!d.rest&&d._est).map(d=>`${d.name} ~${d._est} min`);days.forEach(d=>delete d._est);
   const notes=[String(p&&p.notes||'').slice(0,400),est.length?t('g.est',{list:est.join(' · ')}):''].filter(Boolean).join('\n');

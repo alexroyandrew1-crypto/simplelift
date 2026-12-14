@@ -33,7 +33,7 @@ export function normPlan(p) {
       return { name, sets: clampN(e.sets, 1, 10, 3), repMin: lo, repMax: hi, rest: clampN(e.rest, 0, 600, 90), note: str(e.note, 140) };
     }).filter(Boolean);
     const rest = (!!d.rest || !!d.cardio) && !ex.length; // an old-style cardio day (or a cardio-only day in a pasted plan) is a rest day
-    return { name: str(d.name, 40) || (rest ? 'Rest' : 'Day ' + (i + 1)), rest, estMinutes: rest ? 0 : clampN(d.estMinutes, 0, 240, 0), exercises: rest ? [] : ex };
+    return { name: str((rest && /cardio/i.test(String(d.name || ''))) ? String(d.name).replace(/cardio[^·\-–]*/i, 'Rest').trim() : d.name, 40) || (rest ? 'Rest' : 'Day ' + (i + 1)), rest, estMinutes: rest ? 0 : clampN(d.estMinutes, 0, 240, 0), exercises: rest ? [] : ex };
   }).filter(d => d && (d.rest || d.exercises.length));
   if (!days.some(d => !d.rest)) throw new Error('bad_ai_output');
   return { name: str(p.name, 50) || 'AI plan', notes: str(p.notes, 400), days };

@@ -5,7 +5,7 @@ const Store=(()=>{
   const blank=()=>({version:1,settings:{units:'lb'},plans:[],activePlanId:null,history:[],active:null});
   let db;
   // v50: plans no longer have scheduled cardio days. An older plan (or a synced one) with day.cardio loads as a rest day; logged cardio history is untouched.
-  function noCardioDays(d){(d&&d.plans||[]).forEach(p=>(p&&p.days||[]).forEach(x=>{if(!x)return;if(x.cardio){x.rest=true;x.exercises=[]}delete x.cardio;delete x.cardioType;delete x.cardioMin}));return d}
+  function noCardioDays(d){(d&&d.plans||[]).forEach(p=>(p&&p.days||[]).forEach(x=>{if(!x)return;if(x.cardio){x.rest=true;x.exercises=[];if(/cardio/i.test(x.name||''))x.name=String(x.name).replace(/cardio[^·\-–]*/i,'Rest').trim()}delete x.cardio;delete x.cardioType;delete x.cardioMin}));return d}
   function load(){try{db=noCardioDays(Object.assign(blank(),JSON.parse(localStorage.getItem(KEY))||{}))}catch(e){db=blank()}
     // lb is the default; only an explicit tap on the Settings unit toggle (unitsChosen) keeps kg
     if(!db.settings||typeof db.settings!=='object')db.settings={};if(!db.settings.unitsChosen)db.settings.units='lb';return db}

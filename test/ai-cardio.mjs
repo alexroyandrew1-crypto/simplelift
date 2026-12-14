@@ -312,6 +312,7 @@ async function main() {
     r = await page.evaluate(() => ({days: Store.activePlan().days.map(d => (d.rest ? 'R' : 'W') + ('cardio' in d || 'cardioType' in d || 'cardioMin' in d ? '!' : '')).join(''), list: (() => { tab('plans'); return document.querySelector('#view').textContent; })()}));
     check(r.days === 'WRR', 'an old plan with a cardio day loads it as a rest day with no cardio fields (' + r.days + ')');
     check(!/cardio day/i.test(r.list), 'the plans list shows no cardio days');
+    check(await page.evaluate(() => Store.activePlan().days[1].name === 'Tue · Rest'), 'an old "Tue · Cardio" day is renamed "Tue · Rest"');
     await page.evaluate(() => tab('home'));
     await sleep(200);
     await clickAct(page, 'selDay', '[data-i="1"]');

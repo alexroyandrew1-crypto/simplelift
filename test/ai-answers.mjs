@@ -48,7 +48,7 @@ test('normPlan: lifting days and rest days only; an old cardio day (no exercises
     {name: 'Wed', rest: true, estMinutes: 0, exercises: []},
     {name: 'Thu', rest: false, estMinutes: 0, exercises: []}]});
   assert.equal(p.days.length, 3, 'an empty non-rest day is dropped');
-  assert.deepEqual(p.days[1], {name: 'Tue · Cardio', rest: true, estMinutes: 0, exercises: []});
+  assert.deepEqual(p.days[1], {name: 'Tue · Rest', rest: true, estMinutes: 0, exercises: []});
   assert.equal(p.days[0].exercises[0].name, 'Bench Press or Dumbbell Bench Press', 'room for "A or B"');
   assert.ok(p.days.every(d => !('cardio' in d)));
   assert.throws(() => normPlan({days: [{name: 'C', rest: false, cardio: true, exercises: []}, {name: 'R', rest: true, exercises: []}]}), /bad_ai_output/);
