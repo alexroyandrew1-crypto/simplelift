@@ -304,7 +304,7 @@ async function aiCall(req, env, kind) {
   }
   if (!r.ok) { console.error('ai http ' + r.status); if ([401, 402, 403].includes(r.status) || /credit|balance|billing|payment|permission|quota|spend/i.test(JSON.stringify(j || ''))) await ownerAlert(env, 'credit', { status: r.status }); throw new HttpError(502, 'AI request failed', 'ai_failed', { remaining }); }
   let out;
-  try { out = normPlan(JSON.parse(j.choices[0].message.content)); } catch { throw new HttpError(502, 'AI gave an unusable answer', 'ai_failed', { remaining }); }
+  try { out = normPlan(JSON.parse(j.choices[0].message.content), kind === 'plan' ? input : undefined); } catch { throw new HttpError(502, 'AI gave an unusable answer', 'ai_failed', { remaining }); }
   const res = { plan: out, ai: true, model, remaining };
   if (kind !== 'plan') { let un = []; try { un = JSON.parse(j.choices[0].message.content).unparsed; } catch { } res.unparsed = (Array.isArray(un) ? un : []).filter(x => typeof x === 'string').slice(0, 30).map(x => x.slice(0, 200)); }
   return res;

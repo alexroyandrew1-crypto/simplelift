@@ -44,6 +44,7 @@ async function aiRequest(path,body,signal){
     if(j.error==='not_paid'&&Sync.set)Sync.set({plan:'free'});lastAI=aiNote(j.remaining,r.status===429&&j.error==='limit'?'limit':j.error==='not_paid'?'paid':j.error==='unverified'?'verify':r.status===401?'signin':j.error==='ai_unavailable'?'':'bad');return{ok:false}
   }catch(e){lastAI=aiNote(null,typeof navigator!=='undefined'&&navigator.onLine===false?'offline':'bad');return{ok:false}}}
 // Server plan (already validated + clamped there) -> exact Store plan shape. Library names are used when they match; missing rest -> library default.
+const CARDIO_NAME=/\bcardio\b|conditioning|\bhiit\b|\bliss\b/i;
 function aiToPlan(p,extra){
   const n=(v,lo,hi,d)=>{v=Math.round(+v);return isFinite(v)?Math.max(lo,Math.min(hi,v)):d};
   const days=(Array.isArray(p&&p.days)?p.days:[]).slice(0,7).map((d,i)=>{const ex=(Array.isArray(d.exercises)?d.exercises:[]).slice(0,12).filter(e=>e&&typeof e.name==='string'&&e.name.trim()).map(e=>{
@@ -52,7 +53,7 @@ function aiToPlan(p,extra){
         fix=x=>{const L=libFind(x)||libFuzzy(x);return L?L.name:x.slice(0,60)},name=parts.length>1?parts.map(fix).join(' or '):fix(nm);
       return fillRest({id:Store.uid(),name,sets:n(e.sets,1,10,3),repMin:n(e.repMin,1,100,8),repMax:Math.max(n(e.repMin,1,100,8),n(e.repMax,1,100,10)),weight:'',rest:hasRest(e.rest)?n(e.rest,0,600,90):null,note:String(e.note||'').slice(0,200)})});
     // v48: a cardio day (cardio: true, no exercises) opens the cardio logger on Today
-    const cardio=!!d.cardio&&!d.rest&&!ex.length,rest=!cardio&&!!d.rest&&!ex.length;
+    const cardio=!ex.length&&(!!d.cardio||(!!d.rest&&CARDIO_NAME.test(String(d.name||'')))),rest=!cardio&&!!d.rest&&!ex.length; // v50: cardio wins over rest
     const o={id:Store.uid(),name:String(d.name||'').slice(0,40)||(rest?t('g.rest'):cardio?t('g.cardio'):t('g.day',{n:i+1})),rest,exercises:rest||cardio?[]:ex,_est:rest||cardio?0:n(d.estMinutes,0,240,0)};
     if(cardio){o.cardio=true;const m=n(d.estMinutes,0,180,0);if(m)o.cardioMin=m}return o});
   const est=days.filter(d=>!d.rest&&d._est).map(d=>`${d.name} ~${d._est} min`);days.forEach(d=>delete d._est);

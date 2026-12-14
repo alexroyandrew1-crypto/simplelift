@@ -4,7 +4,7 @@
 // Run: node --test test/ai-answers.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {normAnswers, normPlan, messages, planRules, SCHEMA} from '../worker/src/ai.js';
+import {normAnswers, normPlan, fixCardio, messages, planRules, SCHEMA} from '../worker/src/ai.js';
 import {todayIndex, dayCode} from '../worker/src/watch-plans.js';
 
 test('old clients: defaults give the old answers plus neutral new fields', () => {
@@ -77,4 +77,27 @@ test('the watch skips cardio days like rest days', () => {
   assert.equal(todayIndex(plan), 3);
   assert.equal(dayCode(plan.days[1], 'lb', 'set'), null);
   assert.equal(todayIndex({next: 0, days: [{cardio: true, exercises: []}, {rest: true, exercises: []}]}), -1);
+});
+
+// v50: cardio days the model labelled as rest must come back as cardio, and real rest days stay rest
+const EX = [{name: 'Bench Press', sets: 3, repMin: 8, repMax: 10, rest: 90, note: ''}];
+const D = (name, rest, cardio, exercises = []) => ({name, rest, cardio, estMinutes: 30, exercises});
+const pat = p => p.days.map(d => d.rest ? 'R' : d.cardio ? 'C' : 'W').join('');
+test('a day flagged cardio stays cardio even when the model also set rest', () => {
+  const p = normPlan({name: 'x', notes: '', days: [D('Mon', false, false, EX), D('Cardio', true, true), D('Rest', true, false), D('Cardio', false, true)]});
+  assert.equal(pat(p), 'WCRC');
+});
+test('cardio days the model returned as rest are restored to the requested count; extra rest days stay rest', () => {
+  const a = normAnswers({days: 3, cardioDays: 2, schedule: 'week'});
+  const p = normPlan({name: 'x', notes: '', days: [D('Monday', false, false, EX), D('Rest', true, false), D('Wednesday', false, false, EX), D('Rest', true, false), D('Friday', false, false, EX), D('Rest', true, false), D('Rest', true, false)]}, a);
+  assert.equal(p.days.filter(d => d.cardio).length, 2);
+  assert.equal(p.days.filter(d => d.rest).length, 2);
+  assert.equal(p.days.filter(d => !d.rest && !d.cardio).length, 3);
+  assert.ok(p.days.filter(d => d.cardio).every(d => !d.rest && d.exercises.length === 0));
+});
+test('fixCardio never turns cardio into rest, and does nothing when no cardio was asked for', () => {
+  const days = [D('Mon', false, false, EX), D('Cardio', false, true), D('Rest', true, false)];
+  assert.equal(pat({days: fixCardio(days.map(d => ({...d})), {cardioDays: 0})}), 'WCR');
+  assert.equal(pat({days: fixCardio(days.map(d => ({...d})), {cardioDays: 1})}), 'WCR');
+  assert.equal(pat({days: fixCardio(days.map(d => ({...d})), {cardioDays: 2})}), 'WCC');
 });

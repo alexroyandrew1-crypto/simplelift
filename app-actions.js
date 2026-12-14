@@ -28,7 +28,8 @@ const ACT={
  padWeek:()=>{while(draft.days.length<7)draft.days.push({id:Store.uid(),name:t('rest'),rest:true,exercises:[]});draft.schedule='week';render()},
  tplSet:b=>{const k=b.dataset.k,v=b.dataset.v,T=tplOf(draft);
    if(k==='split'&&TPL_SPLITS.includes(v))T.split=v;else if(k==='days')T.days=Math.max(2,Math.min(7,+v||3));else if(k==='cardio')T.cardio=Math.max(0,Math.min(3,+v||0));
-   else if(k==='schedule'&&(v==='week'||v==='rotate'))T.schedule=v;else return;draft._tpl=T;draft._tplOpen=1;render()},
+   else if(k==='schedule'&&(v==='week'||v==='rotate'))T.schedule=v;else return;if(T.schedule!=='rotate')T.cardio=Math.min(T.cardio,7-T.days); // v50: lifting + cardio days never exceed the 7-day week (the rest days stay rest)
+   draft._tpl=T;draft._tplOpen=1;render()},
  tplFill:async()=>{const T=tplOf(draft);
    if(draft.days.some(d=>d.exercises.some(e=>e.name.trim()))&&!await ask(t('tpl.replaceQ'),t('tpl.replaceMsg'),t('tpl.fill'),'acc'))return;
    const pl=rulePlan({goal:'muscle',experience:liftExperience(),split:T.split,days:T.days,cardioDays:T.cardio,schedule:T.schedule,minutes:45,equipment:['full'],intensity:T.style||'auto',focus:[],injuries:''});

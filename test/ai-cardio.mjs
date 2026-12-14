@@ -141,6 +141,30 @@ async function main() {
     check(r.sample.length && !/Overhead Press|Shoulder Press|Bench Press/.test(r.sample[0]), 'PPL Pull A has no press (' + r.sample[0] + ')');
 
 
+    // ---------- v50: cardio days and rest days stay what they are (rulePlan, AI normalisation, Build your own) ----------
+    r = await page.evaluate(() => {
+      const pat = p => p.days.map(d => d.rest ? 'R' : d.cardio ? 'C' : 'W').join('');
+      const base = {goal: 'muscle', experience: 'intermediate', split: 'ppl', minutes: 45, equipment: ['full'], focus: [], injuries: ''};
+      const out = {};
+      for (const [days, c] of [[3, 2], [4, 1], [5, 2], [2, 4]]) { const p = rulePlan(Object.assign({}, base, {days, cardioDays: c, schedule: 'week'})); out['rule' + days + c] = [pat(p), p.days.filter(d => d.rest).length, p.days.filter(d => d.cardio).length]; }
+      const L = (name, rest, cardio, ex) => ({name, rest, cardio, estMinutes: 30, exercises: ex ? [{name: 'Bench Press', sets: 3, repMin: 8, repMax: 10, rest: 90, note: ''}] : []});
+      const raw = {name: 'x', days: [L('Mon', false, false, 1), L('Rest', true, false), L('Wed', false, false, 1), L('Rest', true, false), L('Fri', false, false, 1), L('Rest', true, false), L('Rest', true, false)]};
+      out.aiRaw = pat(aiToPlan(raw));
+      out.aiFixed = pat(fixCardioDays(aiToPlan(raw), {days: 3, cardioDays: 2, schedule: 'week', cardioType: 'steady', cardioMin: 20}));
+      out.aiBoth = pat(aiToPlan({name: 'x', days: [L('Mon', false, false, 1), L('Cardio', true, true), L('Rest', true, false)]}));
+      // Build your own: split template + cardio chip -> Fill in
+      draft = null; openDraft({id: 'b1', name: '', created: 1, next: 0, days: []}); tplOf(draft);
+      ACT.tplSet({dataset: {k: 'days', v: '3'}}); ACT.tplSet({dataset: {k: 'cardio', v: '2'}});
+      out.tplCardio = tplOf(draft).cardio; ACT.tplSet({dataset: {k: 'days', v: '6'}}); out.tplClamped = tplOf(draft).cardio;
+      return out;
+    });
+    check(r.rule32[0].length === 7 && r.rule32[1] === 2 && r.rule32[2] === 2 && r.rule41[1] === 2 && r.rule41[2] === 1 && r.rule52[1] === 0 && r.rule52[2] === 2 && r.rule24[2] === 4 && r.rule24[1] === 1,
+      'rulePlan: cardio days and rest days both appear (3 lift + 2 cardio = ' + r.rule32[0] + ', 2 lift + 4 cardio = ' + r.rule24[0] + ')');
+    check(r.aiRaw === 'WRWRWRR' && r.aiFixed.split('C').length - 1 === 2 && r.aiFixed.split('R').length - 1 === 2 && r.aiBoth === 'WCR',
+      'AI plan: cardio the model left as rest comes back as cardio (' + r.aiRaw + ' -> ' + r.aiFixed + '), cardio+rest flags = cardio');
+    check(r.tplCardio === 2 && r.tplClamped === 1, 'Build your own: lifting + cardio days never exceed 7 (6 lift days leaves 1 cardio)');
+    await page.evaluate(() => { draft = null; });
+
     // ---------- AI wizard: 10 questions + review, split + cardio mix-in, days + weekdays, multi equipment ----------
     r = await page.evaluate(() => { ACT.ai(); return {steps: AI_STEPS.length, keys: AI_STEPS.map(s => s.key).join(','), head: document.querySelector('.wiz-step').textContent}; });
     check(r.steps === 10 && r.keys === 'goal,experience,split,days,minutes,equipment,focus,injuries,intensity,alternates' && r.head === 'Step 1 of 11', 'wizard: 10 questions + review (' + r.keys + ')');

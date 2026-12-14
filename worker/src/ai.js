@@ -23,7 +23,7 @@ export const SCHEMA = { plan: PLAN,
     properties: { ...PLAN.properties, unparsed: { type: 'array', items: { type: 'string' } } } } };
 
 // ---- validation / normalisation: unknown fields dropped, numbers clamped, counts capped ----
-export function normPlan(p) {
+export function normPlan(p, answers) {
   if (!p || typeof p !== 'object' || !Array.isArray(p.days)) throw new Error('bad_ai_output');
   const days = p.days.slice(0, MAX_DAYS).map((d, i) => {
     if (!d || typeof d !== 'object') return null;
@@ -32,12 +32,27 @@ export function normPlan(p) {
       let lo = clampN(e.repMin, 1, 100, 8), hi = clampN(e.repMax, 1, 100, lo); if (hi < lo) [lo, hi] = [hi, lo];
       return { name, sets: clampN(e.sets, 1, 10, 3), repMin: lo, repMax: hi, rest: clampN(e.rest, 0, 600, 90), note: str(e.note, 140) };
     }).filter(Boolean);
-    const cardio = !!d.cardio && !d.rest && !ex.length, rest = !cardio && !!d.rest && !ex.length;
+    // v50: a day flagged cardio is cardio even if the model also set rest (an empty day named "Cardio" too); rest stays rest otherwise
+    const cardio = !ex.length && (!!d.cardio || (!!d.rest && CARDIO_NAME.test(String(d.name || '')))), rest = !cardio && !!d.rest && !ex.length;
     if (cardio) return { name: str(d.name, 40) || 'Cardio', rest: false, cardio: true, estMinutes: clampN(d.estMinutes, 0, 180, 0), exercises: [] };
     return { name: str(d.name, 40) || (rest ? 'Rest' : 'Day ' + (i + 1)), rest, cardio: false, estMinutes: rest ? 0 : clampN(d.estMinutes, 0, 240, 0), exercises: rest ? [] : ex };
   }).filter(d => d && (d.rest || d.cardio || d.exercises.length));
   if (!days.some(d => !d.rest && !d.cardio)) throw new Error('bad_ai_output');
-  return { name: str(p.name, 50) || 'AI plan', notes: str(p.notes, 400), days };
+  return { name: str(p.name, 50) || 'AI plan', notes: str(p.notes, 400), days: answers ? fixCardio(days, answers) : days };
+}
+const CARDIO_NAME = /\bcardio\b|conditioning|\bhiit\b|\bliss\b/i;
+// v50: the wizard asked for N cardio days. If the model left some of them as rest days, turn the first-spaced rest days into
+// cardio until N is met. Rest days beyond N stay rest; a cardio day is never turned into rest and a rest day is never turned into cardio past N.
+export function fixCardio(days, a) {
+  const want = Math.max(0, Math.min(4, Math.round(+(a && a.cardioDays) || 0)));
+  const have = days.filter(d => d.cardio).length, rests = days.map((d, i) => d.rest ? i : -1).filter(i => i >= 0);
+  const n = Math.min(want - have, rests.length);
+  for (let k = 0; k < n; k++) {
+    const d = days[rests[Math.floor((k + 0.5) * rests.length / n)]];
+    d.rest = false; d.cardio = true; d.exercises = []; d.estMinutes = (a.cardioMin | 0) || 20;
+    d.name = /rest|recovery|\boff\b/i.test(d.name) ? d.name.replace(/rest( day)?|recovery|\boff\b/i, 'Cardio') : 'Cardio';
+  }
+  return days;
 }
 export function normAnswers(a) {
   a = a && typeof a === 'object' ? a : {};
