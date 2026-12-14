@@ -36,17 +36,16 @@ const Keypad=(()=>{
   function build(){
     const u=unit(),list=PLATES[u];
     const key=(v,cls='')=>`<button type="button" class="kp-key${cls}" data-kp="d" data-v="${v}">${v}</button>`;
-    root.innerHTML=`<div class="kp-grab"></div>
-    <div class="kp-bar">
+    root.innerHTML=`<div class="kp-bar">
       <div class="kp-seg" role="group"><button type="button" data-kp="mode" data-m="123" class="on" aria-pressed="true">123</button><button type="button" data-kp="mode" data-m="plates" aria-pressed="false">${esc2(tt('kp.plates'))}</button></div>
-      <span class="kp-sp"></span>
       <span class="kp-read k123"><b id="kpRead"></b> <small>${u}</small></span>
+      <span class="kp-sp"></span>
       <button type="button" class="kp-pill on kpl" data-kp="bar"></button>
       <button type="button" class="kp-pill on kpl" data-kp="mult"></button>
     </div>
     <div class="kp-body">
       <div class="kp-p123">${[1,2,3,4,5,6,7,8,9].map(v=>key(v)).join('')}${key('.')}${key(0)}<button type="button" class="kp-key fn" data-kp="back" aria-label="${esc2(tt('kp.back'))}">⌫</button>
-        <button type="button" class="kp-clear" data-kp="clear">${esc2(tt('kp.clear'))}</button><button type="button" class="kp-go" data-kp="done">${esc2(tt('done'))} ✓</button></div>
+        <div class="kp-foot"><button type="button" class="kp-clear" data-kp="clear">${esc2(tt('kp.clear'))}</button><button type="button" class="kp-go" data-kp="done">${esc2(tt('done'))} ✓</button></div></div>
       <div class="kp-ppl">
         <div class="kp-viz"><div class="kp-bb"><div class="kp-shaft"></div><div class="kp-collar"></div><div class="kp-sleeve" id="kpSleeve"></div></div>
           <div class="kp-tot">${esc2(tt('kp.remove'))}<b id="kpTot"></b></div></div>
@@ -83,7 +82,7 @@ const Keypad=(()=>{
     if(mode==='plates'){
       const list=PLATES[s.u],need=s.plates.reduce((a,p)=>a+SIZE[list.indexOf(p)][0]+4,0),sc=need>125?Math.max(.4,125/need):1;
       root.querySelector('#kpSleeve').innerHTML=s.plates.map((p,i)=>{const k=list.indexOf(p),c=COLOR[s.u][p],[w,h]=SIZE[k];
-        return `<button type="button" class="kp-pl${DARK_INK[c]?' dk':''}" data-kp="rm" data-i="${i}" style="--c:${c};width:${Math.round(w*sc)}px;height:${Math.round(h*(sc<1?.9:1))}px" aria-label="${esc2(tt('kp.remove'))} ${p}">${w*sc>=17?p:''}</button>`}).join('')
+        return `<button type="button" class="kp-pl${DARK_INK[c]?' dk':''}" data-kp="rm" data-i="${i}" style="--c:${c};width:${Math.round(w*sc)}px;height:${Math.round(h*.7*(sc<1?.9:1))}px" aria-label="${esc2(tt('kp.remove'))} ${p}">${w*sc>=17?p:''}</button>`}).join('')
         +(s.extra>0?`<span class="kp-ex">+${s.extra}</span>`:'');
       root.querySelector('#kpTot').textContent=`${total(s.bar,s.mult,s.plates,s.extra)} ${s.u}`}}
 
@@ -148,5 +147,10 @@ const Keypad=(()=>{
   document.addEventListener('input',e=>{if(sync||!s||e.target!==s.el)return;s.buf=readBuf();s.fresh=false;derive();paint()});
   document.addEventListener('keydown',e=>{if(s&&(e.key==='Escape'||e.key==='Enter')&&e.target===s.el)close()});
 
-  return{open,close,isOpen,decompose,total,getBar,setBar,nextBar,PLATES,BARS}
+  // v50: inputmode="none" alone is ignored by some Android keyboards (Samsung), so the system keypad opened on top of ours.
+  // A readonly box never opens any keyboard: on touch screens (and in the Android wrapper) the weight box is rendered readonly;
+  // our keypad still writes its value and fires the normal 'input' event. Desktop keeps typing.
+  const touch=()=>{try{return(typeof isNativeApp==='function'&&isNativeApp())||(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches)}catch(e){return false}};
+  const roAttr=()=>touch()?' readonly':'';
+  return{open,close,isOpen,roAttr,decompose,total,getBar,setBar,nextBar,PLATES,BARS}
 })();

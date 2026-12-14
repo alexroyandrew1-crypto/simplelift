@@ -122,6 +122,12 @@ async function main() {
   check(op.alpha === 1, 'keypad surface is opaque (' + op.c + ')');
   eq([s.val, s.read], ['185', '185'], 'opens showing the current weight');
   const h123 = s.h;
+  // v50: the system keyboard must not open (readonly on touch screens + inputmode none) and the keypad is compact
+  const fld = await page.evaluate(sel => { const e = document.querySelector(sel); return {ro: e.readOnly, im: e.getAttribute('inputmode'), coarse: matchMedia('(pointer:coarse)').matches}; }, W(0, 0));
+  check(fld.im === 'none' && (!fld.coarse || fld.ro), 'weight box: inputmode none, and readonly on a touch screen (' + JSON.stringify(fld) + ')');
+  check(s.h <= 0.4 * 844, 'keypad is at most 40% of the screen height (' + s.h + 'px of 844)');
+  const tall = await page.evaluate(() => Math.max(...[...document.querySelectorAll('#slkp .kp-p123 .kp-key,#slkp .kp-foot button')].map(b => b.getBoundingClientRect().height)));
+  check(tall <= 48 && tall >= 40, 'keys are 40-48px tall, Done is not a double-height key (' + tall + 'px)');
 
   // --- typing: first digit replaces, then appends ---
   await digits(page, '195');
