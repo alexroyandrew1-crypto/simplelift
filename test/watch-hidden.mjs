@@ -96,7 +96,7 @@ async function main() {
     // Settings root and every subpage
     await page.evaluate(() => tab('settings')); await sleep(400);
     const rows = await page.$$eval('.setsec h3', h => h.map(x => x.textContent.trim()));
-    check(rows.join('|') === 'Customize|Workout|Account & sync|Data & support' || (rows.length === 4 && !rows.some(r => /device|watch/i.test(r))), 'settings: four groups, no Devices row (' + rows.join(', ') + ')');
+    check(rows.join('|') === 'Customize|Workout|Account & sync|Data & support' || (rows.length === 6 && rows.slice(-2).join() === '★ Rate Simple Lift,↗ Share Simple Lift' && !rows.some(r => /device|watch/i.test(r))), 'settings: four groups, no Devices row (' + rows.join(', ') + ')');
     await scan('settings'); await page.screenshot({path: path.join(ART, 'settings.png')});
     for (const sec of ['customize', 'workout', 'account', 'data']) {
       await page.evaluate(s => go('settings', {sec: s}), sec); await sleep(300); await scan('settings > ' + sec);
