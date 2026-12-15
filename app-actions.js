@@ -53,6 +53,8 @@ const ACT={
  setColor:b=>{draft.days[route.p.i].color=b.dataset.c;render()},
  colorAll:()=>{const c=dayColor(draft.days[route.p.i]);draft.days.forEach(d=>d.color=c);toast(t('day.colourAllDone'))},
  saveDay:()=>{commitDay(route.p.i);toast(t('day.saved'))},
+ rateApp:()=>rateApp(),
+ shareApp:()=>shareApp(),
  setSec:b=>{if(!SET_SECS[b.dataset.sec])return;go('settings',{sec:b.dataset.sec})},
  bgBlue:()=>{setBg({kind:'blue'});render()},
  bgNone:()=>{setBg({kind:'none'});render()},

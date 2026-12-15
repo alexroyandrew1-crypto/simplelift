@@ -255,7 +255,10 @@ settings(p){
   if(sec==='account')return acct;
   if(sec==='devices'&&WATCH_ENABLED)return watch;
   if(sec==='data')return S('data',t('sec.data'),data)+S('about',t('sec.about'),about)+S('errors',t('sec.errors'),errorLogCard());
-  return `<div class="setlist">${Object.entries(SET_SECS).map(([k,s])=>`<button type="button" class="card plain hrow setsec" id="setSec-${k}" data-act="setSec" data-sec="${k}"><div class="between"><div class="grow"><h3>${t(s.title)}</h3><div class="mut">${t(s.hint)}</div></div><span class="chev" aria-hidden="true">›</span></div></button>`).join('')}</div>`;
+  // v50: Rate / Share Simple Lift (tester suggestions), button only: nothing asks for a rating on its own
+  const share=`<button type="button" class="card plain hrow setsec" id="setRate" data-act="rateApp"><div class="between"><div class="grow"><h3>★ ${t('set.rate')}</h3><div class="mut">${t('set.rateHint')}</div></div><span class="chev" aria-hidden="true">›</span></div></button>
+    <button type="button" class="card plain hrow setsec" id="setShare" data-act="shareApp"><div class="between"><div class="grow"><h3>↗ ${t('set.share')}</h3><div class="mut">${t('set.shareHint')}</div></div><span class="chev" aria-hidden="true">›</span></div></button>`;
+  return `<div class="setlist">${Object.entries(SET_SECS).map(([k,s])=>`<button type="button" class="card plain hrow setsec" id="setSec-${k}" data-act="setSec" data-sec="${k}"><div class="between"><div class="grow"><h3>${t(s.title)}</h3><div class="mut">${t(s.hint)}</div></div><span class="chev" aria-hidden="true">›</span></div></button>`).join('')}${share}</div>`;
 },
 watchSettings(){
   if(!Sync.on())return `<div class="card" id="wsNeed"><div class="mut">${t('pair.signIn')}</div></div>`;
