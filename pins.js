@@ -58,7 +58,7 @@ function pinCard(){const pins=pinList(),any=historyExNames().length;
   return `<div class="card" id="pinCard"><div class="between"><h3>📌 ${t('pin.title')}</h3>${any?`<button type="button" class="btn sm" data-act="pinPick">${pins.length?t('pin.edit'):'+ '+t('pin.add')}</button>`:''}</div>
     ${pins.length?legend()+rows+(any?`<button type="button" class="pgadd" data-act="pinPick">+ ${t('pg.pinMore')}</button>`:''):`<div class="mut">${t('pin.empty')}</div>`}</div>`}
 VIEWS.pin=function({name}){const rows=pinSeries(name),nm=I18N.exName(name);
-  const head=`<div class="between"><h2 class="m0">${esc(nm)}</h2><button type="button" class="btn sm" data-act="pinToggle" data-name="${esc(name)}" aria-pressed="${isPinned(name)}">${isPinned(name)?t('pin.unpin'):'📌 '+t('pin.pin')}</button></div>`;
+  const head=`<div class="between"><h2 class="m0">${esc(nm)}</h2></div>`;
   if(!rows.length)return head+`<div class="card mut">${t('pin.noData')}</div>`;
   const chart=`<div class="card">${legend()}${bigChart(rows)}${rows.length===1?`<div class="mut">${t('pin.one')}</div>`:''}</div>`;
   // v42: the best top-set weight gets a soft green ring, the best volume a soft blue glow (both when one workout holds both)

@@ -127,7 +127,7 @@ const ACT={
  ai:()=>{const f=flowGet();ai=f.ai&&f.ai.a?{step:Math.min(+f.ai.step||0,AI_STEPS.length),a:f.ai.a}:freshAI();go('ai')},
  flowRestart:async b=>{const isAI=b.dataset.f==='ai';if(!await ask(t('wiz.startOver'),t('wiz.startOverMsg'),t('wiz.startOver'),'bad',t('cancel')))return;
    if(isAI){if(ai&&ai.ctl)ai.ctl.abort();ai=freshAI();flowSet({ai:null})}else{route.p.text='';clearTray();flowSet({paste:null})}render();scrollTo(0,0)},
- aiPick:async b=>{const s=AI_STEPS[ai.step];let v=b.dataset.v;if(typeof s.opts[0][0]==='number')v=+v;
+ aiPick:async b=>{const st0=AI_STEPS[ai.step],s=st0.extras&&b.dataset.k?st0.extras.find(x=>x.key===b.dataset.k):st0;let v=b.dataset.v;if(typeof s.opts[0][0]==='number')v=+v;
    if(s.multi){let arr=ai.a[s.key];if(!Array.isArray(arr))arr=arr?[arr]:[];if(v==='none')arr=[];else{arr=arr.includes(v)?arr.filter(x=>x!==v):[...arr,v];if(s.key==='focus'&&arr.length>3)arr.shift()}
      // v48 equipment: Full gym already covers the rest, so it is either/or with the single kits
      if(s.key==='equipment'&&arr.length>1)arr=v==='full'&&arr.includes('full')?['full']:arr.filter(x=>x!=='full');
@@ -140,13 +140,13 @@ const ACT={
    else if(k==='weekday'){const i=+v,n=+a.days||7;let w=Array.isArray(a.weekdays)?a.weekdays.slice():[];w=w.includes(i)?w.filter(x=>x!==i):[...w,i];if(w.length>n)w.shift();a.weekdays=w}
    else return;
    render()},
- aiPrev:async b=>{if(ai.busy)return;const tx=$('#aiText');if(tx&&AI_STEPS[ai.step])ai.a[AI_STEPS[ai.step].key]=tx.value;ai.msg='';
+ aiPrev:async b=>{if(ai.busy)return;const tx=$('#aiText');if(tx&&AI_STEPS[ai.step])ai.a[AI_STEPS[ai.step].extras?'injuries':AI_STEPS[ai.step].key]=tx.value;ai.msg='';
    if(!ai.step){ // the Cancel button on step 1 leaves the whole flow: ask only if something was entered
      if(b&&aiHasAnswers()){if(!await ask(t('guard.title'),t('wiz.leaveMsg'),t('guard.discard'),'bad',t('guard.keep')))return;ai=freshAI();flowSet({ai:null})}
      else if(b){flowSet({ai:null})}
      pop();return}
    ai.step--;render();scrollTo(0,0)},
- aiNext:()=>{const S=AI_STEPS,st=S[ai.step];if(!st)return;const tx=$('#aiText');if(tx)ai.a[st.key]=tx.value;
+ aiNext:()=>{const S=AI_STEPS,st=S[ai.step];if(!st)return;const tx=$('#aiText');if(tx)ai.a[st.extras?'injuries':st.key]=tx.value;
    if(!st.opt&&!st.multi&&!st.text&&ai.a[st.key]==null){toast(t('wiz.pick'));return}
    if(st.key==='equipment'&&!aiEquip(ai.a).length){toast(t('wiz.pickEq'));return}
    if(st.key==='days'&&ai.a.schedule!=='rotate'&&Array.isArray(ai.a.weekdays)&&ai.a.weekdays.length&&ai.a.weekdays.length!==+ai.a.days){toast(t('wiz.pickN',{n:+ai.a.days}));return}
@@ -196,6 +196,8 @@ const ACT={
    b.disabled=true;b.textContent=t('acc.syncing');try{await Sync.now()}catch(e){}render()},
  wifiOnly:()=>{db().settings.syncWifiOnly=!db().settings.syncWifiOnly;Store.save();if(!db().settings.syncWifiOnly)Sync.soon(300);updateNet();render()},
  nagLater:()=>{db().settings.nagAt=Date.now();Store.save();render();toast(t('nag.ok'))},
+ manageSub:()=>{if(typeof Paywall!=='undefined'&&Paywall&&Paywall.manage)Paywall.manage();else window.open('https://play.google.com/store/account/subscriptions?package=app.simplelift','_blank','noopener')},
+ restoreSub:()=>{if(typeof Paywall!=='undefined'&&Paywall&&Paywall.restorePurchases)Paywall.restorePurchases()},
  errExport:()=>{const blob=new Blob([Errors.exportJSON()],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`simplelift-errors-${new Date().toISOString().slice(0,10)}.json`;a.click()},
  errClear:()=>{Errors.clear();toast(t('errlog.cleared'));render()},
  export:()=>{const blob=new Blob([Store.exportJSON()],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`simplelift-backup-${new Date().toISOString().slice(0,10)}.json`;a.click();
@@ -234,7 +236,7 @@ document.addEventListener('change',e=>{if(e.target.id==='gateChk'){gate.chk=e.ta
 document.addEventListener('input',e=>{
   if(e.target.id==='gateChk'){gate.chk=e.target.checked;if(e.target.checked){gate.msg='';const m=$('#gateMsg');if(m)m.textContent=''}return}
   if(e.target.id==='dim'){const v=+e.target.value;$('#dimv').textContent=v+'%';setBg({dim:v/100});return}
-  if(e.target.id==='aiText'){$('#injHint').innerHTML=injHint(e.target.value);if(ai&&AI_STEPS[ai.step])ai.a[AI_STEPS[ai.step].key]=e.target.value;saveFlow();return}
+  if(e.target.id==='aiText'){$('#injHint').innerHTML=injHint(e.target.value);if(ai&&AI_STEPS[ai.step])ai.a[AI_STEPS[ai.step].extras?'injuries':AI_STEPS[ai.step].key]=e.target.value;saveFlow();return}
   if(e.target.id==='pasteText'&&route.v==='paste'){route.p.text=e.target.value;saveFlow();return}
   const k=e.target.dataset.bind;if(!k)return;const v=e.target.value,parts=k.split('.');
   if(parts[0]==='name')draft.name=v;

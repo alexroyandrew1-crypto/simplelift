@@ -31,6 +31,15 @@ function check(cond, msg) {
   else console.log('ok:', msg);
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// The check-mode picker moved to Settings > Workout. Pick a mode there with real clicks, then go back to where we were.
+async function pickMode(page, v) {
+  await page.evaluate(() => { window.__cmBack = {route: JSON.parse(JSON.stringify(route)), stack: stack.slice()}; go('settings', {sec: 'workout'}); });
+  await page.waitForSelector('#checkModeCard #modePicker');
+  await page.click('#modePicker button[data-v="' + v + '"]');
+  await sleep(120);
+  await page.evaluate(() => { const s = window.__cmBack; stack = s.stack; route = s.route; render(); });
+  await sleep(250);
+}
 
 function serve(root, port) {
   const server = http.createServer((req, res) => {
@@ -100,20 +109,26 @@ async function main() {
   await before.close();
 
   const page = await openApp(browser, 8772, 'en');
+  check(!(await page.$('#modePicker')), 'Today no longer shows the check-mode picker');
+  await page.evaluate(() => go('settings', {sec: 'workout'}));
   await page.waitForSelector('#modePicker');
   const labels = await page.$$eval('#modePicker button', bs => bs.map(b => b.textContent.trim()));
-  check(labels.join('|') === 'Check each set|Check each exercise|No checks', 'three modes on the start screen: ' + labels.join('|'));
+  check(labels.join('|') === 'Check each set|Check each exercise|No checks', 'three modes in Settings > Workout: ' + labels.join('|'));
   check(await page.$eval('#modePicker button[data-v="set"]', b => b.getAttribute('aria-pressed')) === 'true', 'each set is the default');
   await shot(page, 'after-start.png');
 
   await page.click('#modePicker button[data-v="exercise"]');
   await page.reload({waitUntil: 'domcontentloaded'});
+  await page.evaluate(() => go('settings', {sec: 'workout'}));
   await page.waitForSelector('#modePicker');
   check(await page.$eval('#modePicker button[data-v="exercise"]', b => b.getAttribute('aria-pressed')) === 'true', 'last choice is remembered');
   await page.click('#modePicker button[data-v="set"]');
+  await page.evaluate(() => go('home'));
+  await page.waitForSelector('[data-act="start"]');
 
   await page.click('[data-act="start"]');
   await page.waitForSelector('[data-act="setDone"]');
+  check(!(await page.$('#modePicker')), 'the workout screen no longer shows the check-mode picker');
   const setCount = await page.$$eval('[data-act="setDone"]', ns => ns.length);
   check(setCount === 5 && !(await page.$('[data-act="exDone"]')), 'set mode keeps a check on every row');
   await shot(page, 'mode-set.png');
@@ -126,7 +141,7 @@ async function main() {
   });
   check(afterOne.done[0] === true && afterOne.done[1] === false && afterOne.timer, 'checking one set starts rest and leaves the others open');
 
-  await page.evaluate(() => document.querySelector('#modePicker button[data-v="exercise"]').click());
+  await pickMode(page, 'exercise');
   await page.waitForSelector('[data-act="exDone"]');
   const laid = await page.evaluate(() => {
     const card = document.querySelector('.ex-card');
@@ -167,7 +182,7 @@ async function main() {
   });
   check(saved.live === 45 && saved.plan === 45 && saved.auto == null, 'edited rest is stored on the plan and the live session');
 
-  await page.evaluate(() => document.querySelector('#modePicker button[data-v="none"]').click());
+  await pickMode(page, 'none');
   await sleep(100);
   const noneUi = await page.evaluate(() => {
     const rows = [...document.querySelectorAll('.ex-card .settools')];
@@ -237,25 +252,22 @@ async function main() {
     });
     await long.waitForSelector('.ex-card[data-ex="4"]');
     const flow = await long.evaluate(() => {
-      const pick = document.querySelector('#modePicker');
       const foot = document.querySelector('.sessfoot');
       const last = [...document.querySelectorAll('.ex-card')].at(-1);
-      const ps = getComputedStyle(pick), fs = getComputedStyle(foot);
+      const fs = getComputedStyle(foot);
       const hip = [...document.querySelectorAll('.ex-card')].find(c => /Hip Thrust/i.test(c.textContent));
       const y = hip ? scrollY + hip.getBoundingClientRect().top - 160 : 900;
       scrollTo(0, Math.max(500, y));
       const hdr = document.querySelector('header').getBoundingClientRect();
       return {
-        pickPos: ps.position, footPos: fs.position, stick: pick.classList.contains('stick'),
-        pickTop: pick.getBoundingClientRect().top, pickBottom: pick.getBoundingClientRect().bottom,
+        footPos: fs.position,
         footTop: foot.getBoundingClientRect().top, footBottom: foot.getBoundingClientRect().bottom,
         lastTop: last.getBoundingClientRect().top, hdrBottom: hdr.bottom, vh: innerHeight,
         afterLast: foot.compareDocumentPosition(last) & Node.DOCUMENT_POSITION_PRECEDING
       };
     });
-    check(flow.pickPos !== 'sticky' && flow.pickPos !== 'fixed' && !flow.stick, 'check-mode row is not sticky or fixed (' + flow.pickPos + ')');
+    check(!(await long.$('#modePicker')), 'the long workout has no check-mode row');
     check(flow.footPos !== 'sticky' && flow.footPos !== 'fixed', 'Finish bar is not sticky or fixed (' + flow.footPos + ')');
-    check(flow.pickBottom <= flow.hdrBottom + 1, 'after scrolling, the check-mode row has scrolled away under the header (bottom ' + flow.pickBottom.toFixed(0) + ', header ' + flow.hdrBottom.toFixed(0) + ')');
     check(flow.footTop > flow.vh - 2, 'after scrolling mid-workout, Finish is not floating at the bottom of the screen (top ' + flow.footTop.toFixed(0) + ', vh ' + flow.vh + ')');
     check(!!flow.afterLast, 'Finish sits in the document after the last exercise');
     await long.evaluate(() => document.querySelector('.sessfoot').scrollIntoView({block:'end'}));
@@ -273,14 +285,14 @@ async function main() {
 
   const rtl = await openApp(browser, 8772, 'ar');
   await rtl.waitForFunction(() => document.documentElement.dir === 'rtl');
-  await rtl.waitForSelector('#modePicker');
+  await rtl.waitForSelector('[data-act="start"]');
   await shot(rtl, 'rtl-start.png');
-  const rtlOrder = await rtl.evaluate(() => {
-    const card = document.querySelector('.daycard');
-    if (!card) return null;
-    return document.documentElement.dir;
-  });
+  const rtlOrder = await rtl.evaluate(() => document.querySelector('.daycard') ? document.documentElement.dir : null);
   check(rtlOrder === 'rtl', 'arabic start screen is RTL');
+  await rtl.evaluate(() => go('settings', {sec: 'workout'}));
+  await rtl.waitForSelector('#modePicker');
+  await shot(rtl, 'rtl-settings-workout.png');
+  check(await rtl.evaluate(() => document.documentElement.dir === 'rtl' && !!document.querySelector('#modePicker')), 'arabic Settings > Workout shows the check-mode picker, RTL');
 
   await browser.close();
   beforeSrv.close();

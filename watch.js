@@ -14,7 +14,7 @@ function watchCode(plan,i){
     let reps,ws,n;
     const le=live?a.exercises.find(x=>x.name===e.name):null;
     if(le){n=le.sets.length;reps=le.sets.map(s=>+s.r||+e.repMin||8);ws=le.sets.map(s=>toLb(s.w))}
-    else{n=Math.max(1,Math.min(10,+e.sets||3));const g=suggest(e);reps=Array(n).fill(+e.repMin||8);ws=Array(n).fill(toLb(g.w))}
+    else{n=Math.max(1,Math.min(10,+e.sets||3));reps=Array(n).fill(+e.repMin||8);ws=Array(n).fill(toLb(e.weight))}
     return [wClean(e.name),n,joinPer(reps),joinPer(ws),Math.round(restOf(e))].join(',')});
   const mode=typeof checkMode==='function'?checkMode():'set';
   return {code:['SL1',title,...items,'#'+mode].join('~'),title,names:d.exercises.filter(e=>e.name.trim()).map(e=>e.name)}}

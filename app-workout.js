@@ -40,10 +40,12 @@ const AI_STEPS=[
  {key:'days',custom:1,grid:1,opts:[[2],[3],[4],[5],[6],[7]]},
  {key:'minutes',grid:1,opts:[[20],[30],[45],[60],[75],[90],[105],[120]]},
  {key:'equipment',multi:1,chips:1,hint:1,opts:[['full'],['barbell'],['dumbbells'],['machines'],['bodyweight']]},
- {key:'focus',multi:1,hint:1,opt:1,opts:[['chest'],['back'],['shoulders'],['biceps'],['triceps'],['quads'],['glutes'],['core']]},
- {key:'injuries',text:1,hint:1,opt:1,opts:[]},
- {key:'intensity',hint:1,opt:1,opts:[['auto',1],['strength',1],['muscle',1],['endurance',1]]},
- {key:'alternates',hint:1,opt:1,opts:[['yes',1],['no',1]]}
+ // the four optional questions share one screen (extras)
+ {key:'extras',opt:1,extras:[
+  {key:'focus',multi:1,hint:1,opts:[['chest'],['back'],['shoulders'],['biceps'],['triceps'],['quads'],['glutes'],['core']]},
+  {key:'injuries',text:1,hint:1,opts:[]},
+  {key:'intensity',hint:1,opts:[['auto',1],['strength',1],['muscle',1],['endurance',1]]},
+  {key:'alternates',hint:1,opts:[['yes',1],['no',1]]}]}
 ];
 const aiEquip=a=>{const e=a&&a.equipment;return(Array.isArray(e)?e:e?[e]:[]).filter(x=>EQUIP_KEYS.includes(x))};
 function optLabel(k,v){return k==='days'?t('n.day',{n:v}):k==='minutes'?(v===120?t('o.minutes.120'):t('unit.min',{n:v})):k==='equipment'?t('o.eq.'+v):t('o.'+k+'.'+v)}
@@ -78,7 +80,7 @@ function modePicker(){const m=route.v==='session'?sessionMode():checkMode();
   return `<div class="seg modes" id="modePicker" role="radiogroup" aria-label="${tA('cm.aria')}">${CHECK_MODES.map(k=>`<button type="button" role="radio" data-act="checkMode" data-v="${k}" aria-checked="${m===k}" aria-pressed="${m===k}">${t('cm.'+k)}</button>`).join('')}</div>`}
 function setCheckMode(v){if(!CHECK_MODES.includes(v))return;db().settings.checkMode=v;
   const a=db().active,plan=Store.activePlan();
-  const here=a&&(route.v==='session'||(route.v==='home'&&plan&&a.planId===plan.id&&a.dayIndex===(route.p.sel??a.dayIndex)));
+  const here=!!a; // the picker lives in Settings > Workout now; a workout in progress follows the new choice
   if(here)a.checkMode=v;Store.save();render();if(here&&typeof Live!=='undefined')Live.push()}
 // v50: cardio is not part of a plan any more: every day (rest or workout) gets this button, which opens the cardio logger (stopwatch or typed time)
 const cardioBtn=()=>'<button type="button" class="btn full add-cardio-btn" data-act="cardioOpen" aria-haspopup="dialog">+ '+t('cd.add')+'</button>';
@@ -98,8 +100,7 @@ function todayHTML(plan){
   else body+=`<div class="mut">${t('n.exercise',{n:d.exercises.length})} · ${t('n.set',{n:d.exercises.reduce((s,e)=>s+(+e.sets||0),0)})}</div>
     ${live?`<div class="mut">${t('home.inProgress',{day:esc(cur.dayName)})} · ${t('s.progress',{done:liveDone,tot:liveTot})}</div>`:''}
     <div class="exlist">${d.exercises.map(e=>`<div class="between lrow"><span>${esc(I18N.exName(e.name))}</span><span class="right">${e.sets}×${repTxt(e)}</span></div>`).join('')}</div>
-    ${modePicker()}
-    <button class="btn full dc-btn" data-act="start" data-i="${sel}">${live?t('home.resume'):t('t.start')}</button>${cardioBtn()}</div>`;
+    <button class="btn acc full startbtn" data-act="start" data-i="${sel}">${live?t('home.resume'):t('t.start')}</button>${cardioBtn()}</div>`;
   return tabs+body;
 }
 function uniqueNames(list){const out=[];list.forEach(n=>{const s=String(n||'').trim();if(!s)return;if(!out.some(x=>x.toLowerCase()===s.toLowerCase()))out.push(s)});return out}
@@ -142,7 +143,7 @@ function updateNet(){const bar=$('#netbar'),dot=$('#netdot');if(!bar||!dot)retur
   else if(a.token&&a.err&&a.held!=='wifi'){mode='err';title=t('net.errTitle');body=String(a.err).replace(/^⚠\s*/,'')}
   bar.className='netbar'+(mode?' '+mode:'');bar.hidden=!mode;
   bar.innerHTML=mode?`<b>${esc(title)}</b><span>${esc(body)}</span>`:'';
-  dot.hidden=false;dot.className='netdot '+(!n.on?'off':n.kind==='cell'?'cell':'on');
+  dot.hidden=true;dot.className='netdot '+(!n.on?'off':n.kind==='cell'?'cell':'on');
   dot.setAttribute('title',linkLabel());dot.setAttribute('aria-label',linkLabel())}
 // Gentle backup reminder: only without an account, only once workouts exist, at most every 14 days, dismissible.
 const NAG_MS=14*864e5;
@@ -150,21 +151,14 @@ function backupNag(){const s=db().settings,h=db().history;if(Sync.a.token||!h.le
   const base=Math.max(s.backupAt||0,s.nagAt||0,Math.min(...h.map(x=>x.date||0)));if(Date.now()-base<NAG_MS)return'';
   return `<div class="card nag" role="status"><b>${t('nag.title')}</b><div class="mut mt1">${t('nag.hint')}</div>
   <div class="row mt2"><button class="btn sm acc" data-act="export">${t('nag.now')}</button><button class="btn sm" data-act="nagLater">${t('nag.later')}</button></div></div>`}
-// Recommended weight: same rules as the original app's sug(): no history -> start weight ("Starting estimate" / "Bodyweight");
-// last session hit top of rep range on all planned sets -> +5 (upper/db) or +10 (lower) lb; otherwise repeat weight.
+// Weights: no automatic filling. A set starts with the plan's own start weight if the user typed one, otherwise blank.
+// Nothing is guessed for a new exercise and nothing is added when last time hit the top of the rep range.
+// Last time's sets are only shown as history ("Last: 155×8, ...").
 function exType(e){return e.type||(isLower(e.name)?'lower':'upper')}
 function liftExperience(){const x=db().settings&&db().settings.experience;if(x==='beginner'||x==='intermediate'||x==='advanced')return x;
   const n=(db().history||[]).length;return n>=40?'advanced':n>=12?'intermediate':'beginner'}
-function expFactor(x){return x==='advanced'?1.75:x==='intermediate'?1.35:1}
-function scaledStart(w){if(!w)return w;const f=expFactor(liftExperience());if(f===1)return w;const stepU=U()==='kg'?2.5:5;return Math.max(stepU,Math.round(w*f/stepU)*stepU)}
-function suggest(e){const l=Store.lastFor(e.name,e.oldId,!!e._exact);const start=e.weight===''||e.weight==null?0:+e.weight;
-  if(!l||!l.sets.length){if(start)return{w:start,k:'start',last:null,wAt:()=>start};
-    const g=scaledStart(startWeight(e.name,U()));return{w:g,k:g?'sugStart':'bw',last:null,guess:!!g,wAt:()=>g}}
-  const w=Math.max(...l.sets.map(s=>+s.w||0));const top=l.sets.length>=+e.sets&&l.sets.every(s=>+s.r>=+e.repMax);
-  // Per set. Set N comes from set N of last time (or that workout's last set if it had fewer); a progression adds the step to each loaded set.
-  const at=n=>l.sets[Math.min(n,l.sets.length-1)],perW=inc=>n=>{const v=+at(n).w||0;return v>0?v+inc:v};
-  if(top&&w>0){const inc=step(exType(e)==='lower');return{w:perW(inc)(0),k:'top',inc,last:l,up:1,wAt:perW(inc)}}
-  return{w:perW(0)(0),k:'repeat',last:l,wAt:perW(0),rAt:n=>+at(n).r||0}}
+function suggest(e){const l=Store.lastFor(e.name,e.oldId,!!e._exact),start=e.weight===''||e.weight==null?'':+e.weight;
+  return{w:start,last:l&&l.sets.length?l:null,wAt:()=>start}}
 const createOpts=()=>`<button class="big pb-entry" data-act="pbOpenFlow">📚 ${PB.tt('pb.card','Pre-built plans')}<span class="pb-new">${PB.tt('pb.new','NEW')}</span><small>${PB.tt('pb.cardH','Answer 5 quick questions to find one of 100+ ready-made weekly plans')}</small></button>
   <button class="big" data-act="ai">🧭 ${t('co.guided')}<small>${t('co.guidedHint')}</small></button>
   <button class="big" data-act="newPlan">✎ ${t('co.own')}<small>${t('co.ownHint')}</small></button>
@@ -242,7 +236,7 @@ async function startWorkout(i){
   const ex=d.exercises.filter(e=>e.name.trim()).map(e=>{
     const g=suggest(e),last=g.last,lower=exType(e)==='lower';
     // v29: reps always start at the plan's target; what was done last time stays visible in the 'Last' line. Weights still recall per set.
-    const w=g.w||'',r=+e.repMin||8;
+    const w=g.w===''||g.w==null?'':g.w,r=+e.repMin||8;
     const wN=n=>g.wAt?(g.wAt(n)||''):w,rN=()=>r;
     const lastTxt=last?last.sets.map(s=>`${fmtW(s.w)||0}×${s.r}`).join(', '):'';
     return{id:e.id,oldId:e.oldId,type:e.type,name:e.name,lower,repMin:+e.repMin,repMax:+e.repMax,rest:restOf(e),note:e.note,last:lastTxt,sets:[...Array(Math.max(1,+e.sets||1))].map((_,n)=>({w:wN(n),sw:wN(n),r:rN(n),done:false,ws:'s'}))}});
@@ -256,11 +250,11 @@ async function startWorkout(i){
 // Finish, discard and sign-out all go through here so a later sync cannot revive the session.
 function endSession(){markSessionCleared();stopTimer();if(db().active){db().active=null;Store.save()}
   if(typeof Sync!=='undefined'&&Sync.on())Sync.now()} // push active:cleared + history immediately so a second device cannot revive this session
-// Mark every unticked set done, filling blanks with the previous set's weight or the recommended weight, and the rep target.
+// Mark every unticked set done. A blank weight takes the previous set's weight if that one was filled in; otherwise it stays blank (saved as 0). Blank reps take the rep target.
 function fillRemaining(a){const pl=Store.plan(a.planId),day=pl&&pl.days[a.dayIndex];
   a.exercises.forEach(le=>{const pe=day&&day.exercises.find(e=>e.name===le.name);
     le.sets.forEach((st,k)=>{if(st.done)return;
-      if(st.w===''||st.w==null){const prev=k>0?le.sets[k-1].w:'';st.w=prev!==''&&prev!=null?prev:(pe?((g=>g.wAt?g.wAt(k):g.w)(suggest(pe))):0);st.ws=st.ws||'s'}
+      if(st.w===''||st.w==null){const prev=k>0?le.sets[k-1].w:'';st.w=prev!==''&&prev!=null?prev:'';st.ws=st.ws||'s'}
       if(st.r===''||st.r==null)st.r=pe?(+pe.repMin||8):8;
       st.done=true})});Store.save()}
 async function finishFlow(){const a=db().active;if(!a)return;

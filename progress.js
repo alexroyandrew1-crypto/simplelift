@@ -35,7 +35,7 @@ function pgSummary(S){
   const pct=Math.min(100,Math.round(S.n/S.goal*100)),u=esc(U());
   const restN=S.dots.filter(x=>x==='r').length,goldN=S.dots.filter(x=>x==='g').length,cardN=S.dots.filter(x=>x==='c'||x==='g').length;
   const weekAria=tA('pg.tWk')+': '+S.n+' / '+S.goal+(restN?'; '+restN+' '+tA('pg.rest'):'')+(cardN?'; '+tA('cd.ariaDays',{n:cardN}):'')+(goldN?'; '+tA('cd.ariaGold',{n:goldN}):'');
-  return `<div class="card pghero" id="pgSummary"><div class="pgkick"><span aria-hidden="true">🔥</span> ${S.streak?t('pg.streakN',{n:S.streak}):t('pg.streak0')}</div>
+  return `<div class="card pghero" id="pgSummary"><div class="pgkick"><span aria-hidden="true">🔥</span> ${S.streak?t('pg.streakN',{n:S.streak}):S.best>0?t('pg.streakEnded',{n:num(S.best)}):t('pg.streak0')}</div>
     <h2 class="pghead">${head}</h2><div class="pgdays" role="img" aria-label="${weekAria}">${days}</div>
     <div class="pgstats"><div class="pgst"><div class="pgv">${num(S.n)}<small> / ${num(S.goal)}</small></div><div class="pgl">${t('pg.tWk')}</div><div class="pgbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${tA('pg.tWk')}"><i style="width:${pct}%"></i></div></div>
       <div class="pgst"><div class="pgv">${num(S.streak)}<small> ${t('pg.day')}</small></div><div class="pgl">${t('pg.tStreak')}</div><div class="pgdl">${t('pg.best',{n:num(S.best)})}</div></div>

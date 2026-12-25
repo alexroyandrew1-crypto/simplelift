@@ -148,7 +148,7 @@ async function main() {
 
     // ---------- AI wizard: 10 questions + review, split, days + weekdays, multi equipment (no cardio questions) ----------
     r = await page.evaluate(() => { ACT.ai(); return {steps: AI_STEPS.length, keys: AI_STEPS.map(s => s.key).join(','), head: document.querySelector('.wiz-step').textContent}; });
-    check(r.steps === 10 && r.keys === 'goal,experience,split,days,minutes,equipment,focus,injuries,intensity,alternates' && r.head === 'Step 1 of 11', 'wizard: 10 questions + review (' + r.keys + ')');
+    check(r.steps === 7 && r.keys === 'goal,experience,split,days,minutes,equipment,extras' && r.head === 'Step 1 of 8', 'wizard: 6 questions + one optional screen + review (' + r.keys + ')');
     // v50: tapping an option only selects it (green, same step); single-select replaces; only Next advances
     await clickAct(page, 'aiPick', '[data-v="strength"]'); await clickAct(page, 'aiPick', '[data-v="muscle"]');
     r = await page.evaluate(() => ({step: ai.step, on: [...document.querySelectorAll('#view [data-act="aiPick"].on')].map(b => b.dataset.v), bg: getComputedStyle(document.querySelector('#view [data-act="aiPick"].on')).backgroundImage}));
@@ -190,14 +190,19 @@ async function main() {
     await clickAct(page, 'aiNext');
     r = await page.evaluate(() => document.querySelector('.wiz-step').parentElement.textContent);
     check(/Optional/.test(r), 'focus is marked Optional');
-    await clickAct(page, 'aiNext'); await clickAct(page, 'aiNext'); // focus, injuries skipped
-    await clickAct(page, 'aiNext'); // rep style skipped
-    check(await page.evaluate(() => ai.step === 9 && ai.a.intensity == null), 'optional rep style can be skipped');
-    await clickAct(page, 'aiPick', '[data-v="yes"]');
-    check(await page.evaluate(() => ai.step === 9 && ai.a.alternates === 'yes'), 'alternates: a tap selects only');
+    r = await page.evaluate(() => ({step: ai.step, groups: [...document.querySelectorAll('.wizextra h3')].map(h => h.textContent), inj: !!document.querySelector('#aiText'), head: document.querySelector('.wiz-step').textContent}));
+    check(r.step === 6 && r.groups.length === 4 && r.inj && r.head === 'Step 7 of 8', 'the four optional questions share one screen (' + r.groups.join(' | ') + ')');
+    await page.screenshot({path: path.join(ART, 'wizard-optional-one-screen.png'), fullPage: true});
+    await clickAct(page, 'aiNext'); // optional screen skipped
+    check(await page.evaluate(() => ai.step === 7 && ai.a.intensity == null), 'the optional screen can be skipped');
+    await clickAct(page, 'aiPrev');
+    await clickAct(page, 'aiPick', '[data-k="focus"][data-v="chest"]');
+    await page.evaluate(() => { const tx = document.querySelector('#aiText'); tx.value = 'sore left knee'; tx.dispatchEvent(new Event('input', {bubbles: true})); });
+    await clickAct(page, 'aiPick', '[data-k="alternates"][data-v="yes"]');
+    check(await page.evaluate(() => ai.step === 6 && ai.a.alternates === 'yes' && ai.a.focus.join() === 'chest' && ai.a.injuries === 'sore left knee'), 'optional screen: taps select only, and the injuries text is kept');
     await clickAct(page, 'aiNext');
     r = await page.evaluate(() => ({step: ai.step, rows: [...document.querySelectorAll('.recap-list li')].map(li => li.querySelector('span').textContent + '=' + li.querySelector('b').textContent)}));
-    check(r.step === 10 && r.rows.includes('Split=Push / Pull / Legs') && r.rows.includes('Schedule=4 lift days · Mon, Tue, Thu, Fri') && r.rows.includes('Equipment=Barbell, Dumbbells, Bodyweight') && !r.rows.some(x => /^Cardio/.test(x)) && r.rows.includes('Alternates=Include A or B swaps'), 'review recap lists every answer (' + r.rows.join(' | ') + ')');
+    check(r.step === 7 && r.rows.includes('Split=Push / Pull / Legs') && r.rows.includes('Schedule=4 lift days · Mon, Tue, Thu, Fri') && r.rows.includes('Equipment=Barbell, Dumbbells, Bodyweight') && !r.rows.some(x => /^Cardio/.test(x)) && r.rows.includes('Alternates=Include A or B swaps'), 'review recap lists every answer (' + r.rows.join(' | ') + ')');
     r = await page.evaluate(() => { const x = aiAnswers(ai.a); return x; });
     check(r.split === 'ppl' && !('cardioDays' in r) && !('cardioType' in r) && r.schedule === 'week' && r.weekdays.join() === '0,1,3,4' && r.equipment.join() === 'barbell,dumbbells,bodyweight' && r.alternates === true && r.intensity === 'auto', 'the AI request carries split, schedule, weekdays, equipment list, rep style and alternates');
     await clickAct(page, 'aiQuick');
