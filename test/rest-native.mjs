@@ -74,7 +74,7 @@ async function main() {
     window.Capacitor = {Plugins: {LocalNotifications: {}}};
     for (const n of ['schedule', 'cancel', 'createChannel', 'checkPermissions', 'requestPermissions', 'removeAllDeliveredNotifications']) window.Capacitor.Plugins.LocalNotifications[n] = rec(n);
   });
-  await page.goto('http://127.0.0.1:' + PORT + '/', {waitUntil: 'domcontentloaded'});
+  await page.goto('http://127.0.0.1:' + PORT + '/?dev=1', {waitUntil: 'domcontentloaded'});
   await seed(page);
   await page.evaluate(() => localStorage.setItem('simplelift_bgalert', '1'));
   await page.reload({waitUntil: 'networkidle2'});

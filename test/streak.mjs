@@ -345,7 +345,7 @@ test('browser: finishing a workout saves its start time, and Progress puts the c
     const plan = {id: 'p1', name: 'Plan', created: 1, next: 0, days: [{id: 'd1', name: 'Push', rest: false, exercises: [{id: 'e1', name: 'Bench Press', sets: 2, repMin: 8, repMax: 10, weight: 135, rest: 90}]}]};
     const active = {id: 'a-late', planId: 'p1', planName: 'Plan', dayIndex: 0, dayName: 'Push', started, focus: 0, rev: 0, order: [0],
       exercises: [{id: 'e1', name: 'Bench Press', lower: false, repMin: 8, repMax: 10, rest: 90, sets: [{w: 135, r: 8, done: true, ws: 'm'}, {w: 135, r: 8, done: true, ws: 'm'}]}]};
-    await page.goto(`http://127.0.0.1:${port}/`, {waitUntil: 'load'});
+    await page.goto(`http://127.0.0.1:${port}/?dev=1`, {waitUntil: 'load'});
     await page.evaluate((plan, active, LEGAL_V) => {
       localStorage.clear();
       localStorage.setItem('simplelift_terms', JSON.stringify({v: LEGAL_V, at: new Date().toISOString()}));

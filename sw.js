@@ -5,15 +5,21 @@
 // Language files (lang-xx.js) are cached on first use in the versioned cache. On each update the new version
 // re-downloads the languages the old cache had, so a non-English phone stays translated offline after updating.
 // OCR files (big, rarely change) are cache-first in their own cache and cached on first use.
-const C='simplelift-v51',OCR='simplelift-ocr-1';
-const FILES=['./','index.html','delete.html','config.js','legal.js','i18n.js','style.css','library.js','store.js','generator.js','parser.js','changes.js','ocr.js','watch.js','sync.js','live.js','errors.js','restalert.js','applinks.js','app-shell.js','app-views.js','app-workout.js','app-session.js','app-actions.js','keypad.js','pins.js','streak.js','progress.js','keepawake.js','alts.js','prebuilt-data.js','prebuilt.js','planshare.js','billing.js','app-boot.js','manifest.json','icon.svg','icon-192.png','icon-512.png','icon-512-maskable.png','apple-touch-icon.png','favicon.ico','favicon-32.png','favicon-16.png'];
+const C='simplelift-v52',OCR='simplelift-ocr-1';
+const FILES=['./','index.html','delete.html','config.js','legal.js','i18n.js','style.css','library.js','store.js','generator.js','parser.js','changes.js','ocr.js','watch.js','sync.js','live.js','errors.js','restalert.js','applinks.js','app-shell.js','app-views.js','app-workout.js','app-session.js','app-actions.js','keypad.js','pins.js','streak.js','progress.js','keepawake.js','alts.js','prebuilt-data.js','prebuilt.js','planshare.js','billing.js','aireport.js','weblock.js','app-boot.js','manifest.json','icon.svg','icon-192.png','icon-512.png','icon-512-maskable.png','apple-touch-icon.png','favicon.ico','favicon-32.png','favicon-16.png'];
 self.addEventListener('install',e=>{e.waitUntil((async()=>{const c=await caches.open(C);await c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})));
   const langs=new Set();for(const k of await caches.keys())if(k!==C&&/^simplelift-v\d+$/.test(k))for(const r of await (await caches.open(k)).keys()){const m=new URL(r.url).pathname.match(/lang-([a-z]{2})\.js$/);if(m)langs.add(m[1])}
   for(const l of langs)await c.add(new Request('lang-'+l+'.js',{cache:'reload'})).catch(()=>{});
   // Pages from v20 and older have no "Update available" bar, so take over right away for them (they show their own reload bar).
-  const old=(await caches.keys()).some(k=>/^simplelift-v(\d+)$/.test(k)&&+k.slice(12)<=20);if(old)self.skipWaiting()})())});
+  const old=(await caches.keys()).some(k=>/^simplelift-v(\d+)$/.test(k)&&+k.slice(12)<=20);if(old)self.skipWaiting();
+  // v52: the website/PWA is now a Google Play landing page. Existing web/PWA users must not keep the old full app from the
+  // waiting worker, so on the website (not the Android app, which serves from localhost) the new version takes over right away.
+  if(!isLocal())self.skipWaiting()})())});
+function isLocal(){return /^(localhost|127\.0\.0\.1|\[::1\])$/.test(self.location.hostname)}
 self.addEventListener('message',e=>{if(e.data==='skipWaiting')self.skipWaiting()});
-self.addEventListener('activate',e=>{e.waitUntil((async()=>{const keep=[C,OCR];for(const k of await caches.keys())if(!keep.includes(k))await caches.delete(k);await self.clients.claim()})())});
+self.addEventListener('activate',e=>{e.waitUntil((async()=>{const keep=[C,OCR];for(const k of await caches.keys())if(!keep.includes(k))await caches.delete(k);await self.clients.claim();
+    // v52: reload open website/PWA tabs so they show the landing page instead of the old app still in memory.
+    if(!isLocal())for(const c of await self.clients.matchAll({type:'window'})){try{const u=new URL(c.url);if(!/delete\.html$/.test(u.pathname)&&c.navigate)await c.navigate(c.url)}catch(err){}}})())});
 self.addEventListener('fetch',e=>{
   const req=e.request;if(req.method!=='GET')return;const url=new URL(req.url);if(url.origin!==location.origin)return;
   if(url.pathname.includes('/ocr/')){e.respondWith(caches.open(OCR).then(async c=>{const hit=await c.match(req);if(hit)return hit;const res=await fetch(req);if(res.ok)c.put(req,res.clone());return res}));return}

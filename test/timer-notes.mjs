@@ -67,7 +67,7 @@ async function openApp(browser, perm, extra) {
   await page.setViewport({width:390, height:844, deviceScaleFactor:1});
   page.on('pageerror', e => { failed++; console.log('PAGEERROR', e.message); });
   await page.evaluateOnNewDocument(bootScript(perm));
-  await page.goto('http://127.0.0.1:'+PORT+'/', {waitUntil:'domcontentloaded'});
+  await page.goto('http://127.0.0.1:'+PORT+ '/?dev=1', {waitUntil:'domcontentloaded'});
   await page.evaluate((plan, extra) => {
     localStorage.clear();
     localStorage.setItem('simplelift_terms', JSON.stringify({v: LEGAL.v, at: new Date().toISOString()}));

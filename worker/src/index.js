@@ -11,7 +11,7 @@ const passesFor = env => Math.max(1, Math.min(3, +(env.PBKDF2_PASSES || 2))); //
 const CODE_LIFE = 15 * 6e4;             // email codes: 15 minutes
 const CODE_TRIES = 5;                    // wrong guesses before a code is burned
 // Per IP unless rateLimit is given a key. There is no global pairing cap: one caller must not be able to block pairing for everyone.
-const LIMITS = { planshare: [30, 3600], planshareGet: [300, 3600], mail1: [1, 60], mailH: [5, 3600], verify: [20, 900], reset: [20, 900], forgot: [10, 3600], register: [5, 3600], login: [10, 900], loginEmail: [10, 900], claim: [20, 900], claimAcct: [20, 900], pairreq: [10, 900], pairreqDev: [10, 900], delacct: [10, 900] }; // [max, windowSec]
+const LIMITS = { aiReport: [10, 3600], planshare: [30, 3600], planshareGet: [300, 3600], mail1: [1, 60], mailH: [5, 3600], verify: [20, 900], reset: [20, 900], forgot: [10, 3600], register: [5, 3600], login: [10, 900], loginEmail: [10, 900], claim: [20, 900], claimAcct: [20, 900], pairreq: [10, 900], pairreqDev: [10, 900], delacct: [10, 900] }; // [max, windowSec]
 const PAIR_FAIL_MAX = CODE_TRIES; // wrong pairing guesses per account and per code before that code is burned
 const PAIR_FAIL_WIN = 900;
 
@@ -19,6 +19,7 @@ import { AI_MAX_TEXT, AI_MAX_TOKENS, AI_TIMEOUT_MS, SCHEMA, normPlan, normAnswer
 import { HttpError } from './errors.js';
 import { googleVerify } from './play-billing.js';
 import { createShare, readShare, sharePage, assetLinks } from './plan-share.js';
+import { saveReport } from './ai-report.js';
 import { LIVE_MAX_BODY, validateSnap, saveSnap, readSnap, readCheckMode, readAutoDetect, normMode, serverNow } from './live-routes.js';
 import { watchPlanRoutes, activeDayExact } from './watch-plans.js';
 import { watchSettingsRoutes, attachWatchSettings, readWatchSettings } from './watch-settings.mjs';
@@ -676,6 +677,7 @@ export default {
       if (plans) return withCors(plans, h);
       const pm = req.method === 'POST' && path.match(/^\/admin\/users\/([a-f0-9]{1,64})\/plan$/);
       if (req.method === 'POST' && path === '/plans/share') return json(await createShare(req, env, { body, rateLimit, now }), 200, h);
+      if (req.method === 'POST' && path === '/ai/report') return json(await saveReport(req, env, { body, rateLimit, now, userIdFromBearer: authFns.userIdFromBearer }), 200, h);
       const sg = req.method === 'GET' && path.match(/^\/plans\/share\/([A-Za-z0-9]{1,20})$/);
       if (sg) { await rateLimit(env, req, 'planshareGet'); const plan = await readShare(env, sg[1], now); if (!plan) throw new HttpError(404, 'Plan not found', 'not_found'); return json({ plan }, 200, h); }
       const fn = pm ? (rq, e) => setPlan(rq, e, pm[1]) : routes[`${req.method} ${path}`];

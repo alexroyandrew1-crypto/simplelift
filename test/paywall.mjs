@@ -49,7 +49,7 @@ async function main() {
         acknowledge: async o => { window.__acks.push(o.purchaseToken); return { ok: true, code: 0 }; },
         addListener: () => ({ remove() {} }) } } };
     }, native, purchases, fail, SAMPLE);
-    await page.goto('http://127.0.0.1:' + PORT + '/' + query, { waitUntil: 'domcontentloaded' });
+    await page.goto('http://127.0.0.1:' + PORT + '/' + (query ? query + '&dev=1' : '?dev=1'), { waitUntil: 'domcontentloaded' });
     await page.evaluate((legal, cache, plan, PLANX) => {
       localStorage.clear();
       localStorage.setItem('simplelift_lang', 'en'); localStorage.setItem('simplelift_lang_toast', 'en');

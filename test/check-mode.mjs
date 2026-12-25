@@ -52,7 +52,7 @@ async function openApp(browser, port, lang) {
   const page = await browser.newPage();
   await page.setViewport({width: 390, height: 844, deviceScaleFactor: 2});
   page.on('pageerror', e => console.log('PAGEERROR', e.message));
-  await page.goto('http://127.0.0.1:' + port + '/', {waitUntil: 'domcontentloaded'});
+  await page.goto('http://127.0.0.1:' + port + '/?dev=1', {waitUntil: 'domcontentloaded'});
   await page.evaluate((plan, lang) => {
     localStorage.setItem('simplelift_terms', JSON.stringify({v: LEGAL.v, at: new Date().toISOString()}));
     localStorage.setItem('simplelift_lang', lang);

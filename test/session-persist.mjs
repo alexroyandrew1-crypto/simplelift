@@ -79,7 +79,7 @@ async function openApp(browser) {
   await page.setViewport({width:390, height:844, deviceScaleFactor:1});
   page.on('pageerror', e => console.log('PAGEERROR', e.message));
   await page.evaluateOnNewDocument(bootScript());
-  await page.goto('http://127.0.0.1:'+PORT+'/', {waitUntil:'domcontentloaded'});
+  await page.goto('http://127.0.0.1:'+PORT+ '/?dev=1', {waitUntil:'domcontentloaded'});
   await page.evaluate(plan => {
     localStorage.setItem('simplelift_terms', JSON.stringify({v: LEGAL.v, at: new Date().toISOString()}));
     localStorage.setItem('simplelift_lang', 'en');
@@ -219,7 +219,7 @@ async function main() {
   const reopened = await browser.newPage();
   await reopened.setViewport({width:390, height:844});
   await reopened.evaluateOnNewDocument(bootScript());
-  await reopened.goto('http://127.0.0.1:'+PORT+'/', {waitUntil:'domcontentloaded'});
+  await reopened.goto('http://127.0.0.1:'+PORT+ '/?dev=1', {waitUntil:'domcontentloaded'});
   await reopened.waitForFunction(() => document.querySelector('#title') && document.querySelector('#title').textContent === 'Workout', {timeout:8000});
   const re = await reopened.evaluate(() => {
     const a = Store.db.active;

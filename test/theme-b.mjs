@@ -70,7 +70,7 @@ async function main() {
     await page.setViewport(vp);
     page.on('pageerror', e => { errs.push(e.message); console.log('PAGEERROR', e.message); });
     await page.evaluateOnNewDocument(() => { window.fetch = async () => new Response('{}', {status: 200}); });
-    await page.goto('http://127.0.0.1:' + PORT + '/', {waitUntil: 'domcontentloaded'});
+    await page.goto('http://127.0.0.1:' + PORT + '/?dev=1', {waitUntil: 'domcontentloaded'});
     await page.evaluate((lang, seed) => { localStorage.clear(); localStorage.setItem('simplelift_lang', lang); localStorage.setItem('simplelift_lang_toast', lang);
       if (seed === 'old') localStorage.setItem('simplelift_terms', JSON.stringify({v: '0-old', at: '2025-01-01T00:00:00Z'}));
       if (seed === true) { localStorage.setItem('simplelift_terms', JSON.stringify({v: LEGAL.v, at: new Date().toISOString()}));

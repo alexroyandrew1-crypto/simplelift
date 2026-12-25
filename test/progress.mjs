@@ -74,7 +74,7 @@ async function openApp(browser, {hist, settings = {}, lang = 'en', width = 390, 
         return s; }}});
     }
   }, mock);
-  await page.goto('http://127.0.0.1:' + PORT + '/', {waitUntil: 'domcontentloaded'});
+  await page.goto('http://127.0.0.1:' + PORT + '/?dev=1', {waitUntil: 'domcontentloaded'});
   await page.evaluate((plan, hist, lang, settings) => {
     localStorage.clear();
     localStorage.setItem('simplelift_terms', JSON.stringify({v: LEGAL.v, at: new Date().toISOString()}));
@@ -229,7 +229,7 @@ async function main() {
       Object.defineProperty(navigator, 'wakeLock', {configurable: true, value: {request: async () => { window.__wl.requests++; return {release: async () => {}, addEventListener() {}}; }}});
     });
     await pn.setViewport({width: 390, height: 844});
-    await pn.goto('http://127.0.0.1:' + PORT + '/', {waitUntil: 'domcontentloaded'});
+    await pn.goto('http://127.0.0.1:' + PORT + '/?dev=1', {waitUntil: 'domcontentloaded'});
     await pn.evaluate((plan, hist) => { localStorage.clear(); localStorage.setItem('simplelift_terms', JSON.stringify({v: LEGAL.v, at: new Date().toISOString()})); localStorage.setItem('simplelift_lang', 'en'); localStorage.setItem('simplelift_lang_toast', 'en');
       localStorage.setItem('simplelift_v1', JSON.stringify({version: 1, settings: {units: 'lb', unitsChosen: true}, plans: [plan], activePlanId: 'p1', history: hist, active: null, updatedAt: 1})); }, PLAN, sampleLog());
     await pn.reload({waitUntil: 'domcontentloaded'});
