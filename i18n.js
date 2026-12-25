@@ -1040,6 +1040,13 @@ const D={en:{
 "errlog.export": "Export error log",
 "errlog.clear": "Clear error log",
 "errlog.cleared": "Error log cleared",
+"pb.title": "Pre-built plans",
+"pb.matches": "Your matches",
+"pb.preview": "Plan preview",
+"pb.card": "Pre-built plans",
+"pb.new": "NEW",
+"pb.cardH": "Answer 5 quick questions to find one of 100+ ready-made weekly plans",
+"ps.title": "Shared plan",
 }};
 let cur='en';
 const ls={get(k){try{return G.localStorage?G.localStorage.getItem(k):null}catch(e){return null}},

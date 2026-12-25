@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS shared_plans (
+  id TEXT PRIMARY KEY,
+  plan TEXT NOT NULL,
+  created INTEGER NOT NULL,
+  expires INTEGER NOT NULL
+);

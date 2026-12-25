@@ -11,13 +11,14 @@ const passesFor = env => Math.max(1, Math.min(3, +(env.PBKDF2_PASSES || 2))); //
 const CODE_LIFE = 15 * 6e4;             // email codes: 15 minutes
 const CODE_TRIES = 5;                    // wrong guesses before a code is burned
 // Per IP unless rateLimit is given a key. There is no global pairing cap: one caller must not be able to block pairing for everyone.
-const LIMITS = { mail1: [1, 60], mailH: [5, 3600], verify: [20, 900], reset: [20, 900], forgot: [10, 3600], register: [5, 3600], login: [10, 900], loginEmail: [10, 900], claim: [20, 900], claimAcct: [20, 900], pairreq: [10, 900], pairreqDev: [10, 900], delacct: [10, 900] }; // [max, windowSec]
+const LIMITS = { planshare: [30, 3600], planshareGet: [300, 3600], mail1: [1, 60], mailH: [5, 3600], verify: [20, 900], reset: [20, 900], forgot: [10, 3600], register: [5, 3600], login: [10, 900], loginEmail: [10, 900], claim: [20, 900], claimAcct: [20, 900], pairreq: [10, 900], pairreqDev: [10, 900], delacct: [10, 900] }; // [max, windowSec]
 const PAIR_FAIL_MAX = CODE_TRIES; // wrong pairing guesses per account and per code before that code is burned
 const PAIR_FAIL_WIN = 900;
 
-import { AI_MAX_TEXT, AI_MAX_TOKENS, AI_TIMEOUT_MS, SCHEMA, normPlan, normAnswers, messages, costMicros, worstMicros, worstImageMicros, capMicros, AI_MAX_IMAGE_BODY, AI_MAX_IMAGE_BYTES, AI_MAX_IMAGES, IMAGE_MIMES, utcDay, resetsAt, aiLang } from './ai.js';
+import { AI_MAX_TEXT, AI_MAX_TOKENS, AI_TIMEOUT_MS, SCHEMA, normPlan, normAnswers, normEdit, messages, costMicros, worstMicros, worstImageMicros, capMicros, AI_MAX_IMAGE_BODY, AI_MAX_IMAGE_BYTES, AI_MAX_IMAGES, IMAGE_MIMES, utcDay, resetsAt, aiLang } from './ai.js';
 import { HttpError } from './errors.js';
 import { googleVerify } from './play-billing.js';
+import { createShare, readShare, sharePage, assetLinks } from './plan-share.js';
 import { LIVE_MAX_BODY, validateSnap, saveSnap, readSnap, readCheckMode, readAutoDetect, normMode, serverNow } from './live-routes.js';
 import { watchPlanRoutes, activeDayExact } from './watch-plans.js';
 import { watchSettingsRoutes, attachWatchSettings, readWatchSettings } from './watch-settings.mjs';
@@ -265,7 +266,7 @@ async function aiCall(req, env, kind) {
   if (!pu || pu.plan !== 'paid') throw new HttpError(403, 'AI building is a paid extra; the built-in builder is free.', 'not_paid');
   const b = await body(req, kind === 'image' ? AI_MAX_IMAGE_BODY : 65536);
   let input;
-  if (kind === 'plan') input = normAnswers(b.answers);
+  if (kind === 'plan') { input = normAnswers(b.answers); const ed = normEdit(b.edit); if (ed) input.edit = ed; }
   else if (kind === 'image') {
     // one picture ({image}) or several ({images:[...]}, max AI_MAX_IMAGES); each is checked on its own
     if (Array.isArray(b.images)) {
@@ -653,6 +654,15 @@ export default {
     // v22: country for the app's automatic language pick. Read from Cloudflare's own connection data only; never stored or logged.
     if (req.method === 'GET' && path === '/geo') { const c = String((req.cf && req.cf.country) || req.headers.get('CF-IPCountry') || '').toUpperCase();
       return json({ country: /^[A-Z]{2}$/.test(c) && c !== 'XX' && c !== 'T1' ? c : null }, 200, h); }
+    // Shared plan links (see src/plan-share.js)
+    if (path === '/.well-known/assetlinks.json' && req.method === 'GET') return new Response(assetLinks(env), { status: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600' } });
+    const sp = req.method === 'GET' && path.match(/^\/p\/([A-Za-z0-9]{1,20})$/);
+    if (sp) {
+      let plan = null; try { plan = await readShare(env, sp[1], now); } catch (e) { console.error('share read failed'); }
+      const app = env.SHARE_APP_URL ? String(env.SHARE_APP_URL).replace(/\/+$/, '') + '/?share=' + encodeURIComponent(sp[1]) : '';
+      return new Response(sharePage(plan, sp[1], app), { status: plan ? 200 : 404, headers: { ...h, 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
+        'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:" } });
+    }
     if (req.method === 'GET' && path === '/admin') return new Response(ADMIN_HTML, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY',
       'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'" } });
     try {
@@ -665,6 +675,9 @@ export default {
       const plans = await watchPlanRoutes(req, env, authFns);
       if (plans) return withCors(plans, h);
       const pm = req.method === 'POST' && path.match(/^\/admin\/users\/([a-f0-9]{1,64})\/plan$/);
+      if (req.method === 'POST' && path === '/plans/share') return json(await createShare(req, env, { body, rateLimit, now }), 200, h);
+      const sg = req.method === 'GET' && path.match(/^\/plans\/share\/([A-Za-z0-9]{1,20})$/);
+      if (sg) { await rateLimit(env, req, 'planshareGet'); const plan = await readShare(env, sg[1], now); if (!plan) throw new HttpError(404, 'Plan not found', 'not_found'); return json({ plan }, 200, h); }
       const fn = pm ? (rq, e) => setPlan(rq, e, pm[1]) : routes[`${req.method} ${path}`];
       if (!fn) return json({ error: 'Not found' }, 404, h);
       return json(await fn(req, env), 200, h);

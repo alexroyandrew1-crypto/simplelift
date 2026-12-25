@@ -91,7 +91,8 @@ function pop(){
   else if(db().active&&route.v!=='session'&&route.v!=='home')route={v:'session',p:{}};
   else route={v:'home',p:{}};
   afterNav()}
-async function back(){if(route.v==='ai'&&ai&&ai.step>0){ACT.aiPrev();return} // one wizard step back, answers kept
+async function back(){if(route.v==='ai'&&ai&&ai.step>0){ACT.aiPrev();return}
+  if(route.v==='pbQ'&&typeof PB!=='undefined'&&PB.S.step>0){ACT.pbBack();return} // one wizard step back, answers kept
   // back from a new plan to the wizard / paste screen it came from: not leaving the flow, the answers are still there
   const toFlow=route.v==='editor'&&draft&&draft._new&&stack.length&&/^(ai|paste)$/.test(stack[stack.length-1].v);
   if(!toFlow&&(route.v==='editor'||(route.v==='day'&&route.p.direct))&&!await guard())return;if(toFlow)draftSnap=snap(draft);pop()}
