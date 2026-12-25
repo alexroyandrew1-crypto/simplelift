@@ -42,3 +42,13 @@ export function artifactDir(name) {
   fs.mkdirSync(dir, { recursive: true });
   return dir;
 }
+
+// v49: the shipped config.js has WATCH_ENABLED=false (watch features hidden). Tests that cover the dormant watch code serve
+// config.js with the flag turned on. test/watch-hidden.mjs serves it untouched to check the flag-off app.
+export function pipeFile(file, res, { watch = true } = {}) {
+  if (watch && path.basename(file) === 'config.js') {
+    res.end(fs.readFileSync(file, 'utf8').replace('const WATCH_ENABLED=false', 'const WATCH_ENABLED=true'));
+    return;
+  }
+  fs.createReadStream(file).pipe(res);
+}

@@ -9,7 +9,7 @@ const SET_SECS={
   customize:{title:'sec.customize',hint:'sec.customizeHint'},
   workout:{title:'sec.work',hint:'sec.workHint'},
   account:{title:'title.account',hint:'sec.accountHint'},
-  devices:{title:'sec.devices',hint:'sec.devicesHint'},
+  ...(WATCH_ENABLED?{devices:{title:'sec.devices',hint:'sec.devicesHint'}}:{}),
   data:{title:'sec.dataSupport',hint:'sec.dataSupportHint'}
 };
 const VIEWS={
@@ -44,12 +44,14 @@ editor(){
   const A=p._ai;const aiN=A&&(A.ai||A.note)?`<div class="mut ainote">${A.ai?`${AI_TAG} ${t('ai.madeWith')}${A.remaining!=null?` · ${t('ai.left',{n:A.remaining})}`:''} · <a class="aireport" data-act="aiReport" href="${esc(aiReportHref(p.name))}">⚑ ${t('ai.report')}</a>`:`ⓘ ${esc(A.note)}`}</div>`:'';
   return aiN+iss+`<label for="plName">${t('ed.name')}</label><input id="plName" data-bind="name" value="${esc(p.name)}" placeholder="${tA('ed.namePh')}">
   <label for="plNotes">${t('ed.notes')}</label><textarea id="plNotes" data-bind="notes" rows="2" placeholder="${tA('optional')}">${esc(p.notes||'')}</textarea>
+  ${tplCard(p)}
   <h3 class="sec-sm">${t('ed.days')}</h3><div class="mut">${t('ed.daysHint')}</div>
+  ${schedCard(p)}
   ${p.days.map((d,i)=>`<div class="card dayrow" style="--dc:${esc(dayColor(d))}"><div class="row"><button class="grow plain" data-act="openDay" data-i="${i}">
     <h3>${esc(d.name)} ${d.rest?`<span class="tag">${t('rest')}</span>`:''}</h3>
     <span class="mut">${d.rest?t('ed.recovery'):d.exercises.length?esc(d.exercises.map(e=>I18N.exName(e.name)).join(', ')):t('ed.noEx')}</span></button>
     <div class="col"><button class="icon-btn sm" data-act="dayUp" data-i="${i}" aria-label="${tA('ed.moveUp',{name:d.name})}">▲</button><button class="icon-btn sm" data-act="dayDown" data-i="${i}" aria-label="${tA('ed.moveDown',{name:d.name})}">▼</button></div></div></div>`).join('')}
-  <div class="grid2"><button class="btn" data-act="addDay">${t('ed.addDay')}</button><button class="btn" data-act="addRest">${t('ed.addRest')}</button></div>
+  <div class="grid2 dayadd"><button class="btn" data-act="addDay">${t('ed.addDay')}</button><button class="btn" data-act="addRest">${t('ed.addRest')}</button></div>
   ${req}${foot(`<button class="btn acc" data-act="savePlan">${t('ed.save')}</button>`)}`;
 },
 day({i,direct}){
@@ -57,7 +59,8 @@ day({i,direct}){
   return `<label for="dName">${t('day.name')}</label><input id="dName" data-bind="day.name" value="${esc(d.name)}">
   <div class="between mt3"><span>${t('day.rest')}</span><button class="chip ${d.rest?'on':''}" data-act="toggleRest" aria-pressed="${!!d.rest}">${d.rest?t('yes'):t('no')}</button></div>
   ${d.rest?'':d.exercises.map((e,j)=>`<div class="ex">
-    <div class="ac"><label for="exn${j}">${t('day.exercise')}</label><input id="exn${j}" data-bind="ex.${j}.name" data-ac="${j}" value="${esc(I18N.exName(e.name))}" placeholder="${tA('day.exPh')}" autocomplete="off"><div class="aclist" id="ac${j}" hidden></div></div>
+    <div class="ac"><label for="exn${j}">${t('day.exercise')}</label><input id="exn${j}" data-bind="ex.${j}.name" data-ac="${j}" value="${esc(I18N.exName(exPrimary(e.name)))}" placeholder="${tA('day.exPh')}" autocomplete="off"><div class="aclist" id="ac${j}" hidden></div></div>
+    <label for="exalt${j}">${t('day.alt')} <span class="mut">(${t('optionalLc')})</span></label><input id="exalt${j}" class="altin" data-bind="ex.${j}.alt" value="${esc(exAltPart(e.name))}" placeholder="${tA('day.altPh')}" autocomplete="off">
     <div class="grid3"><div><label for="exs${j}">${t('sets')}</label><input id="exs${j}" type="number" inputmode="numeric" min="1" data-bind="ex.${j}.sets" value="${esc(e.sets)}"></div>
     <div><label for="exa${j}">${t('day.repMin')}</label><input id="exa${j}" type="number" inputmode="numeric" data-bind="ex.${j}.repMin" value="${esc(e.repMin)}"></div>
     <div><label for="exb${j}">${t('day.repMax')}</label><input id="exb${j}" type="number" inputmode="numeric" data-bind="ex.${j}.repMax" value="${esc(e.repMax)}"></div></div>
@@ -74,19 +77,22 @@ day({i,direct}){
 },
 ai(){
   const S=AI_STEPS,N=S.length+1,n=ai.step+1;
-  const head=`<div class="between"><span class="wiz-step">${t('wiz.step',{n,N})}</span>${n<N?`<span class="mut">${n===6||n===7?t('optional'):''}</span>`:''}</div>${aiHasAnswers()&&!ai.busy?`<div class="right"><button class="linkbtn" data-act="flowRestart" data-f="ai">↺ ${t('wiz.startOver')}</button></div>`:''}<div class="progress" role="progressbar" aria-valuemin="1" aria-valuemax="${N}" aria-valuenow="${n}"><i style="width:${n/N*100}%"></i></div>`;
+  const head=`<div class="between"><span class="wiz-step">${t('wiz.step',{n,N})}</span>${n<N?`<span class="mut">${S[ai.step].opt?t('optional'):''}</span>`:''}</div>${aiHasAnswers()&&!ai.busy?`<div class="right"><button class="linkbtn" data-act="flowRestart" data-f="ai">↺ ${t('wiz.startOver')}</button></div>`:''}<div class="progress" role="progressbar" aria-valuemin="1" aria-valuemax="${N}" aria-valuenow="${n}"><i style="width:${n/N*100}%"></i></div>`;
   if(ai.step>=S.length){const busy=ai.busy,locked=isPaidLocked(aiPrecheck());
     const aiB=locked?`<button class="big ghost locked" data-act="aiBuild">🔒 ✨ ${t('wiz.buildAI')}<small>${t('wiz.paidMore')}</small></button>`
       :`<button class="big acc" data-act="aiBuild">✨ ${t('wiz.buildAI')}<small>${t('wiz.tailored')}</small></button>`;
     const qB=`<button class="big ${locked?'acc':'ghost'}" data-act="aiQuick">⚡ ${t('wiz.quick')}<small>${t('wiz.instant')}</small></button>`;
     const pre=aiPrecheck()==='offline'?`<div class="card note">${esc(t('wiz.why.offline'))}</div>`:'';
-    return head+`<h2>${t('wiz.ready')}</h2><div class="card recap"><div class="mut">${t('wiz.yourPlan')}</div><b>${esc(aiGoalLine(ai.a))}</b><div class="mut mt1">${esc(aiSummary(ai.a))}</div></div>
+    return head+`<h2>${t('wiz.ready')}</h2><div class="card recap"><div class="mut">${t('wiz.yourPlan')}</div><b>${esc(aiGoalLine(ai.a))}</b><ul class="recap-list">${aiRecap(ai.a).map(([k,v])=>`<li><span>${esc(k)}</span><b>${esc(v)}</b></li>`).join('')}</ul></div>
     ${busy?`<div class="card center busy"><div class="spin"></div><b>${t('wiz.building')}</b><div class="mut mt1">${t('wiz.takes')}</div><button class="btn full" data-act="aiCancel">${t('cancel')}</button></div>`
     :`${pre}${ai.msg?`<div class="card note">${esc(ai.msg)}</div>`:''}${locked?qB+aiB:aiB+qB}${foot(`<button class="btn" data-act="aiPrev">${t('back')}</button>`)}`}`}
-  const s=S[ai.step],val=ai.a[s.key],on=v=>s.multi?(val||[]).includes(v):val==v,q=t('q.'+s.key),hint=s.hint?t('qh.'+s.key):'';
+  const s=S[ai.step],raw=ai.a[s.key],val=s.multi?(Array.isArray(raw)?raw:raw?[raw]:[]):raw,on=v=>s.multi?val.includes(v):val==v,q=t('q.'+s.key),hint=s.hint?t('qh.'+(s.hint===1?s.key:s.hint)):'';
+  const optsHTML=s.chips?`<div class="alttitle optwrap" role="group" aria-label="${tA('q.'+s.key)}">${s.opts.map(([v,d])=>`<button class="chip ${on(v)?'on':''}" data-act="aiPick" data-v="${esc(v)}" aria-pressed="${on(v)}">${esc(optLabel(s.key,v))}${d?`<small>${esc(t('od.'+s.key+'.'+v))}</small>`:''}</button>`).join('')}</div>`
+    :`<div class="opts${s.grid?' g2':''}">${s.opts.map(([v,d])=>`<button class="big opt ${on(v)?'on':''}" data-act="aiPick" data-v="${esc(v)}" aria-pressed="${on(v)}">${esc(optLabel(s.key,v))}${d?`<small>${esc(t('od.'+s.key+'.'+v))}</small>`:''}</button>`).join('')}</div>`;
+  const extra=s.key==='days'?aiSchedCard(ai.a):'';
   return head+`<h2>${esc(q)}</h2>${hint?`<div class="mut">${esc(hint)}</div>`:''}
   ${s.text?`<label for="aiText" class="sr">${esc(q)}</label><textarea id="aiText" class="mt3" rows="4" placeholder="${tA('wiz.injPh')}">${esc(val||'')}</textarea><div id="injHint" class="mut mt2" aria-live="polite">${injHint(val)}</div>`:''}
-  <div class="opts${s.grid?' g2':''}">${s.opts.map(([v,d])=>`<button class="big opt ${on(v)?'on':''}" data-act="aiPick" data-v="${esc(v)}" aria-pressed="${on(v)}">${esc(optLabel(s.key,v))}${d?`<small>${esc(t('od.'+s.key+'.'+v))}</small>`:''}</button>`).join('')}</div>
+  ${optsHTML}${extra}
   ${foot(`<button class="btn" data-act="aiPrev">${ai.step?t('back'):t('cancel')}</button>`,`<button class="btn acc" data-act="aiNext">${t('next')}</button>`)}`;
 },
 account(){const m=route.p.mode||'in',up=m==='up',a=Sync.a,em=esc(route.p.email||a.email||'');
@@ -95,7 +101,7 @@ account(){const m=route.p.mode||'in',up=m==='up',a=Sync.a,em=esc(route.p.email||
   if(m==='verify')return `<div class="card"><h3>${t('ac.checkEmail')}</h3><div>${t('ac.enterCode')}</div><div class="mut">${t('ac.sentTo',{email:esc(a.email||'')})}</div>${codeIn}
   <button class="btn acc full" data-act="acVerify">${t('ac.verify')}</button>
   <div class="row mt2"><button class="btn" data-act="acResend">${t('ac.resend')}</button><button class="btn" data-act="acOut">${t('ac.signOut')}</button></div>${note}</div>
-  <div class="mut">${t('ac.untilVerify')}</div>`;
+  <div class="mut">${tw('ac.untilVerify')}</div>`;
   if(m==='forgot')return `<div class="card"><h3>${t('ac.forgot')}</h3><div class="mut">${t('ac.forgotHint')}</div>
   <label for="acEmail">${t('ac.email')}</label><input id="acEmail" type="email" autocomplete="email" placeholder="you@example.com" value="${em}">
   <button class="btn acc full" data-act="acForgot">${t('ac.sendCode')}</button>
@@ -176,7 +182,7 @@ session(){
     ${typeof altChips==='function'?altChips(e,j):''}${e.note?`<div class="mut">${esc(e.note)}</div>`:''}${e.last?`<div class="mut">${t('s.last',{v:esc(e.last)})}</div>`:''}
     <div class="set set-head${checks?'':' nock'}" aria-hidden="true"><span>${t('s.set')}</span><span>${U()}</span><span>${t('reps')}</span>${checks?`<span>${t('done')}</span>`:''}</div>
     ${e.sets.map((s,k)=>{const L=tA('s.setN',{name,n:k+1}),sn=setNote(s);return `<div class="set${checks?'':' nock'}"><button type="button" class="setno${sn?' has':''}" data-act="setNote" data-j="${j}" data-k="${k}" aria-label="${sn?tA('sn.edit'):tA('sn.add')}, ${L}"><span>${k+1}</span><small aria-hidden="true">✎</small></button>
-      <div class="step"><button data-act="stp" data-j="${j}" data-k="${k}" data-f="w" data-d="-1" aria-label="${tA('s.lessW')}, ${L}">−</button><input type="number" inputmode="decimal" data-bind="set.${j}.${k}.w" class="${s.ws==='s'?'sugw':''}" value="${esc(s.w===''||s.w==null?'':fmtW(s.w))}" aria-label="${L}, ${tA('s.weightIn',{u:U()})}"><button data-act="stp" data-j="${j}" data-k="${k}" data-f="w" data-d="1" aria-label="${tA('s.moreW')}, ${L}">+</button></div>
+      <div class="step"><button data-act="stp" data-j="${j}" data-k="${k}" data-f="w" data-d="-1" aria-label="${tA('s.lessW')}, ${L}">−</button><input type="number" inputmode="none"${typeof Keypad!=='undefined'?Keypad.roAttr():''} data-bind="set.${j}.${k}.w" class="${s.ws==='s'?'sugw':''}" value="${esc(s.w===''||s.w==null?'':fmtW(s.w))}" aria-label="${L}, ${tA('s.weightIn',{u:U()})}"><button data-act="stp" data-j="${j}" data-k="${k}" data-f="w" data-d="1" aria-label="${tA('s.moreW')}, ${L}">+</button></div>
       <div class="step"><button data-act="stp" data-j="${j}" data-k="${k}" data-f="r" data-d="-1" aria-label="${tA('s.fewerR')}, ${L}">−</button><input type="number" inputmode="numeric" data-bind="set.${j}.${k}.r" value="${esc(s.r)}" aria-label="${L}, ${tA('reps')}"><button data-act="stp" data-j="${j}" data-k="${k}" data-f="r" data-d="1" aria-label="${tA('s.moreR')}, ${L}">+</button></div>
       ${checks?`<button class="done ${s.done?'on':''}" data-act="setDone" data-j="${j}" data-k="${k}" aria-label="${L}, ${tA('done')}" aria-pressed="${!!s.done}">✓</button>`:''}</div>${sn?`<button type="button" class="setnote" data-act="setNote" data-j="${j}" data-k="${k}" aria-label="${tA('sn.edit')}, ${L}"><span aria-hidden="true">📝</span> ${esc(sn)}</button>`:''}`}).join('')}
     <div class="row settools"><button class="btn sm" data-act="setAdd" data-j="${j}">+ ${t('s.set')}</button>${e.sets.length>1?`<button class="btn sm" data-act="setDel" data-j="${j}">− ${t('s.set')}</button>`:''}<button class="btn sm altbtn" data-act="altOpen" data-j="${j}">⇄ ${t('alt.btn')}</button>${mode==='none'||mode==='exercise'?`<button class="btn sm restgo" data-act="restGo" data-j="${j}">${t('cm.rest')}</button>`:''}</div></div>`}).join('')}
@@ -205,6 +211,7 @@ history(p){
 },
 hist({id}){
   const w=db().history.find(x=>x.id===id);if(!w)return`<div class="card">${t('h.notFound')}</div>`;
+  if(typeof pgIsCardio==='function'&&pgIsCardio(w))return cardioHist(w); // v48
   return `<div class="mut">${fmtDate(w.date)} · ${esc(w.planName||'')}</div><h2>${esc(w.dayName)}</h2>
   ${w.exercises.map(e=>`<div class="card"><h3>${esc(I18N.exName(e.name))}</h3>${e.sets.map((s,k)=>`<div class="between"><span class="mut">${t('s.set')} ${k+1}</span><span>${esc(fmtW(s.w)||0)} ${esc(w.units)} × ${esc(s.r)}</span></div>${setNote(s)?`<div class="mut hnote"><span aria-hidden="true">📝</span> ${esc(setNote(s))}</div>`:''}`).join('')||`<div class="mut">${t('h.noSets')}</div>`}</div>`).join('')}
   <button class="btn bad full" data-act="delHist" data-id="${w.id}">${t('h.del')}</button>`;
@@ -229,7 +236,7 @@ settings(p){
     <button class="btn full" data-act="export">${t('set.export')}</button>
     <button class="btn full" data-act="import">${t('set.restore')}</button>
     <button class="btn bad full" data-act="reset">${t('set.reset')}</button></div>`;
-  if(on&&Sync.watchList==null){Sync.listWatches().then(()=>{if(route.v==='settings')render()})}
+  if(WATCH_ENABLED&&on&&Sync.watchList==null){Sync.listWatches().then(()=>{if(route.v==='settings')render()})}
   const wl=Sync.watchList||[];
   const wrows=wl.map(w=>`<div class="between mt2" data-watch="${esc(w.id)}"><div><b>${esc(w.name||w.model||t('watch.unnamed'))}</b>
     <div class="mut">${t('watch.paired')}${w.model?` · ${esc(w.model)}`:''}${w.lastSeen?` · ${t('watch.last',{d:new Date(w.lastSeen).toLocaleString(I18N.locale())})}`:''}</div></div>
@@ -238,7 +245,7 @@ settings(p){
   const watch=`<div class="card" id="watchCard"><h3>${t('sec.watch')}</h3><div class="mut">${on?t('watch.hintOn'):t('pair.signIn')}</div>
     ${on?`<h3 class="mt3">${t('watch.mine')}</h3>${wrows||`<div class="mut" id="watchNone">${t('watch.none')}</div>`}${wsBtn}`:''}
     <button class="btn acc full" data-act="pair">${t('watch.pair')}</button></div>`;
-  const about=`<div class="card"><h3>Simple Lift</h3><div class="mut">${t('set.aboutText')}</div>
+  const about=`<div class="card"><h3>Simple Lift</h3><div class="mut">${tw('set.aboutText')}</div>
     <div class="row wrap mt2">${/^https:\/\//.test(DONATE_URL)&&!isNativeApp()?`<a class="btn sm" href="${esc(DONATE_URL)}" target="_blank" rel="noopener noreferrer">${t('set.donate')}</a>`:''}
     ${/^[^@\s]+@[^@\s]+$/.test(SUPPORT_EMAIL)?`<a class="btn sm" href="mailto:${esc(SUPPORT_EMAIL)}?subject=Simple%20Lift%20support">${t('set.email')}</a>`:''}
     </div></div>
@@ -246,9 +253,12 @@ settings(p){
   if(sec==='customize')return look+units;
   if(sec==='workout')return work;
   if(sec==='account')return acct;
-  if(sec==='devices')return watch;
+  if(sec==='devices'&&WATCH_ENABLED)return watch;
   if(sec==='data')return S('data',t('sec.data'),data)+S('about',t('sec.about'),about)+S('errors',t('sec.errors'),errorLogCard());
-  return `<div class="setlist">${Object.entries(SET_SECS).map(([k,s])=>`<button type="button" class="card plain hrow setsec" id="setSec-${k}" data-act="setSec" data-sec="${k}"><div class="between"><div class="grow"><h3>${t(s.title)}</h3><div class="mut">${t(s.hint)}</div></div><span class="chev" aria-hidden="true">›</span></div></button>`).join('')}</div>`;
+  // v50: Rate / Share Simple Lift (tester suggestions), button only: nothing asks for a rating on its own
+  const share=`<button type="button" class="card plain hrow setsec" id="setRate" data-act="rateApp"><div class="between"><div class="grow"><h3>★ ${t('set.rate')}</h3><div class="mut">${t('set.rateHint')}</div></div><span class="chev" aria-hidden="true">›</span></div></button>
+    <button type="button" class="card plain hrow setsec" id="setShare" data-act="shareApp"><div class="between"><div class="grow"><h3>↗ ${t('set.share')}</h3><div class="mut">${t('set.shareHint')}</div></div><span class="chev" aria-hidden="true">›</span></div></button>`;
+  return `<div class="setlist">${Object.entries(SET_SECS).map(([k,s])=>`<button type="button" class="card plain hrow setsec" id="setSec-${k}" data-act="setSec" data-sec="${k}"><div class="between"><div class="grow"><h3>${t(s.title)}</h3><div class="mut">${t(s.hint)}</div></div><span class="chev" aria-hidden="true">›</span></div></button>`).join('')}${share}</div>`;
 },
 watchSettings(){
   if(!Sync.on())return `<div class="card" id="wsNeed"><div class="mut">${t('pair.signIn')}</div></div>`;

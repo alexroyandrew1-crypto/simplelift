@@ -17,6 +17,7 @@ const PAIR_FAIL_WIN = 900;
 
 import { AI_MAX_TEXT, AI_MAX_TOKENS, AI_TIMEOUT_MS, SCHEMA, normPlan, normAnswers, messages, costMicros, worstMicros, worstImageMicros, capMicros, AI_MAX_IMAGE_BODY, AI_MAX_IMAGE_BYTES, AI_MAX_IMAGES, IMAGE_MIMES, utcDay, resetsAt, aiLang } from './ai.js';
 import { HttpError } from './errors.js';
+import { googleVerify } from './play-billing.js';
 import { LIVE_MAX_BODY, validateSnap, saveSnap, readSnap, readCheckMode, readAutoDetect, normMode, serverNow } from './live-routes.js';
 import { watchPlanRoutes, activeDayExact } from './watch-plans.js';
 import { watchSettingsRoutes, attachWatchSettings, readWatchSettings } from './watch-settings.mjs';
@@ -212,8 +213,9 @@ function merge(server, incoming) {
 const clean = s => String(s || '').replace(/[~,@\/]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
 function fallbackCode(d) {
   const plan = (d.plans || []).find(p => p.id === d.activePlanId) || (d.plans || [])[0]; if (!plan || !plan.days || !plan.days.length) return null;
-  let i = plan.next || 0; for (let k = 0; k < plan.days.length && plan.days[i].rest; k++) i = (i + 1) % plan.days.length;
-  const day = plan.days[i]; if (day.rest) return null;
+  // v48: skip cardio days like rest days (the watch runs lifting days only)
+  let i = plan.next || 0; for (let k = 0; k < plan.days.length && (plan.days[i].rest || plan.days[i].cardio); k++) i = (i + 1) % plan.days.length;
+  const day = plan.days[i]; if (day.rest || day.cardio) return null;
   const toLb = v => Math.round(d.settings && d.settings.units === 'kg' ? (+v || 0) / 0.4536 : (+v || 0));
   const items = (day.exercises || []).filter(e => e.name && e.name.trim()).map(e => [clean(e.name), Math.max(1, Math.min(10, +e.sets || 3)), +e.repMin || 8, toLb(e.weight), Math.round(+e.rest || 90)].join(','));
   return items.length ? ['SL1', clean(day.name) || 'Workout', ...items].join('~') : null;
@@ -383,6 +385,8 @@ const routes = {
     if (!env.ADMIN_TOKEN || !m || !safeEq(await sha256(m[1]), await sha256(env.ADMIN_TOKEN))) throw new HttpError(404, 'Not found');
     return aiStatus(env);
   },
+  // Required subscription: check a Play purchase token with subscriptionsv2 (404 unless BILLING_ENABLED=true).
+  'POST /billing/google/verify': (req, env) => googleVerify(req, env),
   'POST /register': async (req, env) => {
     await rateLimit(env, req, 'register');
     const { email, password } = await body(req);

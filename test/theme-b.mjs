@@ -8,7 +8,7 @@ import path from 'path';
 import os from 'os';
 import vm from 'vm';
 import {fileURLToPath} from 'url';
-import {artifactDir, chromePath} from './browser-env.mjs';
+import {artifactDir, chromePath, pipeFile} from './browser-env.mjs';
 
 const require = createRequire(import.meta.url);
 const puppeteer = require('puppeteer-core');
@@ -23,7 +23,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // ---- static checks ----
 const ver = read('config.js').match(/APP_VERSION='(\d+)'/)[1];
 const cache = read('sw.js').match(/const C='simplelift-v(\d+)'/)[1];
-check(ver === '46' && cache === '46', 'APP_VERSION and the service worker cache are both v46');
+check(+ver >= 46 && cache === ver, 'APP_VERSION and the service worker cache match (v' + ver + ', at least v46)');
 const LANGS = ['en', 'es', 'fr', 'de', 'pt', 'it', 'nl', 'ru', 'tr', 'pl', 'zh', 'ja', 'ko', 'ar', 'hi', 'id'];
 const KEYS = ['lg.hl', 'lg.sub', 'lg.f1', 'lg.f2', 'lg.f3', 'lg.review', 'lg.langPill'];
 for (const l of LANGS) {
@@ -53,7 +53,7 @@ const server = http.createServer((req, res) => {
   if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end('no'); return; }
   const types = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json'};
   res.writeHead(200, {'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store'});
-  fs.createReadStream(file).pipe(res);
+  pipeFile(file, res);
 });
 // WCAG contrast of an rgb() string over an [r,g,b] background.
 function lum([r, g, b]) { return [r, g, b].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0); }

@@ -4,7 +4,17 @@
 const ALERT_KEY='simplelift_alert',ALERTS=['vib','snd','both','off'];
 function alertGet(){const v=localStorage.getItem(ALERT_KEY);return ALERTS.includes(v)?v:'vib'}
 // v42: when the background alert (restalert.js) already owns this rest end, the page skips its own beep so the person gets one alert.
-function restDone(){if(!timer)return;const sid=timer.sid,bg=typeof RestAlert!=='undefined'&&RestAlert.owns(timer.end);if(bg)RestAlert.release();stopTimer();if(typeof Live!=='undefined')Live.push();if(!restOn())return;const a=db().active;if(sid&&(!a||a.id!==sid))return;if(!bg)restAlarm();toast(t('timer.over'))}
+function restDone(row){if(!timer)return;
+  if(!row)row=(timer.rows||[]).find(r=>!r.done&&r.end<=Date.now())||primaryOf(timer);
+  if(!row||row.done)return;
+  const sid=timer.sid,end=row.end,bg=typeof RestAlert!=='undefined'&&RestAlert.owns(end);
+  if(bg)RestAlert.release();
+  row.done=true;
+  if(!(timer.rows||[]).some(r=>!r.done)){if(timer.h)clearInterval(timer.h);timer=null}
+  const a=db().active;if(!sid||(a&&a.id===sid))saveRest();else if(typeof RestAlert!=='undefined')RestAlert.sync();
+  renderTimer();
+  if(typeof Live!=='undefined')Live.push();
+  if(!restOn())return;if(sid&&(!a||a.id!==sid))return;if(!bg)restAlarm();toast(t('timer.over'))}
 let actx=null;
 // Three short Web Audio chimes. Set logged is one high tick, rest start is two descending notes,
 // rest end is the longer rising alarm. Scheduled only after the context is running, which is what

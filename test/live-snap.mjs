@@ -24,11 +24,11 @@ check(LiveSnap.fromLb(22, 'kg') === 10, 'kg back from pounds');
 
 const active = {
   id: 's1', rev: 2, revAt: 100, checkMode: 'exercise', dayIndex: 1, dayName: 'Push', planId: 'p',
-  focus: 0, started: 90_000, restEnd: 200_000,
+  focus: 0, started: 90_000, restEnd: 200_000, restTotal: 90_000,
   exercises: [{ name: 'Bench', rest: 90, sets: [{ w: 100, r: 8, done: true }, { w: 100, r: 8, done: false }] }]
 };
 const snap = LiveSnap.fromActive(active, 'kg');
-check(snap.src === 'p' && snap.mode === 'exercise' && snap.rest === 200, 'snapshot carries mode and rest');
+check(snap.src === 'p' && snap.mode === 'exercise' && snap.rest === 200 && snap.restTotal === 90, 'snapshot carries mode, rest end and rest duration');
 check(snap.ex[0].s[0].w === 220 && snap.ex[0].s[0].u === 'kg' && snap.ex[0].s[0].v === 100 && snap.ex[0].s[0].d === 1 && snap.ex[0].s[1].d === 0, 'legacy pounds plus exact kg');
 check(LiveSnap.wins(active, { ...snap, rev: 2 }, 'p') === false, 'own echo is ignored');
 check(LiveSnap.wins(active, { ...snap, src: 'w', rev: 3 }, 'p') === true, 'higher rev from the watch wins');

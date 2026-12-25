@@ -5,10 +5,15 @@
 When a rest timer is running and Simple Lift goes to the background (another app, screen off, app swiped away), the
 end of the rest is handed to something that can still alert:
 
-1. **Android wrapper with `@capacitor/local-notifications`**: `restalert.js` schedules an exact OS notification
-   (`schedule.at`, `allowWhileIdle`). This is the reliable path. The wrapper is not in this repo; it has to add the
-   plugin (and on Android 13+ the `POST_NOTIFICATIONS` permission, on Android 12+ exact alarms if wanted) for this to
-   be used. Without the plugin, the wrapper falls back to the web path below.
+1. **Android wrapper with `@capacitor/local-notifications`** (v50, wrapper versionCode 31): the moment a rest starts or
+   is adjusted, `restalert.js` schedules a system notification for the end time (`schedule.at`, `allowWhileIdle`,
+   channel `rest-timer` with sound + vibration, id 4201), whether or not the app is on screen. The OS fires it even if
+   the app was swiped away. With the app on screen the page cancels it 1.5 s before the end and beeps itself (one alert).
+   Skip, adjust, a new set or finishing cancel or reschedule it; returning to the app clears a shown one.
+   The wrapper (not in this repo) needs the plugin, `POST_NOTIFICATIONS` (Android 13+) and `SCHEDULE_EXACT_ALARM`
+   (Android 12+; without the grant the plugin falls back to an inexact allow-while-idle alarm, which can be a few
+   minutes late). v42-v49 wrappers shipped without the plugin, so only the web path ran, and that does nothing once the
+   WebView is frozen or killed. Test: `test/rest-native.mjs` (fake plugin).
 2. **Web (installed PWA or browser tab)**: the page posts `{type:'rest-arm', end}` to the service worker (`sw.js`).
    - If the browser has Notification Triggers (`TimestampTrigger`), the worker schedules the notification with it.
      No shipping browser has this today; it is feature-detected only.

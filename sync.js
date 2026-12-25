@@ -8,6 +8,8 @@ function sessionClr(){try{return +(localStorage.getItem(sessionClrKey())||0)}cat
 function markSessionCleared(){try{localStorage.setItem(sessionClrKey(),String(Date.now()))}catch(e){}}
 function clearSessionMarker(){try{localStorage.removeItem(sessionClrKey())}catch(e){}}
 function staleActive(a,clr){return !!(a&&clr&&(a.started||0)<=clr)}
+// v49: false while WATCH_ENABLED (config.js) is false. Tests and old builds without the flag keep the watch on.
+const watchOn=()=>typeof WATCH_ENABLED==='undefined'||WATCH_ENABLED!==false;
 const Sync={
   get a(){try{return JSON.parse(localStorage.getItem(AUTH_KEY))||{}}catch(e){return{}}},
   set(o){localStorage.setItem(AUTH_KEY,JSON.stringify(Object.assign(this.a,o)))},
@@ -52,8 +54,9 @@ const Sync={
     try{if(tok)await this.req('POST','/logout',{},tok)}catch(e){}
     localStorage.removeItem(AUTH_KEY);clearTimeout(this.timer);Store.reset();localStorage.removeItem(OWNER_KEY)},
   nextCode(){try{const d=db(),plan=Store.activePlan();if(!plan||!plan.days.length)return null;let i;
-    if(d.active&&d.active.planId===plan.id)i=d.active.dayIndex;else{i=plan.next||0;for(let k=0;k<plan.days.length&&plan.days[i].rest;k++)i=(i+1)%plan.days.length}
-    if(plan.days[i].rest)return null;const c=watchCode(plan,i);d.watch={planId:plan.id,dayIndex:i,title:c.title,at:Date.now()};return c.code}catch(e){return null}},
+    if(d.active&&d.active.planId===plan.id)i=d.active.dayIndex;else{i=plan.next||0;for(let k=0;k<plan.days.length&&(plan.days[i].rest||plan.days[i].cardio);k++)i=(i+1)%plan.days.length}
+    // v48: skip cardio days like rest days (the watch runs lifting days only)
+    if(plan.days[i].rest||plan.days[i].cardio)return null;const c=watchCode(plan,i);d.watch={planId:plan.id,dayIndex:i,title:c.title,at:Date.now()};return c.code}catch(e){return null}},
   soon(ms=3000){if(!this.on())return;clearTimeout(this.timer);this.timer=setTimeout(()=>this.now(),ms)},
   // Wi-Fi only is a phone setting. Cellular is the only type we hold back. Unknown (most iPhones) still syncs.
   wifiBlocked(){try{if(!db().settings.syncWifiOnly)return false}catch(e){return false}return netInfo().kind==='cell'},
@@ -67,7 +70,7 @@ const Sync={
       // Live workouts belong to this device. Never publish `active` so a second phone cannot
       // adopt (or revive after finish) another device's in-progress session. History still syncs.
       delete d.active;
-      const code=this.nextCode();Store.save(true);
+      const code=watchOn()?this.nextCode():undefined;Store.save(true); // v49: no watch code while the watch is hidden
       const j=await this.req('PUT','/data',{data:d,updatedAt:d.updatedAt||0,watchCode:code,ackResults:this.a.acks||[]},this.a.token);
       if(stale())return;
       this.set({acks:[]});if(j.plan)this.set({plan:j.plan});
@@ -81,7 +84,7 @@ const Sync={
         if(keep||clr)Store.save(true)}
       else this.again=true;
       if(stale())return;
-      const applied=[];for(const r of j.watchResults||[]){const p=parseResult(r.code);try{if(p){const o=applyResult(p);toast('⌚ '+o.msg)}}catch(e){toast('⌚ '+e.message)}applied.push(r.id)}
+      const applied=[];if(watchOn())for(const r of j.watchResults||[]){const p=parseResult(r.code);try{if(p){const o=applyResult(p);toast('⌚ '+o.msg)}}catch(e){toast('⌚ '+e.message)}applied.push(r.id)}
       if(applied.length){this.set({acks:applied});this.again=true}
       this.set({lastSync:Date.now(),err:'',held:''})}
     catch(e){if(stale())return;if(e.code==='unverified')this.set({verified:false,err:'',held:''});else if(e.status===401){localStorage.removeItem(AUTH_KEY);toast(t('sy.out'))}else this.set({err:navigator.onLine===false?t('sy.offline'):e.message,held:''})}

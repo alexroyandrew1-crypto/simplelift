@@ -71,7 +71,7 @@ async function open({android = false, lang = 'en'} = {}) {
   page.on('pageerror', e => { failed++; console.log('PAGEERROR', e.message); });
   await page.evaluateOnNewDocument((android) => {
     window.fetch = async () => new Response('{}', {status: 200});
-    if (android) window.Capacitor = {isNativePlatform: () => true, getPlatform: () => 'android', Plugins: {}};
+    if (android) window.Capacitor = {isNativePlatform: () => true, getPlatform: () => 'android', Plugins: {PlayBilling: {restore: async () => ({code: 0, purchases: [{purchaseToken: 'test', productId: 'simplelift_pro', acknowledged: true, autoRenewing: true, purchaseState: 1}]}), getProducts: async () => ({code: 0, products: []}), addListener: () => ({remove() {}})}, }};
   }, android);
   await page.goto('http://127.0.0.1:' + PORT + '/', {waitUntil: 'domcontentloaded'});
   await page.evaluate((lang) => {

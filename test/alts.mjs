@@ -61,7 +61,14 @@ async function main() {
     // v45: both use the same lime-mint fill (button A). Compare the chip with the selected check-mode button.
     check(s.ref && /7CF5A8|4FE08A|124, 245, 168|79, 224, 138/i.test(s.chips[1].bg) && s.chips[1].bg === s.ref && s.chips[0].bg !== s.chips[1].bg, 'the picked option is green like the selected check-mode button');
     check(s.meta && s.last.startsWith('17.5×12') && s.w[0] === 17.5, 'reps/rest and Edit rest stay, and its own weights load ('+s.last+')');
-    check(await page.$$eval('.ex-card[data-ex="1"] h3', x => x.length) === 1 && await page.$$eval('.ex-card[data-ex="1"] .alttitle, .ex-card[data-ex="1"] .altchips', x => x.length) === 0, 'a single-name exercise keeps its title and has no chips');
+    const meta = await page.evaluate(() => { const m = document.querySelector('.ex-card[data-ex="0"] .exmeta .mut'); const r = m.getBoundingClientRect(); return {ws: getComputedStyle(m).whiteSpace, h: r.height, text: m.textContent}; });
+    check(meta.ws === 'nowrap' && meta.h <= 28 && /reps/.test(meta.text), 'reps/rest stays on one line next to Edit rest ('+meta.ws+', '+meta.h+'px)');
+    s = await page.evaluate(() => { const c = document.querySelector('.ex-card[data-ex="1"]');
+      const chip = c.querySelector('.alttitle .chip');
+      const ref = document.querySelector('.seg button[aria-pressed="true"]');
+      return {h3: (c.querySelector('h3.chip')||{}).textContent||'', tag: chip && chip.tagName, btn: !!c.querySelector('.alttitle button, [data-act="altChip"]'), altchips: !!c.querySelector('.altchips'),
+        on: chip && chip.classList.contains('on'), same: !!(chip && ref && getComputedStyle(chip).backgroundColor === getComputedStyle(ref).backgroundColor && getComputedStyle(chip).backgroundImage === getComputedStyle(ref).backgroundImage)}; });
+    check(s.h3 === 'Lateral Raise' && s.tag === 'H3' && !s.btn && !s.altchips && s.on && s.same, 'a single-name exercise uses one filled green title chip, not a plain heading or a button');
     await page.evaluate(() => scrollTo(0, 0));
     await page.screenshot({path: path.join(ART, 'workout-variant-chips.png')});
 
@@ -125,8 +132,67 @@ async function main() {
     await page.evaluate(() => document.querySelector('[data-act="altDel"][data-v="Reverse Pec Deck"]').click());
     s = await page.evaluate(() => ({list: Store.db.settings.exAlts['dumbbell upright rows or rear-delt flyes'], alt: Store.db.active.exercises[0].alt || ''}));
     check(s.list.length === 1 && s.alt === 'Dumbbell Upright Rows', 'Remove forgets the alternate and goes back to the first option');
+    // Mid-workout: adding an alternate to a single-name exercise uses the same title chips, immediately
+    const SINGLE = {id: 'p1', name: 'Push', created: 1, next: 0, days: [{id: 'd1', name: 'Push', rest: false, exercises: [
+      {id: 'e1', name: 'Barbell Bench Press', sets: 4, repMin: 5, repMax: 8, weight: 145, rest: 120, note: ''}]}]};
+    const SINGLE_HIST = [{id: 'hb', date: Date.UTC(2026, 10, 20), planId: 'p1', dayName: 'Push', units: 'lb', exercises: [{name: 'Barbell Bench Press', sets: [{w: 145, r: 5}, {w: 145, r: 5}, {w: 145, r: 4}]}]}];
+    await page.evaluate((plan, hist) => {
+      const d = Store.db;
+      d.plans = [plan]; d.activePlanId = 'p1'; d.history = hist; d.active = null;
+      d.settings.exAlts = {}; d.settings.exAltLast = {};
+      Store.save();
+      stack = []; route = {v: 'home', p: {}};
+      render();
+    }, SINGLE, SINGLE_HIST);
+    await page.waitForFunction(() => document.querySelector('#title') && document.querySelector('#title').textContent === 'Today' && document.querySelector('[data-act="start"]'));
+    await page.click('[data-act="start"]');
+    await page.waitForFunction(() => document.querySelector('#title').textContent === 'Workout');
+    s = await page.evaluate(() => { const c = document.querySelector('.ex-card[data-ex="0"]');
+      const chip = c.querySelector('.alttitle .chip');
+      const before = {name: Store.db.active.exercises[0].name, alt: Store.db.active.exercises[0].alt||''};
+      if (chip) chip.click();
+      return {title: (chip||{}).textContent||'', tag: chip && chip.tagName, btn: !!c.querySelector('.alttitle button, [data-act="altChip"]'), on: chip && chip.classList.contains('on'),
+        hasalt: c.querySelector('.exhead').classList.contains('hasalt'), after: {name: Store.db.active.exercises[0].name, alt: Store.db.active.exercises[0].alt||''}, before}; });
+    check(s.title === 'Barbell Bench Press' && s.tag === 'H3' && !s.btn && s.on && s.hasalt, 'a lone exercise already uses one filled title chip, not a plain heading');
+    check(s.after.name === s.before.name && s.after.alt === s.before.alt, 'tapping the lone title chip is a no-op');
+    // Long names wrap inside the chip instead of overflowing the card
+    s = await page.evaluate(() => {
+      const e = Store.db.active.exercises[0], old = e.name;
+      e.name = 'Incline Dumbbell Bench Press With Pause';
+      render();
+      const c = document.querySelector('.ex-card[data-ex="0"]'), chip = c.querySelector('.alttitle .chip'), card = c.getBoundingClientRect(), r = chip.getBoundingClientRect();
+      const range = document.createRange(); range.selectNodeContents(chip);
+      const out = {t: chip.textContent, wrap: getComputedStyle(chip).whiteSpace, overflow: chip.scrollWidth > chip.clientWidth + 1, wide: r.width > card.width + 1, lines: range.getClientRects().length, tag: chip.tagName};
+      e.name = old; render();
+      return out;
+    });
+    check(s.t === 'Incline Dumbbell Bench Press With Pause' && s.wrap === 'normal' && !s.overflow && !s.wide && s.lines >= 1 && s.tag === 'H3', 'a long exercise name stays inside the title chip ('+s.lines+' line(s), overflow '+s.overflow+')');
+    await page.evaluate(() => document.querySelector('[data-act="altOpen"][data-j="0"]').click());
+    await page.waitForSelector('#altNew');
+    await page.type('#altNew', 'Seated bench press');
+    await page.evaluate(() => document.querySelector('[data-act="altAdd"]').click());
+    await page.waitForSelector('[data-act="altDel"]');
+    await page.evaluate(() => document.querySelector('[data-act="altUse"][data-v="Seated bench press"]').click());
+    await page.waitForFunction(() => document.querySelector('#title').textContent === 'Workout');
+    s = await page.evaluate(() => { const c = document.querySelector('.ex-card[data-ex="0"]'), e = Store.db.active.exercises[0];
+      const chips = [...c.querySelectorAll('.alttitle .chip')].map(b => ({t: b.textContent, on: b.getAttribute('aria-pressed') === 'true'}));
+      const mut = c.querySelector('.exmeta .mut');
+      return {h3: !!c.querySelector('h3'), altchips: !!c.querySelector('.altchips'), hasalt: c.querySelector('.exhead').classList.contains('hasalt'),
+        chips, last: e.last || '', alt: e.alt || '', wrap: getComputedStyle(mut).whiteSpace, metaH: mut.getBoundingClientRect().height}; });
+    check(!s.h3 && s.hasalt && !s.altchips && s.chips.map(c => c.t).join('|') === 'Barbell Bench Press|Seated bench press', 'adding an alternate mid-workout keeps the title-chip look: two chips, no heading');
+    check(s.alt === 'Seated bench press' && s.chips[1].on && !s.chips[0].on && s.last === '', 'Use selects the new alternate; Last and history follow it (fresh, so no Last line)');
+    check(s.wrap === 'nowrap' && s.metaH <= 28, 'reps/rest still stays on one line after the card switches to title chips');
+    await page.evaluate(() => document.querySelector('.alttitle [data-v="Barbell Bench Press"]').click());
+    s = await page.evaluate(() => { const e = Store.db.active.exercises[0], c = document.querySelector('.ex-card[data-ex="0"]');
+      return {now: e.alt || e.name, last: e.last || '', on: [...c.querySelectorAll('.alttitle .chip')].map(b => b.getAttribute('aria-pressed')), h3: !!c.querySelector('h3')}; });
+    check(!s.h3 && s.now === 'Barbell Bench Press' && s.on.join() === 'true,false' && s.last.startsWith('145×5'), 'tapping the plan-name chip makes it green and recalls its Last line');
+    await page.evaluate(() => document.querySelector('.alttitle [data-v="Barbell Bench Press"]').click());
+    check((await page.evaluate(() => (Store.db.active.exercises[0].alt || Store.db.active.exercises[0].name))) === 'Barbell Bench Press', 'tapping the picked title chip again keeps it picked');
+    await page.evaluate(() => render());
+    check(await page.evaluate(() => !document.querySelector('.ex-card[data-ex="0"] h3') && document.querySelectorAll('.ex-card[data-ex="0"] .alttitle .chip').length === 2 && !document.querySelector('.ex-card[data-ex="0"] .altchips')), 'a re-render (watch sync / live) keeps the title-chip card');
+
     // RTL layout
-    await page.evaluate(() => { pop(); return I18N.choose('ar').then(() => render()); });
+    await page.evaluate(() => { return I18N.choose('ar').then(() => render()); });
     await sleep(300);
     await page.screenshot({path: path.join(ART, 'workout-variant-chips-rtl.png')});
   } finally { await browser.close(); server.close(); }

@@ -6,7 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import os from 'os';
 import {fileURLToPath} from 'url';
-import {artifactDir, chromePath} from './browser-env.mjs';
+import {artifactDir, chromePath, pipeFile} from './browser-env.mjs';
 
 const require = createRequire(import.meta.url);
 const puppeteer = require('puppeteer-core');
@@ -22,7 +22,7 @@ const KEYS = ['bg.blue', 'sec.customize', 'sec.customizeHint', 'sec.workHint', '
 
 const ver = read('config.js').match(/APP_VERSION='(\d+)'/)[1];
 const cache = read('sw.js').match(/const C='simplelift-v(\d+)'/)[1];
-check(ver === '46' && cache === '46', 'APP_VERSION and the service worker cache are both v46');
+check(+ver >= 46 && cache === ver, 'APP_VERSION and the service worker cache match (v' + ver + ', at least v46)');
 for (const l of LANGS) {
   const s = read(l === 'en' ? 'i18n.js' : `lang-${l}.js`);
   const missing = KEYS.filter(k => !new RegExp('"' + k.replace('.', '\\.') + '": "').test(s));
@@ -43,7 +43,7 @@ const server = http.createServer((req, res) => {
   if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end('no'); return; }
   const types = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json'};
   res.writeHead(200, {'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store'});
-  fs.createReadStream(file).pipe(res);
+  pipeFile(file, res);
 });
 
 const PLAN = {id:'p1', name:'PPL', created:1, next:0, days:[{id:'d1', name:'Push', rest:false, color:'#3dcf97', exercises:[
@@ -109,7 +109,7 @@ async function main() {
     await page.click('#tabs button[data-tab="settings"]');
     await page.waitForSelector('#setSec-customize');
     const groups = await page.$$eval('.setsec', els => els.map(e => ({id: e.id, title: e.querySelector('h3').textContent})));
-    check(groups.map(g => g.id).join() === 'setSec-customize,setSec-workout,setSec-account,setSec-devices,setSec-data', 'Settings lists five groups: Customize, Workout, Account, Devices, Data & support');
+    check(groups.map(g => g.id).join() === 'setSec-customize,setSec-workout,setSec-account,setSec-devices,setSec-data,setRate,setShare', 'Settings lists five groups: Customize, Workout, Account, Devices, Data & support, then Rate and Share Simple Lift');
     check(groups[0].title === 'Customize' && groups[2].title === 'Account' && groups[4].title === 'Data & support', 'group titles are user-facing: ' + groups.map(g => g.title).join(' / '));
     check(!(await page.$('#keepAwakeCard')) && !(await page.$('#langCard')), 'the Settings home does not dump every card on one page');
     await page.click('#setSec-customize');

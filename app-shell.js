@@ -72,7 +72,7 @@ function flowGet(){try{return JSON.parse(localStorage.getItem(FLOW_KEY))||{}}cat
 function flowSet(o){const f=Object.assign(flowGet(),o);for(const k in f)if(f[k]==null)delete f[k];try{if(Object.keys(f).length)localStorage.setItem(FLOW_KEY,JSON.stringify(f));else localStorage.removeItem(FLOW_KEY)}catch(e){}}
 function saveFlow(){if(route.v==='ai'&&ai)flowSet({ai:ai.step||aiHasAnswers()?{step:ai.step,a:ai.a}:null,at:'ai'});else if(route.v==='paste')flowSet({paste:route.p.text||'',at:'paste'})}
   // Back to the chooser (or another Plans screen) keeps the draft, same as the AI wizard; save / cancel / start-over still clear it
-const freshAI=()=>({step:0,a:{injuries:'',focus:[]}});
+const freshAI=()=>({step:0,a:{injuries:'',focus:[],equipment:[]}}); // v48: equipment is multi-pick (old flows with a string still load)
 const aiHasAnswers=()=>!!ai&&Object.entries(ai.a).some(([k,v])=>Array.isArray(v)?v.length:v!==''&&v!=null);
 // Android system back / browser back: one history entry stands for "there is somewhere to go back to"
 let backArmed=false;
@@ -102,9 +102,13 @@ async function tab(v){if(!legalOK()){toast(t('lg.ackFirst'));if(route.v!=='home'
 $('#back').onclick=back;
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 
+// v49: when WATCH_ENABLED is false, strings that mention the watch use their ".nw" (no watch) variant.
+const tw=(k,v)=>t(WATCH_ENABLED?k:k+'.nw',v);
+const WATCH_VIEWS=['watch','pair','watchSettings'];
 const TITLES={legal:'lg.legal',home:'tab.today',plans:'tab.plans',day:'title.editDay',ai:'title.newPlan',paste:'title.paste',watch:'title.watch',account:'title.account',pair:'title.pair',chooser:'title.newPlan',session:'title.workout',history:'tab.history',hist:'title.workout',settings:'tab.settings',watchSettings:'title.watchSettings'};
 const ROOT={legal:'settings',home:'home',session:'home',plans:'plans',editor:'plans',day:'plans',chooser:'plans',ai:'plans',paste:'plans',history:'history',hist:'history',settings:'settings',account:'settings',pair:'settings',watch:'settings',watchSettings:'settings'};
 function render(){
+  if(!WATCH_ENABLED&&(WATCH_VIEWS.includes(route.v)||(route.v==='settings'&&route.p.sec==='devices'))){route={v:'settings',p:{}};stack=[]}
   if(!legalOK()&&route.v!=='legal'&&route.v!=='home'){route={v:'home',p:{}};stack=[]}
   document.body.classList.toggle('need-ack',!legalOK());
   let v=route.v;if(!VIEWS[v]){v=route.v=v==='progress'?'history':'home'}
@@ -115,7 +119,9 @@ function render(){
   const m=$('#view');m.style.animation='none';m.offsetHeight;m.style.animation='';
   m.innerHTML=VIEWS[v](route.p);
   resumeRest();renderGate();saveFlow();armBack();updateNet();
+  if(typeof cdAfterRender==='function')cdAfterRender(); // v48: cardio stopwatch clock
   if(typeof KeepAwake!=='undefined')KeepAwake.sync(); // v45: screen stays on while a workout is open
+  if(typeof Paywall!=='undefined'&&Paywall)Paywall.sync(); // required subscription paywall
   afterNav.v=route.v;
 }
 // Entering the workout from another page scrolls to the exercise you were on. Re-rendering a set does not.

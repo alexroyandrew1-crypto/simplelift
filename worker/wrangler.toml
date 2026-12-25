@@ -12,6 +12,9 @@ AI_MODEL = "grok-4.3"
 # Model for reading workout photos (must accept image input)
 AI_VISION_MODEL = "grok-4.3"
 # Plan given to NEW accounts. "paid" = everyone gets AI for now; set back to "free" and redeploy to stop.
+# Required subscription (branch swe/required-paywall): the whole app is paid through Google Play, so DEFAULT_PLAN should
+# become "free" when the paywall ships; AI access should then follow the verified Play subscription, not DEFAULT_PLAN.
+# Not changed here so the live behaviour stays the same until that release.
 DEFAULT_PLAN = "paid"
 AI_DAILY_LIMIT = "5"
 AI_GLOBAL_DAILY_LIMIT = "300"
@@ -37,3 +40,10 @@ database_id = "f3166958-f537-43ef-a3a4-3ad0e2a2bfdd"
 
 # AI plan features (v16). The key is a SECRET, never here:  npx wrangler secret put XAI_API_KEY
 # Optional secret ADMIN_TOKEN enables GET /ai/budget. Prices are USD per 1M tokens (grok-4.3).
+
+# Required subscription (Google Play). "false" = POST /billing/google/verify answers 404 and nothing changes.
+# Turn on only after the Play products exist and the service-account secret is set:
+#   npx wrangler secret put GOOGLE_SERVICE_ACCOUNT_JSON
+BILLING_ENABLED = "false"
+GOOGLE_PACKAGE_NAME = "app.simplelift"
+BILLING_PRODUCT_ID = "simplelift_pro"

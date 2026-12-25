@@ -13,6 +13,7 @@ export const resetsAt = (t = Date.now()) => new Date(Date.UTC(...utcDay(t).split
 // ---- schema the model must follow (strict JSON schema) ----
 const EX = { type: 'object', additionalProperties: false, required: ['name', 'sets', 'repMin', 'repMax', 'rest', 'note'],
   properties: { name: { type: 'string' }, sets: { type: 'integer' }, repMin: { type: 'integer' }, repMax: { type: 'integer' }, rest: { type: 'integer' }, note: { type: 'string' } } };
+// v50: plans have lifting days and rest days only (cardio is logged from Today, not scheduled).
 const DAY = { type: 'object', additionalProperties: false, required: ['name', 'rest', 'estMinutes', 'exercises'],
   properties: { name: { type: 'string' }, rest: { type: 'boolean' }, estMinutes: { type: 'integer' }, exercises: { type: 'array', items: EX } } };
 const PLAN = { type: 'object', additionalProperties: false, required: ['name', 'notes', 'days'],
@@ -27,12 +28,12 @@ export function normPlan(p) {
   const days = p.days.slice(0, MAX_DAYS).map((d, i) => {
     if (!d || typeof d !== 'object') return null;
     const ex = (Array.isArray(d.exercises) ? d.exercises : []).slice(0, MAX_EX).map(e => {
-      const name = str(e && e.name, 60); if (!name) return null;
+      const name = str(e && e.name, 90); if (!name) return null; // 90: room for "A or B" alternates
       let lo = clampN(e.repMin, 1, 100, 8), hi = clampN(e.repMax, 1, 100, lo); if (hi < lo) [lo, hi] = [hi, lo];
       return { name, sets: clampN(e.sets, 1, 10, 3), repMin: lo, repMax: hi, rest: clampN(e.rest, 0, 600, 90), note: str(e.note, 140) };
     }).filter(Boolean);
-    const rest = !!d.rest && !ex.length;
-    return { name: str(d.name, 40) || (rest ? 'Rest' : 'Day ' + (i + 1)), rest, estMinutes: rest ? 0 : clampN(d.estMinutes, 0, 240, 0), exercises: rest ? [] : ex };
+    const rest = (!!d.rest || !!d.cardio) && !ex.length; // an old-style cardio day (or a cardio-only day in a pasted plan) is a rest day
+    return { name: str((rest && /cardio/i.test(String(d.name || ''))) ? String(d.name).replace(/cardio[^·\-–]*/i, 'Rest').trim() : d.name, 40) || (rest ? 'Rest' : 'Day ' + (i + 1)), rest, estMinutes: rest ? 0 : clampN(d.estMinutes, 0, 240, 0), exercises: rest ? [] : ex };
   }).filter(d => d && (d.rest || d.exercises.length));
   if (!days.some(d => !d.rest)) throw new Error('bad_ai_output');
   return { name: str(p.name, 50) || 'AI plan', notes: str(p.notes, 400), days };
@@ -40,12 +41,23 @@ export function normPlan(p) {
 export function normAnswers(a) {
   a = a && typeof a === 'object' ? a : {};
   const pick = (v, ok, d) => ok.includes(v) ? v : d;
-  return { goal: pick(a.goal, ['muscle', 'strength', 'general', 'fatloss'], 'general'), experience: pick(a.experience, ['beginner', 'intermediate', 'advanced'], 'beginner'),
-    days: clampN(a.days, 2, 7, 3), minutes: clampN(a.minutes, 20, 120, 45), equipment: pick(a.equipment, ['full', 'machines', 'dumbbells', 'bodyweight'], 'full'),
+  const out = { goal: pick(a.goal, ['muscle', 'strength', 'general', 'fatloss'], 'general'), experience: pick(a.experience, ['beginner', 'intermediate', 'advanced'], 'beginner'),
+    days: clampN(a.days, 2, 7, 3), minutes: clampN(a.minutes, 20, 120, 45), equipment: equip(a.equipment),
     injuries: str(a.injuries, 500), changes: str(a.changes, 500), focus: (Array.isArray(a.focus) ? a.focus : []).filter(f => typeof f === 'string').slice(0, 3).map(f => str(f, 20)) };
+  // v48 wizard answers
+  out.split = pick(a.split, ['full', 'upper', 'ppl', 'bro', 'arnold', 'auto'], 'auto');
+  out.schedule = pick(a.schedule, ['week', 'rotate'], 'week');
+  const wd = [...new Set((Array.isArray(a.weekdays) ? a.weekdays : []).map(Number).filter(i => Number.isInteger(i) && i >= 0 && i < 7))].sort((x, y) => x - y);
+  out.weekdays = out.schedule === 'week' && wd.length === out.days ? wd : [];
+  out.intensity = pick(a.intensity, ['auto', 'strength', 'muscle', 'endurance'], 'auto');
+  out.alternates = a.alternates === true || a.alternates === 'yes';
+  return out;
 }
+// v48: equipment is a list (multi-pick); a single legacy string still works. Unknown values dropped, empty = full gym.
+const EQUIP = ['full', 'barbell', 'dumbbells', 'machines', 'bodyweight'];
+function equip(v) { const l = [...new Set((Array.isArray(v) ? v : [v]).filter(x => EQUIP.includes(x)))]; return l.length ? l : ['full']; }
 
-const RULES = 'Return JSON only. Exactly 7 days in week order (Mon..Sun) for generated plans; rest days have rest=true and no exercises. ' +
+const RULES = 'Return JSON only. Exactly 7 days in week order (Mon..Sun) for generated plans; rest days have rest=true and no exercises.' +
   'Use common gym exercise names (e.g. "Barbell Bench Press", "Lat Pulldown", "Dumbbell Lateral Raise"). rest = seconds between sets for that exercise ' +
   '(heavy compounds 120-240, accessories 45-90, 0 for the first exercise of a superset). estMinutes = realistic session length including warm-up sets and rest. ' +
   'note: short cue or "" (no weights). Respect injuries strictly: leave out anything that loads an injured area.';
@@ -58,6 +70,23 @@ export const AI_LANGS = { en: 'English', es: 'Spanish', fr: 'French', de: 'Germa
 export const aiLang = v => typeof v === 'string' && Object.prototype.hasOwnProperty.call(AI_LANGS, v) ? v : 'en';
 const langRule = lang => lang === 'en' ? '' : ' LANGUAGE: write the plan name, day names, notes and exercise notes in ' + AI_LANGS[lang] +
   '. For exercise names, use the common gym name in ' + AI_LANGS[lang] + ' only when it is widely used; otherwise keep the standard English exercise name so it stays recognizable. Keep JSON keys and numbers unchanged.';
+// v48: plan rules follow the wizard answers (split, schedule, rep style, alternates). Old clients send none of
+// these; normAnswers fills defaults (auto split, week schedule), which gives the old prompt plus a few neutral lines.
+const WEEK7 = 'Exactly 7 days in week order (Mon..Sun) for generated plans; ';
+export function planRules(a) {
+  a = a && typeof a === 'object' ? a : {};
+  const rotate = a.schedule === 'rotate';
+  const sched = rotate
+    ? 'schedule=rotate: return the training cycle in order (not tied to weekdays, do not use weekday names): the lifting days, then one rest day. '
+    : WEEK7 + (Array.isArray(a.weekdays) && a.weekdays.length ? 'put the lifting days on weekdays ' + JSON.stringify(a.weekdays) + ' (0=Mon); ' : '');
+  return RULES.replace(WEEK7, sched) +
+    ' days = number of lifting days. split: full = full body every day, upper = upper/lower, ppl = push/pull/legs, bro = one muscle group per day (chest, back, shoulders, legs, arms),' +
+    ' arnold = chest+back / shoulders+arms / legs, auto = you choose for the days and experience.' +
+    ' every day is either a lifting day or a rest day (rest=true, exercises=[]); never add cardio days, a rest day stays a rest day.' +
+    ' intensity: strength = 3-6 reps on compounds with longer rest, muscle = 6-12, endurance = 12-20 with short rest, auto = match the goal.' +
+    ' equipment is a list of what the user has (full = full gym; bodyweight is always allowed).' +
+    (a.alternates ? ' alternates=true: give every exercise one swap for the same muscle with the listed equipment, written in the name as "Exercise A or Exercise B".' : '');
+}
 export function messages(kind, input, lang = 'en') {
   const L = langRule(aiLang(lang));
   if (kind === 'image') return [
@@ -65,7 +94,7 @@ export function messages(kind, input, lang = 'en') {
     { role: 'user', content: [...(Array.isArray(input) ? input : [input]).map(url => ({ type: 'image_url', image_url: { url, detail: 'high' } })),
       { type: 'text', text: Array.isArray(input) && input.length > 1 ? 'These ' + input.length + ' photos are parts of ONE workout plan, in order (e.g. pages or screenshots). Read them all and return a single combined plan JSON; do not repeat a day that appears twice.' : 'Read this workout photo and return the plan JSON.' }] }];
   if (kind === 'plan') return [
-    { role: 'system', content: 'You are an expert strength coach writing a weekly weight-training plan for the Simple Lift app. ' + RULES + ' Fit each training day into the requested minutes. Use only the listed equipment. notes: 1-2 short lines explaining the split.' + L },
+    { role: 'system', content: 'You are an expert strength coach writing a weekly weight-training plan for the Simple Lift app. ' + planRules(input) + ' Fit each training day into the requested minutes. Use only the listed equipment. notes: 1-2 short lines explaining the split.' + L },
     { role: 'user', content: JSON.stringify(input) }];
   return [
     { role: 'system', content: 'You convert pasted workout text (often copied from a chat app, a website or OCR of a photo) into the Simple Lift plan format. ' +
