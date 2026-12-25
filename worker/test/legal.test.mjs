@@ -9,10 +9,19 @@ const get = async p => { const r = await W.fetch(new Request('https://a' + p), e
 for (const [p, re] of [['/terms', /Terms of Use/], ['/health', /Health &amp; Safety Disclaimer/], ['/privacy', /Privacy Policy/]]) {
   const r = await get(p); ok(r.s === 200 && re.test(r.t) && /text\/html/.test(r.h.get('Content-Type')) && /default-src 'none'/.test(r.h.get('Content-Security-Policy')), p + ' served as HTML with strict CSP'); }
 const t = (await get('/terms')).t;
-for (const re of [/not a medical device/, /assume all known and unknown risks/, /death/, /release, waive and discharge/, /"as is"/, /maximum extent permitted by law/, /indemnify/, /13 years old/, /British Columbia/, /non-refundable/, /xAI/, /Garmin/, /simpleliftsupport@gmail\.com/, /Version 2026-11-21/])
+for (const re of [/not a medical device/, /assume all risks, known and unknown/, /death/, /release, waive and forever discharge/, /"as is"/, /maximum extent permitted by law/, /indemnify/, /18 years old/, /British Columbia/, /non-refundable/, /xAI/, /Garmin/, /simpleliftsupport@gmail\.com/, /Version 2026-12-25/, /mental health/i, /9-8-8/, /CAD \$50/, /shared by other users/, /continue to apply/, /discontinue/i, /does not cancel your subscription|does <strong>not<\/strong> cancel|Deleting your Simple Lift account or uninstalling the App does not cancel/, /Google Play/, /Friends/, /personal, non-exclusive, non-transferable/, /survive|continue to apply/, /Events beyond our control/, /pre-existing/, /rate-capped/, /do not guarantee that the App or any feature will be available/, /handled under Google Play's refund policy/])
   ok(re.test(t), 'terms contain ' + re);
-const h = (await get('/health')).t; ok(/pregnant/.test(h) && /physician/.test(h) && /Stop exercising immediately/.test(h), 'health: physician, pregnancy, stop');
+const h = (await get('/health')).t; ok(/pregnant/.test(h) && /physician/.test(h) && /Stop exercising immediately/.test(h) && /9-8-8/.test(h) && /not a mental health service/.test(h), 'health: physician, pregnancy, stop, mental health');
+ok(!/provided free|Simple Lift is free/.test(t), 'terms no longer say the app is free');
 const pr = (await get('/privacy')).t; ok(/does not store or log it/.test(pr) && /simpleliftsupport@gmail\.com/.test(pr) && !/alexroyandrew1@gmail/.test(pr), 'privacy kept, support contact');
+ok(/Cloudflare \(Workers AI\)/.test(pr) && /does <strong>not<\/strong> cancel|does not cancel a Google Play subscription/.test(pr) && /Shared plan links/.test(pr) && !/is free/.test(pr), 'privacy: AI providers, subscription note, shared links, not free');
 const app = fs.readFileSync(appLegalPath(), 'utf8'); const L = JSON.parse(app.slice(app.indexOf('{'), app.lastIndexOf('}') + 1));
 ok(t.includes(L.docs.terms.slice(0, 300)) && pr.includes(L.docs.privacy.slice(0, 200)), 'Worker text matches the app');
+ok(/at least 18 years old/.test(t) && !/13 years|guardian|age of majority/.test(t), 'terms: 18+ only, no 13+/guardian wording');
+ok(/aged 18 and over/.test(pr) && !/under 13/.test(pr), 'privacy: 18+ only');
+ok(/only for adults aged 18 and over/.test(h), 'health: 18+ only');
+const i18n = fs.readFileSync(path.join(dir, '..', '..', 'i18n.js'), 'utf8');
+ok(/lg\.agree": "[^"]*18 or older and healthy enough to exercise, or I have my doctor's approval/.test(i18n) && /lg\.riskLine": "Exercise can cause injury/.test(i18n), 'onboarding: checkbox confirms 18+ and health; bold risk line present');
+const sess = fs.readFileSync(path.join(dir, '..', '..', 'app-session.js'), 'utf8');
+ok(/id="gateRisk"[\s\S]{0,200}id="gateChk"/.test(sess), 'onboarding: risk line is above the agree checkbox');
 console.log(`${n} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
