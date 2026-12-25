@@ -93,6 +93,9 @@ export function messages(kind, input, lang = 'en') {
     { role: 'system', content: IMAGE_SYS + ' ' + RULES.replace('Exactly 7 days in week order (Mon..Sun) for generated plans; ', '') + L },
     { role: 'user', content: [...(Array.isArray(input) ? input : [input]).map(url => ({ type: 'image_url', image_url: { url, detail: 'high' } })),
       { type: 'text', text: Array.isArray(input) && input.length > 1 ? 'These ' + input.length + ' photos are parts of ONE workout plan, in order (e.g. pages or screenshots). Read them all and return a single combined plan JSON; do not repeat a day that appears twice.' : 'Read this workout photo and return the plan JSON.' }] }];
+  if (kind === 'plan' && input && input.edit) return [
+    { role: 'system', content: 'You edit an existing weekly weight-training plan for the Simple Lift app. Apply ONLY the change the user asks for and keep every other day, exercise, set, rep and rest exactly as it is. When the user asks to swap or remove an exercise, apply it to every variation of that exercise on every day (e.g. squats includes Goblet Squat and Front Squat), unless they name one exact exercise. Never add weights. ' + RULES.replace('Exactly 7 days in week order (Mon..Sun) for generated plans; ', 'Keep the plan\'s day order and rest days unless the user asks to change the days; ') + L },
+    { role: 'user', content: JSON.stringify({ instruction: input.edit.instruction, plan: input.edit.plan }) }];
   if (kind === 'plan') return [
     { role: 'system', content: 'You are an expert strength coach writing a weekly weight-training plan for the Simple Lift app. ' + planRules(input) + ' Fit each training day into the requested minutes. Use only the listed equipment. notes: 1-2 short lines explaining the split.' + L },
     { role: 'user', content: JSON.stringify(input) }];
@@ -121,3 +124,14 @@ export const worstMicros = env => { const P = prices(env); return Math.ceil(((AI
 export const capMicros = env => Math.round(num(env.AI_SPEND_CAP_USD, 20) * 1e6);
 // photo worst case: a high-detail image (xAI tiles large images; allow 12k tokens) + prompt + max output, all at full price
 export const worstImageMicros = (env, n = 1) => { const P = prices(env); return Math.ceil(((12000 * Math.max(1, n) + 1500) * P.in + AI_MAX_TOKENS * 2 * P.out) * MARGIN); };
+
+// Optional plan edit ("Edit with AI"): {instruction, plan:{name, days:[{name, rest, exercises}]}}. Returns null when absent/invalid.
+export function normEdit(e) {
+  if (!e || typeof e !== 'object') return null;
+  const instruction = str(e.instruction, 500); if (!instruction) return null;
+  const p = e.plan && typeof e.plan === 'object' ? e.plan : {};
+  const days = (Array.isArray(p.days) ? p.days : []).slice(0, 14).map(d => ({ name: str(d && d.name, 40), rest: !!(d && d.rest),
+    exercises: (Array.isArray(d && d.exercises) ? d.exercises : []).slice(0, 20).map(x => ({ name: str(x && x.name, 90), sets: clampN(x && x.sets, 1, 10, 3), repMin: clampN(x && x.repMin, 1, 600, 8), repMax: clampN(x && x.repMax, 1, 600, 12), rest: clampN(x && x.rest, 0, 600, 90) })).filter(x => x.name) }));
+  if (!days.length) return null;
+  return { instruction, plan: { name: str(p.name, 60), days } };
+}
