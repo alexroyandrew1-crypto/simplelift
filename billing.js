@@ -374,12 +374,13 @@ const Paywall = (() => {
 
   // New users may go through onboarding (no plan yet -> New plan -> questions / paste / build) and see the
   // matching plan in the editor before the paywall. Saving it, or leaving that flow, brings up the paywall.
-  const ONBOARD_VIEWS = ['home', 'plans', 'chooser', 'ai', 'paste', 'editor', 'day', 'legal'];
+  const ONBOARD_VIEWS = ['home', 'plans', 'chooser', 'ai', 'paste', 'editor', 'day', 'legal', 'pbQ', 'pbRes', 'pbPlan', 'shared'];
   function onboarding() {
     if (state.unlockPlan) return false;
     let plans = 0; try { plans = (db().plans || []).length; } catch (e) { return false; }
-    if (plans > 0) return false;
     let v = 'home'; try { v = route.v; } catch (e) {}
+    if (v === 'shared') return true; // a friend's shared plan can be previewed; "Add to my plans" brings up the paywall
+    if (plans > 0) return false;
     if (!ONBOARD_VIEWS.includes(v)) return false;
     if (v === 'editor' || v === 'day') { try { return !!(typeof draft !== 'undefined' && draft && draft._new); } catch (e) { return false; } }
     return true;

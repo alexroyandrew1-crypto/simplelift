@@ -92,7 +92,7 @@ function todayHTML(plan){
   const tabs=`<div class="daytabs" role="tablist" aria-label="${tA('t.days',{name:plan.name})}">${plan.days.map((x,j)=>`<button class="daytab ${j===sel?'on':''}" role="tab" aria-selected="${j===sel}" style="--dc:${esc(dayColor(x))}" data-act="selDay" data-i="${j}">${esc(x.name)}${x.rest?' 💤':''}</button>`).join('')}</div>`;
   if(!d)return tabs;
   let body=`<div class="card daycard" style="--dc:${esc(c)}"><div class="between"><div class="grow"><div class="mut">${t('t.plan',{name:esc(plan.name)})}</div><h2 class="dayname">${esc(d.name)} ${sel===nx?`<span class="tag">${t('t.upNext')}</span>`:''}</h2></div>
-    <button class="btn sm" data-act="editDay" data-i="${sel}">✎ ${t('title.editDay')}</button></div>`;
+    <span class="row" style="gap:4px">${typeof PlanShare!=='undefined'?PlanShare.btn(plan.id):''}<button class="btn sm" data-act="editDay" data-i="${sel}">✎ ${t('title.editDay')}</button></span></div>`;
   if(d.rest)body+=`<div class="center restbox"><div class="empty-ico" aria-hidden="true">💤</div><h3>${t('day.rest')}</h3><div class="mut">${t('t.restHint')}</div></div>${cardioBtn()}</div>`;
   else if(!d.exercises.length)body+=`<div class="mut pad">${t('t.noEx')}</div></div>`;
   else body+=`<div class="mut">${t('n.exercise',{n:d.exercises.length})} · ${t('n.set',{n:d.exercises.reduce((s,e)=>s+(+e.sets||0),0)})}</div>
@@ -165,7 +165,8 @@ function suggest(e){const l=Store.lastFor(e.name,e.oldId,!!e._exact);const start
   const at=n=>l.sets[Math.min(n,l.sets.length-1)],perW=inc=>n=>{const v=+at(n).w||0;return v>0?v+inc:v};
   if(top&&w>0){const inc=step(exType(e)==='lower');return{w:perW(inc)(0),k:'top',inc,last:l,up:1,wAt:perW(inc)}}
   return{w:perW(0)(0),k:'repeat',last:l,wAt:perW(0),rAt:n=>+at(n).r||0}}
-const createOpts=()=>`<button class="big" data-act="ai">🧭 ${t('co.guided')}<small>${t('co.guidedHint')}</small></button>
+const createOpts=()=>`<button class="big pb-entry" data-act="pbOpenFlow">📚 ${PB.tt('pb.card','Pre-built plans')}<span class="pb-new">${PB.tt('pb.new','NEW')}</span><small>${PB.tt('pb.cardH','Answer 5 quick questions to find one of 100+ ready-made weekly plans')}</small></button>
+  <button class="big" data-act="ai">🧭 ${t('co.guided')}<small>${t('co.guidedHint')}</small></button>
   <button class="big" data-act="newPlan">✎ ${t('co.own')}<small>${t('co.ownHint')}</small></button>
   <button class="big" data-act="paste">📷 ${t('co.copy')}<small>${t('co.copyHint')}</small></button>`;
 const foot=(...b)=>{b=b.filter(Boolean);return `<div class="foot${b.length>1?' two':''}">${b.join('')}</div>`};
