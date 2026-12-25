@@ -101,7 +101,7 @@ async function main() {
     let st = await page.evaluate(() => ({title: document.querySelector('#title').textContent, tab: document.querySelector('#tabs button[data-tab="history"] span').textContent,
       order: [...document.querySelectorAll('#view > *')].map(e => e.id || e.className.split(' ')[0]).filter(x => /^(pgSummary|pinCard|pgRecords|pgTrends|sec|seg)$/.test(x))}));
     check(st.title === 'Progress' && st.tab === 'Progress', 'the tab and its header say Progress');
-    check(st.order.join('>') === 'pgSummary>pinCard>sec>pgRecords>sec>pgTrends>sec>seg', 'order: summary, pinned sets, records, trends, history (' + st.order.join('>') + ')');
+    check(st.order.join('>') === 'pgSummary>sec>pgRecords>sec>pgTrends>sec>seg', 'order: summary, records, trends, history (' + st.order.join('>') + ')');
     st = await page.evaluate(() => { const S = pgStats(); return {streak: S.streak, best: S.best, goal: S.goal, n: S.n, recs: S.recs.length, bench: S.recs.find(r => r.name === 'Bench Press'), plank: S.recs.some(r => r.name === 'Plank')}; });
     check(Number.isInteger(st.streak) && Number.isInteger(st.best) && st.best >= st.streak, 'day streak and best are integers, and best is at least the current streak (' + st.streak + '/' + st.best + ')');
     check(st.goal === 3 && st.n === 1, 'the weekly goal is the plan\'s training days (3, the rest day is not counted); 1 workout this week');
@@ -110,8 +110,7 @@ async function main() {
       dots: document.querySelectorAll('.pgd').length, onDots: document.querySelectorAll('.pgd.on').length, today: document.querySelectorAll('.pgd.today').length, bar: document.querySelector('.pgbar').getAttribute('aria-valuenow')}; });
     const streakKick = st.streak ? (st.streak + '-day streak') : 'Log a workout to start a streak';
     check(st.kick.includes(streakKick) && /1 of 3 workouts/.test(st.head) && st.vals[0] === '1 / 3' && st.vals[1].startsWith(String(st.streak)) && /day/.test(st.vals[1]) && st.dots === 7 && st.onDots === 1 && st.today === 1 && st.bar === '33', 'summary card: day streak, headline, goal bar and the week dots (' + st.kick + ' | ' + st.head + ' | ' + st.vals.join(' ; ') + ')');
-    st = await page.evaluate(() => { const r = document.querySelector('#pinCard .pinrow'); return {t: r.textContent.replace(/\s+/g, ' '), pr: !!r.querySelector('.pgpill'), trend: !!r.querySelector('.pgtrend'), svg: r.querySelectorAll('polyline').length, n: document.querySelectorAll('#pinCard .pinrow').length, add: !!document.querySelector('#pinCard .pgadd')}; });
-    check(st.n === 2 && st.pr && st.trend && st.svg === 2 && st.add && /Last 185 × 5/.test(st.t) && /Best 185 lb/.test(st.t), 'pinned rows keep the two-line sparkline and add last/best, PR tag and the change since the first workout (' + st.t + ')');
+    check(await page.evaluate(() => !document.querySelector('#pinCard') && !/Pinned sets/.test(document.querySelector('#view').textContent)), 'Pinned sets is no longer shown on Progress (saved pins stay in settings)');
     st = await page.evaluate(() => ({first: document.querySelector('#pgRecords .pgrec').textContent.replace(/\s+/g, ' '), all2: document.querySelector('#pgRecords').textContent.replace(/\s+/g, ' '), new: document.querySelectorAll('#pgRecords .pgpill').length, all: !!document.querySelector('#pgRecords [data-act="recAll"]')}));
     check(/Squat NEW/.test(st.first) && /285 × 5/.test(st.first) && /est\. 1RM 333/.test(st.first) && /Bench Press NEW/.test(st.all2) && st.new === 2 && !st.all, 'records show the best set, est. 1RM (285×5 → 333) and NEW for fresh PRs; no "See all" with 2 records (' + st.first + ')');
     // trend chart + toggles
@@ -140,7 +139,7 @@ async function main() {
     await page.evaluate(s => document.querySelector(s).click(), '[data-act="trackKind"][data-v="exercises"]');
     check(await page.evaluate(() => !!document.querySelector('#pgSummary') && !!document.querySelector('[data-act="trackEx"]')), 'Tracked exercises view is kept');
     await page.evaluate(s => document.querySelector(s).click(), '[data-act="trackEx"]'); await page.evaluate(s => document.querySelector(s).click(), '[data-act="openTrack"]');
-    check(await page.evaluate(() => !document.querySelector('#pgSummary') && !!document.querySelector('#pinCard') && document.body.textContent.includes('Bench Press')), 'an exercise track page opens without the dashboard above it');
+    check(await page.evaluate(() => !document.querySelector('#pgSummary') && !document.querySelector('#pinCard') && document.body.textContent.includes('Bench Press')), 'an exercise track page opens without the dashboard above it');
     await page.close();
 
     // kg: volume is converted, not just relabelled

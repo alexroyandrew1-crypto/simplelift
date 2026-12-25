@@ -108,7 +108,7 @@ async function main() {
     const drain = el.querySelector('.drain i');
     const cs = getComputedStyle(el);
     const header = getComputedStyle(document.querySelector('header'));
-    const picker = getComputedStyle(document.querySelector('#modePicker'));
+    const pk = document.querySelector('#modePicker'); const picker = pk ? getComputedStyle(pk) : {position: 'static'};
     const day = document.querySelector('main h2');
     const dayPos = day ? getComputedStyle(day).position + ' ' + getComputedStyle(day.parentElement).position : '';
     const edit = document.querySelector('.ex-card[data-ex="0"] [data-act="restEdit"]');
