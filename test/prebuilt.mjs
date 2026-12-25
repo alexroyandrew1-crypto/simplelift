@@ -194,6 +194,103 @@ async function main() {
   check(fb.calls.length === 1 && !fb.calls[0].url && /Barbell|Squat|Press|Row|x/.test(fb.calls[0].text) && /play\.google\.com/.test(fb.calls[0].text), 'offline: falls back to sharing the plan as text with the Play link');
   await p.close();
 
+  // ---- Regression: brand-new Android user, real taps only (fresh storage -> accept terms -> Plans tab -> ... -> Start) ----
+  // A review found the paywall covering the empty Today screen right after accepting the terms, so a real tap on
+  // the Plans tab did nothing. Programmatic go()/ACT calls hid this, so every step here is a mouse click.
+  {
+    const pg = await browser.newPage();
+    await pg.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    pg.on('pageerror', e => { errs.push(e.message); console.log('PAGEERROR', e.message); });
+    await pg.evaluateOnNewDocument(() => {
+      window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: {
+        PlayBilling: { restore: async () => ({ purchases: [], code: 0 }), getProducts: async () => ({ products: [], code: 0 }), purchase: async () => ({}), acknowledge: async () => ({ ok: true }), addListener: () => ({ remove() {} }) } } };
+    });
+    await pg.goto('http://127.0.0.1:' + PORT + '/', { waitUntil: 'domcontentloaded' });
+    await pg.evaluate(() => { localStorage.clear(); localStorage.setItem('simplelift_lang', 'en'); localStorage.setItem('simplelift_lang_toast', 'en'); });
+    await pg.reload({ waitUntil: 'domcontentloaded' });
+    await sleep(1200);
+    // Real mouse click at the element's centre; fails if something (e.g. the paywall) is on top of it.
+    const realTap = async (sel, label) => {
+      await pg.waitForSelector(sel, { timeout: 4000 }).catch(() => {});
+      const el = await pg.$(sel);
+      if (!el) { check(false, 'real tap: missing ' + label + ' (' + sel + ')'); return false; }
+      await el.evaluate(e => e.scrollIntoView({ block: 'center' })); await sleep(150);
+      const box = await el.boundingBox();
+      if (!box) { check(false, 'real tap: not visible ' + label + ' (' + sel + ')'); return false; }
+      const x = box.x + box.width / 2, y = box.y + box.height / 2;
+      const blocked = await pg.evaluate((x, y, sel) => { const e = document.elementFromPoint(x, y); const t = document.querySelector(sel); return !e || !(t === e || t.contains(e)); }, x, y, sel);
+      if (blocked) check(false, 'real tap on ' + label + ' is blocked by another element on top');
+      await pg.mouse.click(x, y);
+      await sleep(400);
+      return !blocked;
+    };
+    const state = () => pg.evaluate(() => ({ view: route.v, wall: !!document.querySelector('#paywall'), plans: (db().plans || []).length }));
+    check(await pg.$('#legalGate') !== null, 'fresh Android install shows the terms screen first');
+    await realTap('#gateChk', 'terms checkbox');
+    await realTap('[data-act="gateYes"]', 'Accept');
+    await sleep(800);
+    let s = await state();
+    check(s.view === 'home' && !s.wall && s.plans === 0, 'new Android user after accepting terms: empty Today is not covered by the paywall');
+    await realTap('#tabs button[data-tab="plans"]', 'Plans tab');
+    s = await state();
+    check(s.view === 'plans' && !s.wall, 'new Android user: a real tap on the Plans tab opens Plans');
+    await realTap('[data-act="chooser"]', 'New plan');
+    s = await state();
+    check(s.view === 'chooser' && !s.wall, 'new Android user: New plan opens before the paywall');
+    await realTap('.pb-entry', 'Pre-built plans');
+    s = await state();
+    check(s.view === 'pbQ' && !s.wall, 'new Android user: Pre-built plans questions open before the paywall');
+    for (const v of ['lose', 'full', '3', 'beginner', 'any']) {
+      await realTap('.pb-opt[data-v="' + v + '"]', 'option ' + v);
+      await realTap('[data-act="pbNext"]', 'Next after ' + v);
+      s = await state();
+      check(!s.wall, 'new Android user: no paywall while answering (' + v + ')');
+    }
+    check(s.view === 'pbRes', 'new Android user: questions lead to the matching plans');
+    await realTap('.pb-plan', 'a matching plan');
+    s = await state();
+    check(s.view === 'pbPlan' && !s.wall, 'new Android user: plan preview is visible before the paywall');
+    await realTap('[data-act="pbStart"]', 'Start this plan');
+    await sleep(300);
+    s = await state();
+    check(s.wall && /Start your 7-day free trial to unlock this plan/.test(await pg.$eval('#paywall', e => e.innerText).catch(() => '')), 'new Android user: Start this plan shows the trial paywall');
+    check(s.plans === 0, 'new Android user: plan not saved while locked');
+    await pg.close();
+
+    // Returning unsubscribed user who already has a plan: still locked on launch.
+    const p2 = await open({ native: true });
+    await p2.evaluate(() => { localStorage.setItem('simplelift_v1', JSON.stringify({ version: 1, settings: { units: 'lb', unitsChosen: true }, plans: [{ id: 'p1', name: 'Mine', days: [{ id: 'd1', name: 'Day 1', exercises: [{ id: 'e1', name: 'Squat', sets: 3, repMin: 5, repMax: 5, weight: '', rest: 120 }] }] }], activePlanId: 'p1', history: [], active: null, updatedAt: 1 })); });
+    await p2.reload({ waitUntil: 'domcontentloaded' }); await sleep(1000);
+    check(await wall(p2), 'unsubscribed Android user who already has a plan is still locked');
+    await p2.close();
+  }
+
+  // ---- Guided plan last step: Back must not sit on top of "Build with AI" ----
+  for (const h of [640, 700, 844]) {
+    const pg = await browser.newPage();
+    await pg.setViewport({ width: 390, height: h, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    pg.on('pageerror', e => { errs.push(e.message); });
+    await pg.goto('http://127.0.0.1:' + PORT + '/', { waitUntil: 'domcontentloaded' });
+    await pg.evaluate(() => { localStorage.clear(); localStorage.setItem('simplelift_lang', 'en'); localStorage.setItem('simplelift_lang_toast', 'en'); localStorage.setItem('simplelift_terms', JSON.stringify({ v: LEGAL.v, at: new Date().toISOString() })); });
+    await pg.reload({ waitUntil: 'domcontentloaded' }); await sleep(900);
+    await pg.evaluate(() => go('chooser')); await sleep(200);
+    await tap(pg, '[data-act="ai"]');
+    for (let i = 0; i < 20; i++) {
+      if (await pg.evaluate(() => ai.step >= AI_STEPS.length)) break;
+      await pg.evaluate(() => { const o = document.querySelector('[data-act="aiPick"]'); if (o) o.click(); const n = document.querySelector('[data-act="aiNext"]'); if (n) n.click(); });
+      await sleep(120);
+    }
+    let worst = Infinity;
+    for (const y of [0, 40, 80, 120, 200, 400]) {
+      await pg.evaluate(y => window.scrollTo(0, y), y); await sleep(120);
+      const gap = await pg.evaluate(() => { const b = document.querySelector('[data-act="aiPrev"]').getBoundingClientRect(); const a = document.querySelector('[data-act="aiBuild"]').getBoundingClientRect(); const q = document.querySelector('[data-act="aiQuick"]').getBoundingClientRect(); return Math.min(b.top - a.bottom, b.top - q.bottom); });
+      worst = Math.min(worst, gap);
+    }
+    check(await pg.evaluate(() => ai.step >= AI_STEPS.length) && worst >= 0, 'Guided plan last step at 390x' + h + ': Back never overlaps the build buttons (min gap ' + Math.round(worst) + 'px)');
+    if (h === 700) { await pg.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await sleep(200); await shot(pg, '8-guided-last-step-fixed.png'); }
+    await pg.close();
+  }
+
   // ---- Android app, not subscribed ----
   p = await open({ native: true });
   await p.evaluate(() => go('chooser')); await sleep(200);

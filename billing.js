@@ -360,6 +360,13 @@ const Paywall = (() => {
 
   function renderWall() {
     if (!enforced() || state.access) return;
+    // Every path that wants to show the wall (refresh, product loading, ...) goes through here, so the
+    // onboarding rule lives here too: a new user with no plan may browse New plan / pre-built questions /
+    // preview freely, and the first-run legal screen comes first. gateSave() sets unlockPlan, which ends onboarding.
+    if (!preview) {
+      let legal = true; try { legal = legalOK(); } catch (e) {}
+      if (!legal || onboarding()) { hideWall(); return; }
+    }
     const r = ensureRoot();
     const y = r.querySelector('.pw-scroll') ? r.querySelector('.pw-scroll').scrollTop : 0;
     r.innerHTML = html();

@@ -230,6 +230,8 @@ body.hasbg::before{display:none}
 .big.opt.on{background:var(--acc2);border-color:var(--acc);color:var(--txt)}.big.opt.on small{color:var(--txt)}
 .foot{position:sticky;bottom:calc(86px + env(safe-area-inset-bottom));z-index:4;display:grid;grid-template-columns:1fr;gap:var(--s2);margin:var(--s3) -16px 0;padding:14px 16px 10px;background:linear-gradient(rgba(14,14,70,0),rgba(14,14,70,.9) 32%)}
 .foot.two{grid-template-columns:1fr 2fr}.foot .btn{min-height:50px}
+/* Guided plan last step: Back sits in normal flow under the build buttons (the sticky .foot floated over "Build with AI"). */
+.wiz-back{margin:var(--s3) 0 0}.wiz-back .btn{min-height:50px}
 .recap{border:1px solid var(--line)}.note{color:var(--warn);border:1px solid var(--warnline);border-radius:14px;padding:10px 12px}
 .busy{padding:var(--s5) var(--s4)}
 .spin{width:30px;height:30px;margin:0 auto 12px;border:3px solid rgba(255,255,255,.16);border-top-color:var(--acc);border-radius:50%;animation:aispin 1s linear infinite}@keyframes aispin{to{transform:rotate(360deg)}}
