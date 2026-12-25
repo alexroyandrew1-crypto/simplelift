@@ -15,8 +15,9 @@ const LIMITS = { mail1: [1, 60], mailH: [5, 3600], verify: [20, 900], reset: [20
 const PAIR_FAIL_MAX = CODE_TRIES; // wrong pairing guesses per account and per code before that code is burned
 const PAIR_FAIL_WIN = 900;
 
-import { AI_MAX_TEXT, AI_MAX_TOKENS, AI_TIMEOUT_MS, SCHEMA, normPlan, normAnswers, messages, costMicros, worstMicros, worstImageMicros, capMicros, AI_MAX_IMAGE_BODY, AI_MAX_IMAGE_BYTES, AI_MAX_IMAGES, IMAGE_MIMES, utcDay, resetsAt, aiLang } from './ai.js';
+import { AI_MAX_TEXT, AI_MAX_TOKENS, AI_TIMEOUT_MS, SCHEMA, normPlan, normAnswers, normEdit, messages, costMicros, worstMicros, worstImageMicros, capMicros, AI_MAX_IMAGE_BODY, AI_MAX_IMAGE_BYTES, AI_MAX_IMAGES, IMAGE_MIMES, utcDay, resetsAt, aiLang } from './ai.js';
 import { HttpError } from './errors.js';
+import { workersAiOn, providerMode, cfRun, coercePlan, parseJsonLoose, checkPlanShape, neuronsFor, neuronsToMicros, estimateUsage, isNeuronLimitError, cfDailyNeuronLimit, cfModel } from './workers-ai.js';
 import { googleVerify } from './play-billing.js';
 import { LIVE_MAX_BODY, validateSnap, saveSnap, readSnap, readCheckMode, readAutoDetect, normMode, serverNow } from './live-routes.js';
 import { watchPlanRoutes, activeDayExact } from './watch-plans.js';
@@ -275,10 +276,15 @@ async function aiCall(req, env, kind) {
     } else input = [checkImage(b.image, b.mime)];
   }
   else { input = typeof b.text === 'string' ? b.text.slice(0, AI_MAX_TEXT).trim() : ''; if (!input) throw new HttpError(400, 'No text'); }
-  if (!env.XAI_API_KEY) throw aiOff();
+  if (kind === 'plan') { const ed = normEdit(b.edit); if (ed) input.edit = ed; }
+  const cf = workersAiOn(env), grokKey = !!env.XAI_API_KEY && providerMode(env) !== 'workers';
+  if (!cf && !grokKey) throw aiOff();
   const sp = await env.DB.prepare('SELECT total_usd_micros FROM ai_spend WHERE id=1').first();
   const worst = kind === 'image' ? worstImageMicros(env, input.length) : worstMicros(env);
-  if ((sp ? sp.total_usd_micros : 0) + worst >= capMicros(env)) { await ownerAlert(env, 'cap'); throw aiOff('budget'); }
+  // the xAI spend cap only gates Grok; Workers AI (free daily neurons) keeps working when the cap is reached
+  const grokBudgetOk = (sp ? sp.total_usd_micros : 0) + worst < capMicros(env);
+  const grok = grokKey && grokBudgetOk;
+  if (!grok && !cf) { if (grokKey) await ownerAlert(env, 'cap'); throw aiOff(grokKey ? 'budget' : undefined); }
   const day = utcDay(), lim = intVar(env.AI_DAILY_LIMIT, 5), glim = intVar(env.AI_GLOBAL_DAILY_LIMIT, 300);
   const inc = k => env.DB.prepare('INSERT INTO ai_usage(user_id,day,count) VALUES(?,?,1) ON CONFLICT(user_id,day) DO UPDATE SET count=count+1 RETURNING count').bind(k, day).first();
   const limit = () => new HttpError(429, 'Daily AI limit reached', 'limit', { remaining: 0, resetsAt: resetsAt() });
@@ -287,13 +293,56 @@ async function aiCall(req, env, kind) {
   const g = await inc('*global*');
   if (g.count > glim) { await env.DB.prepare('UPDATE ai_usage SET count=count-1 WHERE user_id=? AND day=?').bind(a.userId, day).run(); throw limit(); }
   const remaining = Math.max(0, lim - u.count);
+  const msgs = messages(kind, input, aiLang(b.lang)), schema = SCHEMA[kind === 'plan' ? 'plan' : 'parse'];
+  const finish = (parsed, model, provider) => {
+    const out = normPlan(parsed);
+    const res = { plan: out, ai: true, model, provider, remaining };
+    if (kind !== 'plan') { const un = parsed && parsed.unparsed; res.unparsed = (Array.isArray(un) ? un : []).filter(x => typeof x === 'string').slice(0, 30).map(x => x.slice(0, 200)); }
+    return res;
+  };
+
+  // ---- primary: Cloudflare Workers AI (retry once on invalid output, then fall back to Grok) ----
+  let cfTried = false;
+  if (cf) {
+    const day0 = await cfNeuronsToday(env, day);
+    const lim = cfDailyNeuronLimit(env);
+    if (day0 == null || lim === 0 || day0 < lim) {
+      cfTried = true;
+      let invalid = false;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        let got;
+        try { got = await cfRun(env, kind, msgs, schema, AI_TIMEOUT_MS); }
+        catch (e) {
+          const why = isNeuronLimitError(e) ? 'neuron_limit' : 'error';
+          console.error('workers ai ' + why + ': ' + String((e && (e.code || e.name)) || '').slice(0, 40));
+          await cfRecord(env, day, 0, 0, 0, grok ? 1 : 0);
+          break;
+        }
+        const usage = got.usage || estimateUsage(msgs, got.content, kind === 'image' ? input.length : 0);
+        const neurons = neuronsFor(usage, env, got.model);
+        let parsed = null;
+        try { parsed = checkPlanShape(coercePlan(parseJsonLoose(got.content))); normPlan(parsed); } catch { parsed = null; }
+        await cfRecord(env, day, neurons, 1, neuronsToMicros(neurons), !parsed && attempt === 1 && grok ? 1 : 0);
+        if (parsed) return finish(parsed, got.model, 'workers-ai');
+        invalid = true;
+      }
+      if (invalid) console.error('workers ai invalid output twice');
+    } else { console.error('workers ai daily neuron budget used'); await cfRecord(env, day, 0, 0, 0, grok ? 1 : 0); }
+    if (!grok) {
+      if (grokKey && !grokBudgetOk) await ownerAlert(env, 'cap');
+      throw new HttpError(502, cfTried ? 'AI gave an unusable answer' : 'AI request failed', 'ai_failed', { remaining });
+    }
+  }
+
+  // ---- fallback (or only provider when there is no AI binding): xAI Grok ----
+  if (!grokBudgetOk) { await ownerAlert(env, 'cap'); throw aiOff('budget'); }
   const f = env.FETCH || fetch, model = kind === 'image' ? (env.AI_VISION_MODEL || env.AI_MODEL || 'grok-4.3') : (env.AI_MODEL || 'grok-4.3');
   let r, j;
   try {
     r = await f(env.XAI_URL || 'https://api.x.ai/v1/chat/completions', { method: 'POST', signal: AbortSignal.timeout(AI_TIMEOUT_MS),
       headers: { Authorization: 'Bearer ' + env.XAI_API_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model, max_tokens: AI_MAX_TOKENS, temperature: 0.4, messages: messages(kind, input, aiLang(b.lang)),
-        response_format: { type: 'json_schema', json_schema: { name: kind === 'plan' ? 'simple_lift_plan' : 'simple_lift_parse', strict: true, schema: SCHEMA[kind === 'plan' ? 'plan' : 'parse'] } } }) });
+      body: JSON.stringify({ model, max_tokens: AI_MAX_TOKENS, temperature: 0.4, messages: msgs,
+        response_format: { type: 'json_schema', json_schema: { name: kind === 'plan' ? 'simple_lift_plan' : 'simple_lift_parse', strict: true, schema } } }) });
     j = await r.json().catch(() => null);
   } catch (e) { console.error('ai fetch failed: ' + (e && e.name)); throw new HttpError(502, 'AI request failed', 'ai_failed', { remaining }); }
   // record spend for every billed response (even if the content is unusable)
@@ -304,18 +353,34 @@ async function aiCall(req, env, kind) {
     if (tot + worst >= cap) await ownerAlert(env, 'cap'); else if (tot >= cap * 0.8) await ownerAlert(env, 'low');
   }
   if (!r.ok) { console.error('ai http ' + r.status); if ([401, 402, 403].includes(r.status) || /credit|balance|billing|payment|permission|quota|spend/i.test(JSON.stringify(j || ''))) await ownerAlert(env, 'credit', { status: r.status }); throw new HttpError(502, 'AI request failed', 'ai_failed', { remaining }); }
-  let out;
-  try { out = normPlan(JSON.parse(j.choices[0].message.content)); } catch { throw new HttpError(502, 'AI gave an unusable answer', 'ai_failed', { remaining }); }
-  const res = { plan: out, ai: true, model, remaining };
-  if (kind !== 'plan') { let un = []; try { un = JSON.parse(j.choices[0].message.content).unparsed; } catch { } res.unparsed = (Array.isArray(un) ? un : []).filter(x => typeof x === 'string').slice(0, 30).map(x => x.slice(0, 200)); }
-  return res;
+  let parsed;
+  try { parsed = JSON.parse(j.choices[0].message.content); } catch { throw new HttpError(502, 'AI gave an unusable answer', 'ai_failed', { remaining }); }
+  try { return finish(parsed, model, 'xai'); } catch { throw new HttpError(502, 'AI gave an unusable answer', 'ai_failed', { remaining }); }
 }
 
+// Workers AI usage per UTC day: neurons, calls, estimated USD micros (paid rate), and how often Grok had to answer instead.
+// Stored in ai_cf_usage (migrations/0008_workers_ai.sql). If that table is missing, AI still works; usage just isn't recorded
+// and the daily neuron budget isn't enforced by us (Cloudflare still enforces its own limit, and that error falls back to Grok).
+async function cfNeuronsToday(env, day) {
+  try { const r = await env.DB.prepare('SELECT neurons FROM ai_cf_usage WHERE day=?').bind(day).first(); return r ? r.neurons : 0; }
+  catch { return null; }
+}
+async function cfRecord(env, day, neurons, calls, micros, fallbacks) {
+  try {
+    await env.DB.prepare(`INSERT INTO ai_cf_usage(day,neurons,calls,est_usd_micros,fallbacks) VALUES(?,?,?,?,?)
+      ON CONFLICT(day) DO UPDATE SET neurons=neurons+excluded.neurons, calls=calls+excluded.calls, est_usd_micros=est_usd_micros+excluded.est_usd_micros, fallbacks=fallbacks+excluded.fallbacks`)
+      .bind(day, neurons, calls, micros, fallbacks).run();
+  } catch { /* table not migrated yet */ }
+}
 async function aiStatus(env) {
   const sp = await env.DB.prepare('SELECT total_usd_micros,calls FROM ai_spend WHERE id=1').first() || { total_usd_micros: 0, calls: 0 };
   const t = await env.DB.prepare("SELECT count FROM ai_usage WHERE user_id='*global*' AND day=?").bind(utcDay()).first();
   const cap = capMicros(env);
-  return { spent_usd: sp.total_usd_micros / 1e6, cap_usd: cap / 1e6, remaining_usd: Math.max(0, cap - sp.total_usd_micros) / 1e6, calls: sp.calls, today_calls: t ? t.count : 0 };
+  const out = { spent_usd: sp.total_usd_micros / 1e6, cap_usd: cap / 1e6, remaining_usd: Math.max(0, cap - sp.total_usd_micros) / 1e6, calls: sp.calls, today_calls: t ? t.count : 0 };
+  out.workers_ai = { enabled: workersAiOn(env), text_model: cfModel(env, 'plan'), vision_model: cfModel(env, 'image'), daily_neuron_limit: cfDailyNeuronLimit(env) };
+  try { const c = await env.DB.prepare('SELECT neurons,calls,est_usd_micros,fallbacks FROM ai_cf_usage WHERE day=?').bind(utcDay()).first();
+    Object.assign(out.workers_ai, { today_neurons: c ? c.neurons : 0, today_calls: c ? c.calls : 0, today_est_usd: (c ? c.est_usd_micros : 0) / 1e6, today_grok_fallbacks: c ? c.fallbacks : 0 }); } catch { out.workers_ai.recorded = false; }
+  return out;
 }
 // ---- admin: session user must be verified AND have an email in ADMIN_EMAILS ----
 // No default address. Set ADMIN_EMAILS as a secret or a deploy-time var. An empty value means nobody is an admin.
