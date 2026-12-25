@@ -121,6 +121,7 @@ function render(){
   resumeRest();renderGate();saveFlow();armBack();updateNet();
   if(typeof cdAfterRender==='function')cdAfterRender(); // v48: cardio stopwatch clock
   if(typeof KeepAwake!=='undefined')KeepAwake.sync(); // v45: screen stays on while a workout is open
+  if(typeof Paywall!=='undefined'&&Paywall)Paywall.sync(); // required subscription paywall
   afterNav.v=route.v;
 }
 // Entering the workout from another page scrolls to the exercise you were on. Re-rendering a set does not.

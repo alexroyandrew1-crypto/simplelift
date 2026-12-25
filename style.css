@@ -592,3 +592,38 @@ body.kp-open.resting main{padding-bottom:calc(var(--kph,260px) + var(--rest-pane
 .mixcard+.foot{margin-top:28px}
 /* v50: the weight box is readonly on touch screens (the keypad edits it): no text caret */
 input[readonly][data-bind$=".w"]{caret-color:transparent}
+
+/* ===== Required subscription paywall (Google Play Billing) ===== */
+body.paywalled{overflow:hidden}
+#paywall{position:fixed;inset:0;z-index:9000;background:var(--grad-blue);color:var(--txt);display:flex;flex-direction:column}
+#paywall .pw-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:max(18px,env(safe-area-inset-top)) 18px max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;max-width:520px;width:100%;margin:0 auto;box-sizing:border-box}
+#paywall .pw-hero{text-align:center;padding:4px 4px 10px}
+#paywall .pw-logo{width:60px;height:60px;border-radius:17px;display:block;margin:2px auto 8px;box-shadow:0 0 0 1px rgba(255,255,255,.16),0 16px 40px rgba(8,6,30,.45),0 0 64px rgba(61,207,151,.3)}
+#paywall h2{margin:0;font-size:calc(30px*var(--fs));font-weight:800;letter-spacing:-.04em}
+#paywall .pw-sub{margin:8px auto 0;max-width:24em;color:var(--mut);font-size:calc(15px*var(--fs));line-height:1.4}
+#paywall .pw-bullets{list-style:none;margin:6px 0 10px;padding:8px 14px;border-radius:22px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16)}
+#paywall .pw-bullets li{display:flex;gap:10px;align-items:flex-start;padding:4px 0;font-size:calc(15px*var(--fs));line-height:1.35}
+#paywall .pw-check{color:var(--acc);flex:0 0 auto;margin-top:1px}
+#paywall .pw-opts{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+#paywall .pw-opt{position:relative;display:flex;align-items:center;gap:12px;width:100%;text-align:start;padding:12px 14px;border-radius:18px;background:rgba(8,6,28,.55);border:2px solid rgba(255,255,255,.14);color:var(--txt);font:inherit;cursor:pointer;min-height:62px}
+#paywall .pw-opt.on{border-color:var(--acc);background:rgba(61,207,151,.10);box-shadow:0 0 0 3px rgba(94,232,178,.14)}
+#paywall .pw-radio{flex:0 0 auto;width:22px;height:22px;border-radius:50%;border:2px solid var(--mut);box-sizing:border-box}
+#paywall .pw-opt.on .pw-radio{border-color:var(--acc);background:radial-gradient(circle,var(--acc) 0 6px,transparent 7px)}
+#paywall .pw-opt-main{flex:1;display:flex;flex-direction:column;gap:3px}
+#paywall .pw-opt-main b{font-size:calc(17px*var(--fs))}
+#paywall .pw-trial{color:var(--acc);font-size:calc(13px*var(--fs));font-weight:650}
+#paywall .pw-opt-price{text-align:end;display:flex;flex-direction:column}
+#paywall .pw-opt-price b{font-size:calc(18px*var(--fs))}
+#paywall .pw-opt-price small{color:var(--mut);font-size:calc(12px*var(--fs))}
+#paywall .pw-badge{position:absolute;top:-10px;inset-inline-end:14px;background:var(--acc);color:var(--accink);font-size:calc(12px*var(--fs));font-weight:800;padding:3px 9px;border-radius:999px}
+#paywall .pw-cta{margin-top:12px;min-height:52px;font-size:calc(17px*var(--fs));font-weight:800}
+#paywall .pw-disc{margin:12px 2px 4px;color:var(--mut);font-size:calc(12.5px*var(--fs));line-height:1.45;text-align:center}
+#paywall .pw-links{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:2px;color:var(--faint)}
+#paywall .pw-links button{background:none;border:0;color:var(--txt);font:inherit;font-size:calc(14px*var(--fs));font-weight:650;text-decoration:underline;padding:8px 4px;min-height:40px;cursor:pointer}
+#paywall .pw-legal-links button{color:var(--mut);font-weight:500}
+#paywall .pw-msg{margin:4px 0 10px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid var(--line);font-size:calc(14px*var(--fs));line-height:1.4}
+#paywall .pw-msg.warn{border-color:var(--warnline);color:var(--warn)}
+#paywall .pw-msg.bad{color:var(--bad)}
+#paywall .pw-legal{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom))}
+#paywall .pw-legal-top{display:flex;justify-content:space-between;align-items:center;padding:4px 2px 10px}
+#paywall .pw-legal-body{flex:1;overflow-y:auto}

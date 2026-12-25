@@ -33,7 +33,7 @@ const ACT={
  repAll:b=>{const v=b.dataset.v,r=REP_STYLES[v];if(!r)return;let n=0;
    draft.days.forEach(d=>{if(d.rest)return;d.exercises.forEach(e=>{if(/plank/i.test(e.name))return;e.repMin=r[0];e.repMax=r[1];n++})});
    draft._tpl=Object.assign(tplOf(draft),{style:v});draft._tplOpen=1;render();toast(t('tpl.repsDone',{n}))},
- savePlan:()=>{if(!draft.name.trim())draft.name=t('ed.namePh');tidyDays(draft);draft.days.forEach(d=>d.exercises=d.exercises.filter(e=>e.name.trim()));autoRests(draft);
+ savePlan:()=>{if(typeof Paywall!=='undefined'&&Paywall&&Paywall.gateSave())return;if(!draft.name.trim())draft.name=t('ed.namePh');tidyDays(draft);draft.days.forEach(d=>d.exercises=d.exercises.filter(e=>e.name.trim()));autoRests(draft);
    if(!draft.days.length){toast(t('ed.oneDay'));return}
    const isNew=draft._new;if(draft._flow){flowSet(draft._flow==='ai'?{ai:null,at:null}:{paste:null,at:null});if(draft._flow==='ai')ai=null}delete draft._flow;delete draft._new;delete draft._issues;delete draft._cr;delete draft._ai;delete draft._tpl;delete draft._tplDone;delete draft._tplOpen;Store.upsertPlan(draft);if(isNew)Store.setActive(draft.id);draftSnap=snap(draft);
    toast(t('ed.saved'));stack=[];go(isNew?'home':'plans',{},false)},

@@ -17,6 +17,7 @@ const PAIR_FAIL_WIN = 900;
 
 import { AI_MAX_TEXT, AI_MAX_TOKENS, AI_TIMEOUT_MS, SCHEMA, normPlan, normAnswers, messages, costMicros, worstMicros, worstImageMicros, capMicros, AI_MAX_IMAGE_BODY, AI_MAX_IMAGE_BYTES, AI_MAX_IMAGES, IMAGE_MIMES, utcDay, resetsAt, aiLang } from './ai.js';
 import { HttpError } from './errors.js';
+import { googleVerify } from './play-billing.js';
 import { LIVE_MAX_BODY, validateSnap, saveSnap, readSnap, readCheckMode, readAutoDetect, normMode, serverNow } from './live-routes.js';
 import { watchPlanRoutes, activeDayExact } from './watch-plans.js';
 import { watchSettingsRoutes, attachWatchSettings, readWatchSettings } from './watch-settings.mjs';
@@ -384,6 +385,8 @@ const routes = {
     if (!env.ADMIN_TOKEN || !m || !safeEq(await sha256(m[1]), await sha256(env.ADMIN_TOKEN))) throw new HttpError(404, 'Not found');
     return aiStatus(env);
   },
+  // Required subscription: check a Play purchase token with subscriptionsv2 (404 unless BILLING_ENABLED=true).
+  'POST /billing/google/verify': (req, env) => googleVerify(req, env),
   'POST /register': async (req, env) => {
     await rateLimit(env, req, 'register');
     const { email, password } = await body(req);

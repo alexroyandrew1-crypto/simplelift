@@ -75,7 +75,7 @@ async function main() {
       window.open = (u) => { window.__opened.push(u); return {}; };
       if (native) {
         window.__back = null;
-        window.Capacitor = {isNativePlatform: () => true, getPlatform: () => 'android', Plugins: {
+        window.Capacitor = {isNativePlatform: () => true, getPlatform: () => 'android', Plugins: {PlayBilling: {restore: async () => ({code: 0, purchases: [{purchaseToken: 'test', productId: 'simplelift_pro', acknowledged: true, autoRenewing: true, purchaseState: 1}]}), getProducts: async () => ({code: 0, products: []}), addListener: () => ({remove() {}})}, 
           InAppReview: {requestReview: async () => { window.__calls.push(['review']); if (window.__reviewFail) throw new Error('no review'); }},
           Share: {share: async o => { window.__calls.push(['share', o]); if (window.__shareCancel) throw new Error('Share canceled'); }},
           App: {addListener: (n, f) => { if (n === 'backButton') window.__back = f; return {remove() {}}; }, exitApp: async () => { window.__calls.push(['exit']); }}

@@ -14,3 +14,13 @@ const WATCH_ENABLED=false;
 // Simple Lift account server (simplelift-api Cloudflare Worker), e.g. 'https://simplelift-api.<you>.workers.dev'.
 // Empty = accounts and watch sync are hidden and the app never contacts any server.
 const API_URL='https://simplelift-api.alexroyandrew1.workers.dev';
+// Required subscription (Google Play Billing). true = the Android app shows the full-screen paywall until Google Play
+// reports an active subscription or free trial. Everyone pays (no allowlist). The website/PWA cannot use Play Billing and is not locked.
+const PAYWALL_REQUIRED=true;
+// Play Console subscription product id (one product, two base plans: monthly + yearly, each with a 7-day free-trial offer).
+const BILLING_PRODUCT_ID='simplelift_pro';
+// Android application id, used for the Manage subscription link.
+const BILLING_PACKAGE='app.simplelift';
+// true = also ask the Simple Lift server (POST /billing/google/verify) to confirm the purchase with the Play Developer API.
+// Leave false until the Worker has BILLING_ENABLED=true and the Google service-account secret (see docs/SUBSCRIPTION-SETUP.md).
+const BILLING_SERVER_VERIFY=false;

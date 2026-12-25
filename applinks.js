@@ -38,6 +38,7 @@ async function exitConfirm(){
   if(v===1){const A=capPlugin('App');try{if(A&&A.exitApp)await A.exitApp()}catch(e){}}
 }
 async function nativeBack(){
+  if(typeof Paywall!=='undefined'&&Paywall&&Paywall.locked()){const A=capPlugin('App');try{if(A&&A.exitApp)await A.exitApp()}catch(e){}return} // paywall: Back leaves the app
   if(exitOpen){const bg=exitBg;if(bg&&bg.isConnected)bg.dispatchEvent(new MouseEvent('click',{bubbles:true}));return} // Back on the question = Cancel
   if(document.querySelector('.sheet-bg,.sheet'))return;            // same as before: Back does nothing while a sheet is open
   if(kpOpen()){try{Keypad.close()}catch(e){}return}
