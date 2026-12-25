@@ -884,6 +884,8 @@ const D={en:{
 "lg.p3": "Suggested weights and plans, including AI plans, are estimates and can be wrong. You are responsible for your form, load and safety. Stop if you feel pain.",
 "lg.p4": "You must be 13 or older. Minors need a parent's or guardian's permission.",
 "lg.agree": "I have read and agree to the Terms of Use, Privacy Policy and Health Disclaimer",
+"lg.healthTitle": "Health & safety:",
+"lg.healthShort": "Simple Lift is not medical advice. Talk to a doctor before starting or changing an exercise program. Exercise has a risk of injury. You choose your own weights and exercises, so check every plan, including AI and shared plans, before you use it. Stop if you feel pain, dizziness or chest pain.",
 "lg.accept": "Accept",
 "lg.decline": "Decline",
 "lg.declined": "You need to accept the terms to use Simple Lift. If you don't agree, please close the app.",
