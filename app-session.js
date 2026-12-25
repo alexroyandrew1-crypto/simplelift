@@ -154,6 +154,7 @@ function legalNotice(){const prev=legalAcc(),open=gate.open||!!prev;
     <details class="legalbox" id="legalBox"${open?' open':''}><summary><span>${t('lg.review')}</span><span class="chev" aria-hidden="true">›</span></summary>
     <p class="intro">${t('lg.intro')}</p>${legalLinks()}${I18N.lang()!=='en'?`<p class="ennote">${t('lg.enNote')}</p>`:''}</details>
     <p class="gate-health" id="gateHealth"><b>${t('lg.healthTitle')}</b> ${t('lg.healthShort')}</p>
+    <p class="gate-risk" id="gateRisk"><b>${t('lg.riskLine')}</b></p>
     <label class="gate-chk"><input type="checkbox" id="gateChk"${gate.chk?' checked':''}> <span>${t('lg.agree')}</span></label>
     <div class="gate-msg" id="gateMsg" role="alert">${gate.msg?esc(gate.msg):''}</div></div>
     <div class="acts"><button class="btn acc full btn-go" data-act="gateYes">${t('lg.accept')}</button>

@@ -254,6 +254,8 @@ body.gated>*:not(#gate):not(#toast){visibility:hidden}
 .gate-pts{list-style:none;padding:0;margin:12px 0;display:grid;gap:10px}
 .gate-pts li{background:var(--card);border-radius:var(--r);padding:12px 14px;line-height:1.45}
 .gate-health{margin:12px 0 0;padding:10px 12px;border-left:3px solid var(--acc);border-radius:8px;background:var(--well);font-size:calc(13.5px*var(--fs));line-height:1.45;color:var(--txt)}
+.gate-risk{margin:12px 0 0;padding:10px 12px;border:1px solid var(--warnline);border-radius:8px;background:var(--well);font-size:calc(14px*var(--fs));line-height:1.45;color:var(--txt)}
+.gate-risk b{font-weight:700}
 .gate-chk{display:flex;gap:12px;align-items:flex-start;margin:16px 0 8px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r);background:var(--card2);line-height:1.4;font-size:calc(15px*var(--fs));color:var(--txt)}
 .gate-chk input{width:24px;height:24px;flex:none;margin:0;accent-color:var(--acc)}
 .gate-msg{min-height:22px;color:var(--warn);margin:4px 0 10px}
