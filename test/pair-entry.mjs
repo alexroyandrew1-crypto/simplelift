@@ -61,7 +61,7 @@ async function openApp(browser, port) {
       return json({});
     };
   }, legalVersion(ROOT));
-  await page.goto('http://127.0.0.1:' + port + '/', {waitUntil:'domcontentloaded'});
+  await page.goto('http://127.0.0.1:' + port + '/?dev=1', {waitUntil:'domcontentloaded'});
   await page.waitForSelector('#tabs button[data-tab="settings"]');
   await sleep(250);
   return page;

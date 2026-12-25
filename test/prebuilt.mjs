@@ -66,14 +66,14 @@ async function main() {
           getProducts: async () => ({ products: [], code: 0 }), purchase: async () => ({}), acknowledge: async () => ({ ok: true }), addListener: () => ({ remove() {} }) },
         Share: { share: async o => { window.__shared.push(o); return {}; } } } };
     }, native, subscribed);
-    await page.goto('http://127.0.0.1:' + PORT + '/' + query, { waitUntil: 'domcontentloaded' });
+    await page.goto('http://127.0.0.1:' + PORT + '/' + (query ? query + '&dev=1' : '?dev=1'), { waitUntil: 'domcontentloaded' });
     await page.evaluate(plans => {
       localStorage.clear();
       localStorage.setItem('simplelift_lang', 'en'); localStorage.setItem('simplelift_lang_toast', 'en');
       localStorage.setItem('simplelift_terms', JSON.stringify({ v: LEGAL.v, at: new Date().toISOString() }));
       if (plans) localStorage.setItem('simplelift_v1', JSON.stringify({ version: 1, settings: { units: 'lb', unitsChosen: true }, plans, activePlanId: plans[0].id, history: [], active: null, updatedAt: 1 }));
     }, plans);
-    await page.goto('http://127.0.0.1:' + PORT + '/' + query, { waitUntil: 'domcontentloaded' }); // reload() would drop ?share=
+    await page.goto('http://127.0.0.1:' + PORT + '/' + (query ? query + '&dev=1' : '?dev=1'), { waitUntil: 'domcontentloaded' }); // reload() would drop ?share=
     await sleep(900);
     return page;
   }
@@ -205,7 +205,7 @@ async function main() {
       window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: {
         PlayBilling: { restore: async () => ({ purchases: [], code: 0 }), getProducts: async () => ({ products: [], code: 0 }), purchase: async () => ({}), acknowledge: async () => ({ ok: true }), addListener: () => ({ remove() {} }) } } };
     });
-    await pg.goto('http://127.0.0.1:' + PORT + '/', { waitUntil: 'domcontentloaded' });
+    await pg.goto('http://127.0.0.1:' + PORT + '/?dev=1', { waitUntil: 'domcontentloaded' });
     await pg.evaluate(() => { localStorage.clear(); localStorage.setItem('simplelift_lang', 'en'); localStorage.setItem('simplelift_lang_toast', 'en'); });
     await pg.reload({ waitUntil: 'domcontentloaded' });
     await sleep(1200);
@@ -270,7 +270,7 @@ async function main() {
     const pg = await browser.newPage();
     await pg.setViewport({ width: 390, height: h, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
     pg.on('pageerror', e => { errs.push(e.message); });
-    await pg.goto('http://127.0.0.1:' + PORT + '/', { waitUntil: 'domcontentloaded' });
+    await pg.goto('http://127.0.0.1:' + PORT + '/?dev=1', { waitUntil: 'domcontentloaded' });
     await pg.evaluate(() => { localStorage.clear(); localStorage.setItem('simplelift_lang', 'en'); localStorage.setItem('simplelift_lang_toast', 'en'); localStorage.setItem('simplelift_terms', JSON.stringify({ v: LEGAL.v, at: new Date().toISOString() })); });
     await pg.reload({ waitUntil: 'domcontentloaded' }); await sleep(900);
     await pg.evaluate(() => go('chooser')); await sleep(200);

@@ -96,7 +96,7 @@ async function main() {
   page.on('pageerror', e => { errors.push(e.message); console.log('PAGEERROR', e.message); });
   page.on('console', m => { if (m.type() === 'error') { errors.push(m.text()); console.log('CONSOLE', m.text()); } });
   await page.evaluateOnNewDocument(() => { window.fetch = async () => new Response('{}', {status: 200}); });
-  await page.goto('http://127.0.0.1:' + PORT + '/', {waitUntil: 'domcontentloaded'});
+  await page.goto('http://127.0.0.1:' + PORT + '/?dev=1', {waitUntil: 'domcontentloaded'});
   await seed(page);
   await page.reload({waitUntil: 'networkidle2'});
   await startWorkout(page);

@@ -42,7 +42,7 @@ async function main() {
     await page.setViewport({width: 412, height: 915, deviceScaleFactor: 2});
     page.on('pageerror', e => { failed++; console.log('PAGEERROR', e.message); });
     await page.evaluateOnNewDocument(() => { window.fetch = async () => new Response('{}', {status: 200}); });
-    await page.goto('http://127.0.0.1:' + PORT + '/', {waitUntil: 'domcontentloaded'});
+    await page.goto('http://127.0.0.1:' + PORT + '/?dev=1', {waitUntil: 'domcontentloaded'});
     await page.evaluate((plan, hist) => {
       localStorage.clear();
       localStorage.setItem('simplelift_terms', JSON.stringify({v: LEGAL.v, at: new Date().toISOString()}));

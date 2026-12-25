@@ -691,3 +691,31 @@ body.paywalled{overflow:hidden}
 .pb{padding-bottom:24px}
 .pb-start{padding-bottom:8px}
 .pb-days .daytab{--dc:var(--acc)}
+
+/* In-app AI content report */
+button.aireport{background:none;border:0;color:var(--acc);font:inherit;cursor:pointer;padding:4px 2px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;min-height:32px}
+.pb-aireport{margin-top:8px;display:inline-flex;align-items:center;gap:12px}
+.air-chips{margin-top:14px}
+.air-sheet label{display:block;margin-top:14px}
+.air-priv{font-size:calc(13px*var(--fs));margin-top:8px}
+.air-done{padding:10px 0 0;text-align:center}
+.air-done-ico{width:56px;height:56px;border-radius:50%;margin:0 auto 10px;display:grid;place-items:center;font-size:28px;background:var(--acc2);color:var(--acc)}
+
+/* Website / PWA lock: branded Google Play landing page */
+html.weblock body>*:not(#wl){display:none!important}
+html.weblock body{display:block}
+#wl{max-width:480px;margin:0 auto;padding:calc(40px + env(safe-area-inset-top)) 20px 40px;text-align:center;min-height:100vh;box-sizing:border-box}
+#wl .wl-brand{display:flex;flex-direction:column;align-items:center;gap:10px;font-weight:800;font-size:26px}
+#wl .wl-brand img{border-radius:18px}
+#wl h1{font-size:24px;margin:26px 0 8px}
+#wl .wl-mut{color:var(--mut);margin:6px 0}
+#wl .wl-from{margin-top:26px}
+#wl .wl-shared h1{margin-top:4px}
+#wl .wl-card{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:8px 16px;margin:14px 0}
+#wl .wl-day{padding:8px 0;border-bottom:1px solid var(--line)}
+#wl .wl-day:last-child{border:0}
+#wl .wl-day ul{list-style:none;margin:6px 0 0;padding:0}
+#wl .wl-day li{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+#wl .wl-play{display:flex;align-items:center;justify-content:center;gap:8px;margin:24px 0 8px;padding:15px;border-radius:14px;font-weight:800;text-decoration:none;background:linear-gradient(135deg,#5ee8b2,#3ccf97);color:#04281a}
+#wl .wl-links{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin-top:22px}
+#wl .wl-links a{color:var(--mut);font-size:14px}

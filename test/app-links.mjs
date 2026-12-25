@@ -82,7 +82,7 @@ async function main() {
         }};
       }
     }, native);
-    await page.goto('http://127.0.0.1:' + PORT + '/', {waitUntil: 'domcontentloaded'});
+    await page.goto('http://127.0.0.1:' + PORT + '/?dev=1', {waitUntil: 'domcontentloaded'});
     await seed(page);
     await page.reload({waitUntil: 'networkidle2'});
     return page;

@@ -109,6 +109,7 @@ const WATCH_VIEWS=['watch','pair','watchSettings'];
 const TITLES={legal:'lg.legal',home:'tab.today',plans:'tab.plans',day:'title.editDay',ai:'title.newPlan',paste:'title.paste',watch:'title.watch',account:'title.account',pair:'title.pair',chooser:'title.newPlan',session:'title.workout',history:'tab.history',hist:'title.workout',settings:'tab.settings',watchSettings:'title.watchSettings'};
 const ROOT={legal:'settings',home:'home',session:'home',plans:'plans',editor:'plans',day:'plans',chooser:'plans',ai:'plans',paste:'plans',history:'history',hist:'history',settings:'settings',account:'settings',pair:'settings',watch:'settings',watchSettings:'settings'};
 function render(){
+  if(window.SL_WEB_LOCK){if(window.WebLock)WebLock.paint();return} // website/PWA: branded Google Play page instead of the app
   if(!WATCH_ENABLED&&(WATCH_VIEWS.includes(route.v)||(route.v==='settings'&&route.p.sec==='devices'))){route={v:'settings',p:{}};stack=[]}
   if(!legalOK()&&route.v!=='legal'&&route.v!=='home'){route={v:'home',p:{}};stack=[]}
   document.body.classList.toggle('need-ack',!legalOK());
@@ -152,6 +153,5 @@ const AI_TAG='<span class="tag ai">✨ AI</span>';
 // v44: true inside the Android (Capacitor) wrapper, false on the website. Play forbids links to outside payment methods in the app.
 const isNativeApp=()=>{try{const C=window.Capacitor;return !!(C&&(typeof C.isNativePlatform==='function'?C.isNativePlatform():(typeof C.getPlatform==='function'&&C.getPlatform()!=='web')))}catch(e){return false}};
 // v44: Play's AI-generated content policy needs an in-app way to report AI output. Opens a pre-filled email to support.
-const aiReportHref=name=>'mailto:'+SUPPORT_EMAIL+'?subject='+encodeURIComponent('AI plan report')+'&body='+encodeURIComponent(`Plan: ${String(name||'').slice(0,80)}\nApp version: ${APP_VERSION}\n\n${t('ai.reportAsk')}\n`);
 const isPaidLocked=w=>['paid','signin','verify'].includes(w);
 

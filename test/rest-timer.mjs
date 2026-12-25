@@ -69,7 +69,7 @@ async function main() {
   await page.setViewport({width: 412, height: 915, deviceScaleFactor: 2, isMobile: true, hasTouch: true});
   page.on('pageerror', e => console.log('PAGEERROR', e.message));
   await page.evaluateOnNewDocument(() => { window.fetch = async () => new Response('{}', {status: 200}); });
-  await page.goto('http://127.0.0.1:' + PORT + '/', {waitUntil: 'domcontentloaded'});
+  await page.goto('http://127.0.0.1:' + PORT + '/?dev=1', {waitUntil: 'domcontentloaded'});
   await seed(page);
   await page.reload({waitUntil: 'networkidle2'});
   await startWorkout(page);

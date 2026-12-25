@@ -55,7 +55,7 @@ async function main() {
     const scan = async (name, re = WORDS) => { const s = await text(); const m = s.match(re); check(!m, `${name}: no watch wording${m ? ' (found "' + m[0] + '")' : ''}`); };
 
     // 1. First run welcome (before accepting terms) lists two features, not three.
-    await page.goto('http://127.0.0.1:' + PORT + '/', {waitUntil: 'domcontentloaded'});
+    await page.goto('http://127.0.0.1:' + PORT + '/?dev=1', {waitUntil: 'domcontentloaded'});
     await page.evaluate(() => { localStorage.clear(); localStorage.setItem('simplelift_lang', 'en'); localStorage.setItem('simplelift_lang_toast', 'en'); });
     await page.reload({waitUntil: 'domcontentloaded'}); await sleep(600);
     check(await page.$$eval('.features li', l => l.length) === 2, 'welcome: two feature rows (the watch row is hidden)');

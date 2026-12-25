@@ -93,7 +93,7 @@ async function openApp(browser, port, boot) {
       return json({});
     };
   }, { ...boot, terms: legalVersion(ROOT) });
-  await page.goto('http://127.0.0.1:' + port + '/', {waitUntil:'domcontentloaded'});
+  await page.goto('http://127.0.0.1:' + port + '/?dev=1', {waitUntil:'domcontentloaded'});
   await page.waitForFunction(() => document.querySelector('#tabs button[data-tab="settings"]'));
   await sleep(300);
   return page;
