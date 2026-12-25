@@ -127,3 +127,33 @@ Set with `npx wrangler secret put <NAME>`:
 - `ADMIN_EMAILS`, `OWNER_ALERT_EMAIL`
 
 `wrangler.toml` keeps the non-secret vars (`ALLOWED_ORIGIN`, AI prices and caps, `PBKDF2_PASSES`, `DEFAULT_PLAN`) and the D1 database id. The database id is not a credential. Wrangler still needs a Cloudflare login to use it.
+
+## Required sign-in and Continue with Google
+
+The app now asks everyone to sign in before the plan questions. Email sign-up uses the existing 6-digit code. Codes now expire after **10 minutes** (they were 15).
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/auth/config` | `{google, googleClientId, codeMinutes}`. `google` is true when `GOOGLE_CLIENT_IDS` is set. |
+| POST | `/auth/google` | `{idToken}`. Verifies the Google ID token and signs in, creates, or links the account. |
+
+`GOOGLE_CLIENT_IDS` is the OAuth **Web application** client id (comma-separated list allowed). It is not a secret, but set it as a Worker var or secret yourself. Android OAuth clients (package `app.simplelift` plus the upload-key and Play App Signing SHA-1) are only needed on the Google side; the token audience is the web client id.
+
+Migration, not run by this repository:
+
+```sh
+npx wrangler d1 execute simplelift --remote --file migrations/0009_google_signin.sql
+```
+
+It adds `users.google_sub` and `users.has_pw`. Until it is applied, `POST /auth/google` answers 503 `google_not_configured`.
+
+### Cloudflare Email Service (optional mail provider)
+
+`MAIL_PROVIDER=cloudflare` sends the code emails through a `send_email` binding named `EMAIL`:
+
+```toml
+[[send_email]]
+name = "EMAIL"
+```
+
+The sending domain must be on Cloudflare DNS and onboarded for Email Sending. `MAIL_FROM` must be an address on that domain. On the Workers Free plan, Cloudflare only delivers to verified destination addresses; Workers Paid includes outbound sending. Gmail and Resend still work as before. Nothing here was deployed.

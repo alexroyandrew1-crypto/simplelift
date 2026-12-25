@@ -37,6 +37,10 @@ const PLAN = {id: 'p1', name: 'PPL', created: 1, next: 0, days: [
 
 async function openApp(browser, {plans = [PLAN], hist = [], active = 'p1'} = {}) {
   const page = await browser.newPage();
+  await page.evaluateOnNewDocument(() => { /* swe/sign-in: existing tests act as a signed-in user (sign-in is required now); test/signin.mjs covers the signed-out gate */
+    const seed = () => { try { if (!localStorage.getItem('simplelift_auth')) { localStorage.setItem('simplelift_auth', JSON.stringify({ token: 'a'.repeat(64), email: 'tester@example.test', verified: true, plan: 'paid' })); localStorage.setItem('simplelift_owner', 'tester@example.test'); } } catch (e) {} };
+    const clear = Storage.prototype.clear; Storage.prototype.clear = function () { clear.call(this); if (this === window.localStorage) seed(); };
+    seed(); });
   await page.setViewport({width: 412, height: 915, deviceScaleFactor: 1});
   page.on('pageerror', e => { failed++; console.log('PAGEERROR', e.message); });
   await page.evaluateOnNewDocument(() => { window.fetch = async () => new Response('{}', {status: 200}); });

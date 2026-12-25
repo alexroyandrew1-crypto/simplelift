@@ -84,11 +84,12 @@ const ACT={
    b.disabled=true;b.textContent=t('saving');try{await Sync.reset(b.dataset.email,c,p);toast(t('ac.pwChanged'));stack=[];tab('settings')}catch(x){n.textContent=x.message;b.disabled=false;b.textContent=t('ac.saveNew')}},
  acOut:async()=>{if(!await ask(t('ac.outQ'),t('ac.outMsg'),t('ac.signOut')))return;await Sync.signOut();stack=[];tab('home')},
  delAcct:async()=>{
+   const noPw=Sync.a.hasPassword===false; // Google-only account: no password to ask for
    const v=await sheet({title:t('del.title'),msg:t('del.msg'),
-     html:`<label for="dPw">${t('del.pw')}</label><input id="dPw" name="pw" type="password" autocomplete="current-password">
+     html:(noPw?'':`<label for="dPw">${t('del.pw')}</label><input id="dPw" name="pw" type="password" autocomplete="current-password">`)+`
        <label for="dCf">${t('del.type')}</label><input id="dCf" name="cf" autocomplete="off" autocapitalize="characters" spellcheck="false">`,
-     actions:[{v:'del',label:t('del.btn'),cls:'bad',run:async o=>{const pw=o.querySelector('#dPw').value,cf=o.querySelector('#dCf').value;
-       if(cf.trim().toUpperCase()!=='DELETE')return t('del.typeErr');if(!pw)return t('del.pwErr');
+     actions:[{v:'del',label:t('del.btn'),cls:'bad',run:async o=>{const pw=noPw?'':o.querySelector('#dPw').value,cf=o.querySelector('#dCf').value;
+       if(cf.trim().toUpperCase()!=='DELETE')return t('del.typeErr');if(!noPw&&!pw)return t('del.pwErr');
        try{await Sync.deleteAccount(pw,'DELETE');return true}catch(x){return errMsg(x)}}},{v:null,label:t('cancel')}]});
    if(v!=='del')return;await wipeLocalAppData();stack=[];route={v:'settings',p:{}};render();
    toast(t('del.doneWipe'))},

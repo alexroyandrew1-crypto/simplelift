@@ -37,7 +37,11 @@ async function main() {
   const errs = [];
   const PLAN = { id: 'p1', name: 'PPL', created: 1, next: 0, days: [{ id: 'd1', name: 'Push', rest: false, exercises: [{ id: 'e1', name: 'Bench Press', sets: 3, repMin: 6, repMax: 8, weight: 155, rest: 120, note: '' }] }] };
   async function open({ plan = true, native = true, purchases = [], fail = false, legal = true, cache = null, query = '' } = {}) {
-    const page = await browser.newPage();
+    let page; for (let k = 0; ; k++) { try { page = await browser.newPage(); break; } catch (e) { if (k >= 3 || !/Session with given id not found/.test(e.message)) throw e; await sleep(400); } }
+    await page.evaluateOnNewDocument(() => { /* swe/sign-in: existing tests act as a signed-in user (sign-in is required now); test/signin.mjs covers the signed-out gate */
+    const seed = () => { try { if (!localStorage.getItem('simplelift_auth')) { localStorage.setItem('simplelift_auth', JSON.stringify({ token: 'a'.repeat(64), email: 'tester@example.test', verified: true, plan: 'paid' })); localStorage.setItem('simplelift_owner', 'tester@example.test'); } } catch (e) {} };
+    const clear = Storage.prototype.clear; Storage.prototype.clear = function () { clear.call(this); if (this === window.localStorage) seed(); };
+    seed(); });
     await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
     page.on('pageerror', e => { errs.push(e.message); console.log('PAGEERROR', e.message); });
     await page.evaluateOnNewDocument((native, purchases, fail, sample) => {

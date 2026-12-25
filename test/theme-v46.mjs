@@ -57,6 +57,10 @@ async function main() {
   const errs = [];
   async function open(seed) {
     const page = await browser.newPage();
+    await page.evaluateOnNewDocument(() => { /* swe/sign-in: existing tests act as a signed-in user (sign-in is required now); test/signin.mjs covers the signed-out gate */
+    const seed = () => { try { if (!localStorage.getItem('simplelift_auth')) { localStorage.setItem('simplelift_auth', JSON.stringify({ token: 'a'.repeat(64), email: 'tester@example.test', verified: true, plan: 'paid' })); localStorage.setItem('simplelift_owner', 'tester@example.test'); } } catch (e) {} };
+    const clear = Storage.prototype.clear; Storage.prototype.clear = function () { clear.call(this); if (this === window.localStorage) seed(); };
+    seed(); });
     await page.setViewport({width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true});
     page.on('pageerror', e => { errs.push(e.message); console.log('PAGEERROR', e.message); });
     await page.evaluateOnNewDocument(() => { window.fetch = async () => new Response('{}', {status: 200}); });
@@ -152,8 +156,8 @@ async function main() {
     await page.waitForSelector('#setSec-data');
     await page.click('#setSec-data');
     await page.waitForSelector('#legalCard');
-    const dataTxt = await page.evaluate(() => ({export: !!document.querySelector('[data-act="export"]'), mail: !!document.querySelector('a[href^="mailto:"]'), err: !!document.querySelector('#errlog')}));
-    check(dataTxt.export && dataTxt.mail && dataTxt.err, 'Data & support still has backup, support/legal, and the error log');
+    const dataTxt = await page.evaluate(() => ({export: !document.querySelector('[data-act="export"]') && !document.querySelector('[data-act="import"]') && !!document.querySelector('[data-act="reset"]'), mail: !!document.querySelector('a[href^="mailto:"]'), err: !!document.querySelector('#errlog')}));
+    check(dataTxt.export && dataTxt.mail && dataTxt.err, 'Data & support has reset (no backup export/restore), support/legal, and the error log');
     await page.close();
   }
 
