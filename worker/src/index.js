@@ -11,7 +11,7 @@ const passesFor = env => Math.max(1, Math.min(3, +(env.PBKDF2_PASSES || 2))); //
 const CODE_LIFE = 10 * 6e4;             // email codes: 10 minutes
 const CODE_TRIES = 5;                    // wrong guesses before a code is burned
 // Per IP unless rateLimit is given a key. There is no global pairing cap: one caller must not be able to block pairing for everyone.
-const LIMITS = { planshare: [30, 3600], planshareGet: [300, 3600], mail1: [1, 60], mailH: [5, 3600], verify: [20, 900], reset: [20, 900], forgot: [10, 3600], register: [5, 3600], login: [10, 900], loginEmail: [10, 900], claim: [20, 900], claimAcct: [20, 900], pairreq: [10, 900], pairreqDev: [10, 900], delacct: [10, 900], google: [20, 900], authcfg: [120, 900] }; // [max, windowSec]
+const LIMITS = { planshare: [30, 3600], planshareGet: [300, 3600], mail1: [1, 60], mailH: [5, 3600], verify: [20, 900], reset: [20, 900], forgot: [10, 3600], register: [5, 3600], login: [10, 900], loginEmail: [10, 900], claim: [20, 900], claimAcct: [20, 900], pairreq: [10, 900], pairreqDev: [10, 900], delacct: [10, 900], google: [20, 900], authcfg: [120, 900], friendsRead: [240, 900], friendsWrite: [120, 900], friendReq: [20, 3600], friendReport: [10, 86400] }; // [max, windowSec]
 const PAIR_FAIL_MAX = CODE_TRIES; // wrong pairing guesses per account and per code before that code is burned
 const PAIR_FAIL_WIN = 900;
 
@@ -23,6 +23,7 @@ import { LIVE_MAX_BODY, validateSnap, saveSnap, readSnap, readCheckMode, readAut
 import { watchPlanRoutes, activeDayExact } from './watch-plans.js';
 import { verifyGoogleIdToken, googleClientIds } from './google-signin.js';
 import { watchSettingsRoutes, attachWatchSettings, readWatchSettings } from './watch-settings.mjs';
+import { friendsRoutes, onDataSaved, deleteFriendsData, invitePage, inviteCodeFromPath } from './friends.js';
 
 const enc = new TextEncoder();
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
@@ -530,6 +531,7 @@ const routes = {
     await deleteIfPresent(env, 'DELETE FROM pair_requests WHERE claimed_user_id=?', id);
     await deleteIfPresent(env, 'DELETE FROM live_session WHERE user_id=?', id);
     await deleteIfPresent(env, 'DELETE FROM watch_settings WHERE user_id=?', id);
+    await deleteFriendsData(env, id); // Friends: profile, links, blocks, events, fist bumps, reports by this user
     await env.DB.batch(['tokens', 'data', 'pairs', 'results', 'codes', 'ai_usage', 'admin_log', 'users'].map(t =>
       env.DB.prepare(t === 'users' ? 'DELETE FROM users WHERE id=?' : `DELETE FROM ${t} WHERE user_id=?`).bind(id)));
     return { ok: true, deleted: true };
@@ -565,6 +567,7 @@ const routes = {
       const ids = b.ackResults.filter(x => typeof x === 'string').slice(0, 50);
       for (const id of ids) await env.DB.prepare('DELETE FROM results WHERE id=? AND user_id=?').bind(id, a.userId).run();
     }
+    await onDataSaved(env, a.userId); // Friends: rebuild this user's activity events from the synced history
     const res = (await env.DB.prepare('SELECT id,code,created FROM results WHERE user_id=? ORDER BY created').bind(a.userId).all()).results;
     const pl = await env.DB.prepare('SELECT plan FROM users WHERE id=?').bind(a.userId).first();
     return { data: merged, updatedAt: merged.updatedAt, version: v, watchResults: res, plan: (pl && pl.plan) || 'free' };
@@ -720,6 +723,13 @@ export default {
       return new Response(sharePage(plan, sp[1], app), { status: plan ? 200 : 404, headers: { ...h, 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
         'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:" } });
     }
+    // Friend invite links: GET /f/<code> is the web page for people without the app (opens Friends > Add friend with the code).
+    const fc = req.method === 'GET' ? inviteCodeFromPath(path) : undefined;
+    if (fc !== undefined) {
+      const app = fc && env.SHARE_APP_URL ? String(env.SHARE_APP_URL).replace(/\/+$/, '') + '/?friend=' + encodeURIComponent(fc) : '';
+      return new Response(invitePage(fc, app), { status: fc ? 200 : 404, headers: { ...h, 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
+        'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'" } });
+    }
     if (req.method === 'GET' && path === '/admin') return new Response(ADMIN_HTML, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY',
       'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'" } });
     try {
@@ -735,6 +745,7 @@ export default {
       if (req.method === 'POST' && path === '/plans/share') return json(await createShare(req, env, { body, rateLimit, now }), 200, h);
       const sg = req.method === 'GET' && path.match(/^\/plans\/share\/([A-Za-z0-9]{1,20})$/);
       if (sg) { await rateLimit(env, req, 'planshareGet'); const plan = await readShare(env, sg[1], now); if (!plan) throw new HttpError(404, 'Plan not found', 'not_found'); return json({ plan }, 200, h); }
+      if (path === '/friends' || path.startsWith('/friends/')) { const fo = await friendsRoutes(req, env, { path, body, rateLimit, auth }); if (fo) return json(fo, 200, h); }
       const fn = pm ? (rq, e) => setPlan(rq, e, pm[1]) : routes[`${req.method} ${path}`];
       if (!fn) return json({ error: 'Not found' }, 404, h);
       return json(await fn(req, env), 200, h);
