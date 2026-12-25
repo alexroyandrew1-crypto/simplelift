@@ -49,7 +49,7 @@ function sheet({title,msg,html,actions}){
   o.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><h3 id="shT">${esc(title)}</h3>${msg?`<div class="sheet-msg">${esc(msg)}</div>`:''}${html||''}
     <div class="sheet-err" role="alert"></div><div class="sheet-acts">${actions.map((a,i)=>`<button class="btn full ${a.cls||''}" data-sv="${i}">${esc(a.label)}</button>`).join('')}</div></div>`;
   return new Promise(res=>{let kd;
-    const done=v=>{sheetVals={};o.querySelectorAll('input[name]').forEach(i=>sheetVals[i.name]=i.type==='checkbox'?i.checked:i.value);o.remove();document.removeEventListener('keydown',kd);res(v)};
+    const done=v=>{sheetVals={};o.querySelectorAll('input[name],textarea[name]').forEach(i=>sheetVals[i.name]=i.type==='checkbox'?i.checked:i.type==='radio'?(i.checked?i.value:sheetVals[i.name]):i.value);o.remove();document.removeEventListener('keydown',kd);res(v)};
     kd=e=>{if(e.key==='Escape')done(null)};document.addEventListener('keydown',kd);
     o.addEventListener('click',async e=>{if(e.target===o){done(null);return}const b=e.target.closest('[data-sv]');if(!b||b.disabled)return;const a=actions[+b.dataset.sv];
       if(a.run){const lbl=b.textContent;b.disabled=true;b.textContent=t('working');const r=await a.run(o);if(r!==true){o.querySelector('.sheet-err').textContent=r||t('err.generic');b.disabled=false;b.textContent=lbl;return}}
@@ -129,6 +129,7 @@ function render(){
   if(typeof cdAfterRender==='function')cdAfterRender(); // v48: cardio stopwatch clock
   if(typeof KeepAwake!=='undefined')KeepAwake.sync(); // v45: screen stays on while a workout is open
   if(typeof SignIn!=='undefined'&&SignIn)SignIn.afterRender();
+  if(typeof Friends!=='undefined'&&Friends)Friends.afterRender();
   if(typeof Paywall!=='undefined'&&Paywall)Paywall.sync(); // required subscription paywall
   afterNav.v=route.v;
 }

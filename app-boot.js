@@ -92,7 +92,7 @@ function langCard(){const cur=I18N.lang();
   return `<div class="card" id="langCard"><h3>🌐 <label for="langSel">${t('lang.title')}</label></h3><div class="sel-wrap"><select id="langSel" class="sel">
     ${I18N.LANGS.map(([c,n])=>`<option value="${c}" lang="${c}"${c===cur?' selected':''}>${esc(n)}</option>`).join('')}</select></div><div class="mut mt2">${t('lang.hint')}</div></div>`}
 // static text that lives in index.html (tab bar, back button)
-function applyStatic(){const k={home:'today',plans:'plans',history:'history',settings:'settings'};
+function applyStatic(){const k={home:'today',plans:'plans',history:'history',settings:'settings',friends:'friends'};
   document.querySelectorAll('#tabs button[data-tab]').forEach(b=>{const s=b.querySelector('span');if(s&&k[b.dataset.tab])s.textContent=t('tab.'+k[b.dataset.tab])});
   const bk=$('#back');if(bk)bk.setAttribute('aria-label',t('back'));const nv=$('#tabs');if(nv)nv.setAttribute('aria-label',t('nav.main'))}
 ACT.setLang=b=>{I18N.choose(b.value||b.dataset.v).then(()=>{applyStatic();render()})};
