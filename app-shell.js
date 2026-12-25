@@ -83,7 +83,10 @@ function armBack(){
   const want=canBack()||(!!db().active&&route.v!=='session'&&route.v!=='home');
   if(want&&!backArmed){try{history.pushState({sl:1},'')}catch(e){}backArmed=true}}
 addEventListener('popstate',()=>{backArmed=false;const sh=document.querySelector('.sheet-bg,.sheet');if(sh){armBack();return}back().then(armBack)});
-function go(v,p={},push=true){if(!legalOK()&&v!=='legal'&&v!=='home'){toast(t('lg.ackFirst'));return}if(push){route.scroll=window.scrollY||0;stack.push(route)}route={v,p};afterNav()}
+// Titles are set with textContent, so strings stored HTML-escaped ("Data &amp; support") must be decoded or the code shows.
+const plainText=s=>{const d=document.createElement('textarea');d.innerHTML=String(s??'');return d.value};
+const signInNeeded=()=>typeof SignIn!=='undefined'&&SignIn.needed();
+function go(v,p={},push=true){if(!legalOK()&&v!=='legal'&&v!=='home'){toast(t('lg.ackFirst'));return}if(signInNeeded()&&v!=='legal')return;if(push){route.scroll=window.scrollY||0;stack.push(route)}route={v,p};afterNav()}
 // v30: tab() clears the in-app stack but leaves the browser Back sentinel. Back then had nowhere
 // to go and opened Today, which draws the plan (no checks) while the rest interval keeps alarming.
 function pop(){
@@ -96,7 +99,7 @@ async function back(){if(route.v==='ai'&&ai&&ai.step>0){ACT.aiPrev();return}
   // back from a new plan to the wizard / paste screen it came from: not leaving the flow, the answers are still there
   const toFlow=route.v==='editor'&&draft&&draft._new&&stack.length&&/^(ai|paste)$/.test(stack[stack.length-1].v);
   if(!toFlow&&(route.v==='editor'||(route.v==='day'&&route.p.direct))&&!await guard())return;if(toFlow)draftSnap=snap(draft);pop()}
-async function tab(v){if(!legalOK()){toast(t('lg.ackFirst'));if(route.v!=='home'){stack=[];route={v:'home',p:{}};afterNav()}return}if((route.v==='editor'||route.v==='day')&&!await guard())return;stack=[];if(v==='home'&&db().active)v='session'; // v27: Today returns to the running workout
+async function tab(v){if(signInNeeded()){stack=[];route={v:'signin',p:{}};afterNav();return}if(!legalOK()){toast(t('lg.ackFirst'));if(route.v!=='home'){stack=[];route={v:'home',p:{}};afterNav()}return}if((route.v==='editor'||route.v==='day')&&!await guard())return;stack=[];if(v==='home'&&db().active)v='session'; // v27: Today returns to the running workout
   const fl=flowGet(); // v28: Plans returns to an unfinished new plan
   if(v==='plans'&&ROOT[route.v]!=='plans'&&fl.at){stack=[{v:'plans',p:{}},{v:'chooser',p:{}}];if(fl.at==='ai'){ai=fl.ai||freshAI();route={v:'ai',p:{}}}else route={v:'paste',p:{text:fl.paste||''}};afterNav();return}
   route={v,p:{}};afterNav()}
@@ -112,8 +115,11 @@ function render(){
   if(!WATCH_ENABLED&&(WATCH_VIEWS.includes(route.v)||(route.v==='settings'&&route.p.sec==='devices'))){route={v:'settings',p:{}};stack=[]}
   if(!legalOK()&&route.v!=='legal'&&route.v!=='home'){route={v:'home',p:{}};stack=[]}
   document.body.classList.toggle('need-ack',!legalOK());
+  const siGate=legalOK()&&signInNeeded();
+  document.body.classList.toggle('need-signin',siGate);
+  if(siGate&&route.v!=='legal'){route={v:'signin',p:{}};stack=[]}
   let v=route.v;if(!VIEWS[v]){v=route.v=v==='progress'?'history':'home'}
-  $('#title').textContent=!legalOK()&&v==='home'?'Simple Lift':v==='legal'?t({terms:'lg.terms',health:'lg.health',privacy:'lg.privacy'}[route.p.doc]||'lg.legal'):v==='editor'?t(draft&&draft._new?'title.newPlan':'title.editPlan'):v==='day'&&route.p.direct?t('title.editDay'):v==='settings'&&route.p.sec&&SET_SECS[route.p.sec]?t(SET_SECS[route.p.sec].title):TITLES[v]?t(TITLES[v]):'Simple Lift';
+  $('#title').textContent=plainText(!legalOK()&&v==='home'?'Simple Lift':v==='legal'?t({terms:'lg.terms',health:'lg.health',privacy:'lg.privacy'}[route.p.doc]||'lg.legal'):v==='editor'?t(draft&&draft._new?'title.newPlan':'title.editPlan'):v==='day'&&route.p.direct?t('title.editDay'):v==='settings'&&route.p.sec&&SET_SECS[route.p.sec]?t(SET_SECS[route.p.sec].title):TITLES[v]?t(TITLES[v]):'Simple Lift');
   $('#back').style.visibility=stack.length?'visible':'hidden';
   const root=v==='watch'&&db().active?'home':ROOT[v];
   document.querySelectorAll('#tabs button').forEach(b=>{const on=b.dataset.tab===root;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
@@ -122,6 +128,7 @@ function render(){
   resumeRest();renderGate();saveFlow();armBack();updateNet();
   if(typeof cdAfterRender==='function')cdAfterRender(); // v48: cardio stopwatch clock
   if(typeof KeepAwake!=='undefined')KeepAwake.sync(); // v45: screen stays on while a workout is open
+  if(typeof SignIn!=='undefined'&&SignIn)SignIn.afterRender();
   if(typeof Paywall!=='undefined'&&Paywall)Paywall.sync(); // required subscription paywall
   afterNav.v=route.v;
 }

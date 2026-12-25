@@ -691,3 +691,23 @@ body.paywalled{overflow:hidden}
 .pb{padding-bottom:24px}
 .pb-start{padding-bottom:8px}
 .pb-days .daytab{--dc:var(--acc)}
+
+/* Required sign-in gate (after the legal acceptance). Option A style: big tappable cards. */
+body.need-signin nav#tabs{display:none}
+body.need-signin #back{visibility:hidden!important}
+.signin{display:flex;flex-direction:column;gap:14px;padding:8px 0 24px}
+.si-hero{text-align:center;margin:10px 0 6px}
+.si-hero .logo{border-radius:18px}
+.si-hero h2{font-size:calc(26px*var(--fs));line-height:1.2;margin:12px 0 6px}
+.si-opts{display:flex;flex-direction:column;gap:12px}
+.si-opt{display:flex;align-items:center;gap:14px;text-align:start;min-height:84px;padding:14px 16px;border-radius:18px;border:1px solid var(--line);background:var(--card);color:var(--txt);font:inherit;cursor:pointer}
+.si-opt:active{border-color:var(--acc)}
+.si-ico{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.08);flex:none}
+.si-google{border-color:rgba(94,232,178,.55);background:linear-gradient(120deg,rgba(94,232,178,.16),var(--card) 60%)}
+.si-google .si-ico{background:#fff}
+.si-gis{display:flex;justify-content:center}
+.si-foot{text-align:center;margin-top:4px}
+.si-legal{text-align:center;font-size:calc(13px*var(--fs))}
+.si-msg{min-height:1.2em}
+.si-code{letter-spacing:.35em;font-size:calc(24px*var(--fs));text-align:center}
+.signin .card .btn.full{margin-top:10px}

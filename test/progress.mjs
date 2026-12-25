@@ -61,6 +61,10 @@ const PLAN = {id: 'p1', name: 'PPL', created: 1, next: 0, days: [
 
 async function openApp(browser, {hist, settings = {}, lang = 'en', width = 390, mock = false}) {
   const page = await browser.newPage();
+  await page.evaluateOnNewDocument(() => { /* swe/sign-in: existing tests act as a signed-in user (sign-in is required now); test/signin.mjs covers the signed-out gate */
+    const seed = () => { try { if (!localStorage.getItem('simplelift_auth')) { localStorage.setItem('simplelift_auth', JSON.stringify({ token: 'a'.repeat(64), email: 'tester@example.test', verified: true, plan: 'paid' })); localStorage.setItem('simplelift_owner', 'tester@example.test'); } } catch (e) {} };
+    const clear = Storage.prototype.clear; Storage.prototype.clear = function () { clear.call(this); if (this === window.localStorage) seed(); };
+    seed(); });
   await page.setViewport({width, height: 844, deviceScaleFactor: 2});
   page.on('pageerror', e => { failed++; console.log('PAGEERROR', e.message); });
   await page.evaluateOnNewDocument((mock) => {
@@ -221,6 +225,10 @@ async function main() {
 
     // Android wrapper: the KeepAwake plugin is used (FLAG_KEEP_SCREEN_ON) and the Wake Lock API is left alone
     const pn = await browser.newPage();
+    await pn.evaluateOnNewDocument(() => { /* swe/sign-in: existing tests act as a signed-in user (sign-in is required now); test/signin.mjs covers the signed-out gate */
+    const seed = () => { try { if (!localStorage.getItem('simplelift_auth')) { localStorage.setItem('simplelift_auth', JSON.stringify({ token: 'a'.repeat(64), email: 'tester@example.test', verified: true, plan: 'paid' })); localStorage.setItem('simplelift_owner', 'tester@example.test'); } } catch (e) {} };
+    const clear = Storage.prototype.clear; Storage.prototype.clear = function () { clear.call(this); if (this === window.localStorage) seed(); };
+    seed(); });
     await pn.evaluateOnNewDocument(() => {
       window.fetch = async () => new Response('{}', {status: 200});
       window.__calls = [];

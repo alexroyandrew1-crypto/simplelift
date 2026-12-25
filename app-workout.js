@@ -126,7 +126,7 @@ function accountCard(){if(typeof API_URL!=='string'||!API_URL)return '';const a=
   if(a.verified===false)return `<div class="card"><h3>${t('title.account')}</h3><div class="acct-email">${esc(a.email||'')}</div><div class="mut">⚠ ${tw('acc.unverified')}</div>
   <div class="row wrap mt2"><button class="btn sm acc" data-act="account" data-mode="verify">${t('acc.enterCode')}</button><button class="btn sm" data-act="acOut">${t('ac.signOut')}</button><button class="btn sm bad" data-act="delAcct">${t('acc.del')}</button></div></div>`;
   const wifi=!!db().settings.syncWifiOnly;
-  return `<div class="card" id="acctCard"><h3>${t('title.account')}</h3><div class="acct-email">${esc(a.email||'')}</div>${a.plan?`<div class="mut">${t('acc.plan',{v:a.plan==='paid'?t('acc.paid'):t('acc.free')})}</div>`:''}<div class="sync-line ${syncClass()}" id="syncStatus">${esc(Sync.status())}</div>
+  return `<div class="card" id="acctCard"><h3>${t('title.account')}</h3><div class="acct-email">${esc(a.email||'')}</div><div class="sync-line ${syncClass()}" id="syncStatus">${esc(Sync.status())}</div>
   <div class="mut">${t('net.thisPhone',{v:esc(linkLabel())})}</div>
   <button class="btn full" data-act="syncNow">${t('acc.syncNow')}</button>
   <div class="between mt3"><div class="grow"><b>${t('acc.wifiOnly')}</b><div class="mut">${tw('acc.wifiOnlyHint')}</div></div><button class="chip ${wifi?'on':''}" data-act="wifiOnly" aria-pressed="${wifi}">${wifi?t('on'):t('off')}</button></div>

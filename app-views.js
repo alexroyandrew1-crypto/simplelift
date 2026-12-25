@@ -13,6 +13,7 @@ const SET_SECS={
   data:{title:'sec.dataSupport',hint:'sec.dataSupportHint'}
 };
 const VIEWS={
+signin(){return SignIn.view()},
 chooser(){return `<div class="mut">${t('chooser.intro')}</div>`+createOpts()},
 home(){
   if(!legalOK())return legalNotice();
@@ -232,10 +233,8 @@ settings(p){
    <input type="file" id="bgFile" accept="image/*" hidden>
    <label for="dim">${t('set.dim')} <b id="dimv">${Math.round(bs.dim*100)}%</b></label><input type="range" id="dim" class="range" min="0" max="85" value="${Math.round(bs.dim*100)}"></div>`;
   const data=`<div class="card"><div class="mut">${on?t('set.dataSynced',{email:esc(Sync.a.email||'')}):t('set.dataLocal')}</div>
-    <input type="file" id="file" accept="application/json,.json" hidden>
-    <button class="btn full" data-act="export">${t('set.export')}</button>
-    <button class="btn full" data-act="import">${t('set.restore')}</button>
-    <button class="btn bad full" data-act="reset">${t('set.reset')}</button></div>`;
+    <button class="btn bad full" data-act="reset">${t('set.reset')}</button>
+    ${Sync.a.token?`<button class="btn full" data-act="acOut">${t('ac.signOut')}</button><button class="btn bad full" data-act="delAcct">${t('acc.del')}…</button>`:''}</div>`;
   if(WATCH_ENABLED&&on&&Sync.watchList==null){Sync.listWatches().then(()=>{if(route.v==='settings')render()})}
   const wl=Sync.watchList||[];
   const wrows=wl.map(w=>`<div class="between mt2" data-watch="${esc(w.id)}"><div><b>${esc(w.name||w.model||t('watch.unnamed'))}</b>
@@ -246,7 +245,7 @@ settings(p){
     ${on?`<h3 class="mt3">${t('watch.mine')}</h3>${wrows||`<div class="mut" id="watchNone">${t('watch.none')}</div>`}${wsBtn}`:''}
     <button class="btn acc full" data-act="pair">${t('watch.pair')}</button></div>`;
   const about=`<div class="card"><h3>Simple Lift</h3><div class="mut">${tw('set.aboutText')}</div>
-    <div class="row wrap mt2">${/^https:\/\//.test(DONATE_URL)&&!isNativeApp()?`<a class="btn sm" href="${esc(DONATE_URL)}" target="_blank" rel="noopener noreferrer">${t('set.donate')}</a>`:''}
+    <div class="row wrap mt2">
     ${/^[^@\s]+@[^@\s]+$/.test(SUPPORT_EMAIL)?`<a class="btn sm" href="mailto:${esc(SUPPORT_EMAIL)}?subject=Simple%20Lift%20support">${t('set.email')}</a>`:''}
     </div></div>
   <div class="card" id="legalCard"><h3>⚖️ ${t('lg.legal')}</h3>${legalLinks()}<div class="mut mt2" id="legalAcc"><b>${t('lg.yours')}:</b> ${legalAccText()}</div></div>`;
