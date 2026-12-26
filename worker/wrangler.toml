@@ -4,6 +4,11 @@ compatibility_date = "2024-09-23"
 workers_dev = true
 
 [vars]
+# Optional Workers AI settings (defaults shown):
+# CF_AI_MODEL = "@cf/google/gemma-4-26b-a4b-it"         # text: plan build, pasted text, edit with AI
+# CF_AI_VISION_MODEL = "@cf/google/gemma-4-26b-a4b-it"  # photos/screenshots
+# CF_AI_DAILY_NEURONS = "10000"   # skip Workers AI (use Grok) after this many neurons per UTC day; "0" = no limit of ours
+# AI_PROVIDER = "auto"           # auto = Workers AI first when bound, else Grok; "xai" = Grok only; "workers" = Workers AI only
 # Only this origin may call the API from a browser (no wildcard).
 ALLOWED_ORIGIN = "https://alexroyandrew1-crypto.github.io,https://localhost"
 # Password hashing = PBKDF2_PASSES x 100,000 PBKDF2-SHA256 iterations (Workers caps one call at 100k). 2 = 200k.
@@ -28,6 +33,11 @@ AI_PRICE_CACHED = "0.20"
 #   npx wrangler secret put OWNER_ALERT_EMAIL     # mailbox for xAI credit / spend alerts (max 1 per reason per 24h)
 # If they are unset, nobody is an admin and owner alerts are skipped.
 # `wrangler deploy --var ADMIN_EMAILS:you@example.com --var OWNER_ALERT_EMAIL:you@example.com` is the other option.
+
+# Workers AI (primary AI provider; xAI Grok stays as the fallback).
+[ai]
+binding = "AI"
+
 
 [[d1_databases]]
 binding = "DB"
