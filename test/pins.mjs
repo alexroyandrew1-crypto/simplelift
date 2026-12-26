@@ -1,4 +1,5 @@
-// v42: Pinned sets on History (Puppeteer). Pin / unpin, sparklines (green weight, blue volume), the exercise page with
+// v42: Pinned sets (Puppeteer). Review cleanup: the Pinned sets card is gone from Progress; this checks that,
+// that saved pins stay harmless, and the exercise page opened from Personal records: Pin / unpin, sparklines (green weight, blue volume), the exercise page with
 // its chart and every workout newest first, "X or Y" name variants, 0 and 1 data points, kg/lb, and escaped names.
 // Run: npm install --no-save puppeteer-core@23.11.1 && node test/pins.mjs   (screenshots go to ARTIFACTS_DIR/pins)
 import {createRequire} from 'module';
@@ -68,33 +69,21 @@ async function main() {
     await page.reload({waitUntil: 'domcontentloaded'});
     await page.waitForFunction(() => document.querySelector('#title') && document.querySelector('#title').textContent === 'Today');
     await page.click('#tabs button[data-tab="history"]');
-    await page.waitForSelector('#pinCard');
-    check(await page.$eval('#pinCard', c => c.textContent.includes('Pinned sets') && !!c.querySelector('[data-act="pinPick"]')), 'Progress shows an empty Pinned sets card with a Pin button');
-
-    // pick three exercises
-    await page.evaluate(() => document.querySelector('[data-act="pinPick"]').click());
-    await page.waitForSelector('.pinpick');
-    const names = await page.$$eval('.pinpick label span', s => s.map(x => x.textContent));
-    check(names.includes('Bench Press') && names.includes('Overhead Press <script>'), 'the picker lists every exercise in history, escaped');
-    await page.evaluate(() => { for (const l of document.querySelectorAll('.pinpick label')) { const n = l.querySelector('span').textContent; if (['Bench Press', 'Squat', 'Barbell Row or Dumbbell Row', 'Overhead Press <script>'].includes(n)) l.querySelector('input').checked = true; }
-      document.querySelector('.sheet [data-sv="0"]').click(); });
-    await page.waitForFunction(() => document.querySelectorAll('.pinrow').length === 4);
-    let st = await page.evaluate(() => ({pins: Store.db.settings.pins, rows: [...document.querySelectorAll('.pinrow')].map(r => ({t: r.querySelector('b').textContent, lines: r.querySelectorAll('svg polyline').length, dots: r.querySelectorAll('svg circle').length, green: !!r.querySelector('polyline[stroke="var(--acc)"]'), blue: !!r.querySelector('polyline[stroke="#60a5fa"]')})), script: !!document.querySelector('#pinCard script')}));
-    check(st.pins.length === 4, 'pins are saved in settings (synced with the backup)');
-    check(st.rows[0].t === 'Bench Press' && st.rows[0].lines === 2 && st.rows[0].green && st.rows[0].blue, 'each row has a green weight line and a blue volume line');
-    check(st.rows[3].dots === 2 && st.rows[3].lines === 0, 'an exercise with one workout shows dots, not lines');
-    check(!st.script && st.rows[3].t === 'Overhead Press <script>', 'exercise names are escaped');
+    await page.waitForSelector('#pgSummary');
+    check(await page.evaluate(() => !document.querySelector('#pinCard') && !document.querySelector('[data-act="pinPick"]') && !/Pinned sets/.test(document.querySelector('#view').textContent)), 'Progress no longer shows the Pinned sets card');
+    check(await page.evaluate(() => !Store.db.settings.pins || !Store.db.settings.pins.length), 'no pins saved yet in this fresh log');
+    await page.evaluate(() => { savePins(['Bench Press', 'Squat']); render(); });
+    check(await page.evaluate(() => !document.querySelector('#pinCard') && Store.db.settings.pins.join() === 'Bench Press,Squat'), 'saved pins stay in settings, harmless, and still show no card');
     const rowN = await page.evaluate(() => pinSeries('Barbell Row or Dumbbell Row').length);
     check(rowN === 16, 'the variant name "Barbell Row or Dumbbell Row" also counts its "Dumbbell Row" workouts ('+rowN+')');
-    check(await page.evaluate(() => exMatch('Dumbbell Row', 'Barbell Row or Dumbbell Row') && !exMatch('Row', 'Barbell Row or Dumbbell Row') && !exMatch('A or B', 'B or C')), 'name matching only links a single name to a variant that offers it');
+    check(await page.evaluate(() => exMatch('Dumbbell Row', 'Barbell Row or Dumbbell Row') && !exMatch('Row', 'Barbell Row or Dumbbell Row') && !exMatch('A or B', 'B or C')), 'name matching only links a single name to a variant');
     await page.evaluate(() => scrollTo(0, 0)); await sleep(150);
-    await page.screenshot({path: path.join(ART, 'history-pinned-card.png')});
-    await (await page.$('#pinCard')).screenshot({path: path.join(ART, 'history-pinned-card-crop.png')});
+    await page.screenshot({path: path.join(ART, 'progress-no-pinned.png')});
 
-    // detail page
-    await page.evaluate(() => document.querySelector('.pinrow[data-name="Bench Press"]').click());
+    // detail page, opened from Personal records
+    await page.evaluate(() => document.querySelector('#pgRecords .pgrec[data-name="Bench Press"]').click());
     await page.waitForSelector('.pinchart');
-    st = await page.evaluate(() => ({title: document.querySelector('#title').textContent, h2: document.querySelector('h2').textContent, lines: document.querySelectorAll('.pinchart polyline').length,
+    let st = await page.evaluate(() => ({title: document.querySelector('#title').textContent, h2: document.querySelector('h2').textContent, lines: document.querySelectorAll('.pinchart polyline').length,
       labels: [...document.querySelectorAll('.pinchart text')].map(t => t.textContent), cards: [...document.querySelectorAll('.pinwo')].map(c => c.textContent), back: getComputedStyle(document.querySelector('#back')).visibility}));
     check(st.h2 === 'Bench Press' && st.lines === 2 && st.back === 'visible', 'tapping a row opens the exercise page with both lines and Back');
     check(st.labels.includes('lb') && st.labels.includes('192.5') && st.labels.includes('155'), 'the chart has unit-aware weight labels ('+st.labels.join('|')+')');
@@ -119,15 +108,13 @@ async function main() {
     st = await page.evaluate(() => { Store.db.settings.units = 'kg'; render(); return [...document.querySelectorAll('.pinchart text')].map(t => t.textContent); });
     check(st.includes('kg') && st.includes('87.32'), 'switching to kg converts the chart ('+st.slice(0, 3).join('|')+')');
     await page.evaluate(() => { Store.db.settings.units = 'lb'; render(); });
-    // unpin from the page, then back
-    await page.evaluate(() => document.querySelector('[data-act="pinToggle"]').click());
-    check(await page.evaluate(() => !Store.db.settings.pins.includes('Bench Press')), 'Unpin on the exercise page removes the pin');
+    check(await page.evaluate(() => !document.querySelector('[data-act="pinToggle"]')), 'the exercise page has no Pin / Unpin button any more');
     await page.evaluate(() => document.querySelector('#back').click());
-    await page.waitForSelector('#pinCard');
-    check(await page.$$eval('.pinrow', r => r.length) === 3, 'Back returns to Progress without the unpinned row');
+    await page.waitForSelector('#pgSummary');
+    check(await page.evaluate(() => route.v === 'history' && !document.querySelector('#pinCard')), 'Back returns to Progress, still without Pinned sets');
     // a pin with no data left (history deleted)
-    st = await page.evaluate(() => { savePins(pinList().concat('Deadlift')); render(); return [...document.querySelectorAll('.pinrow')].pop().textContent; });
-    check(st.includes('No workouts logged yet'), 'a pin with no workouts says so instead of drawing');
+    st = await page.evaluate(() => { savePins(pinList().concat('Deadlift')); render(); return Store.db.settings.pins.includes('Deadlift'); });
+    check(st, 'a saved pin for an exercise with no workouts is kept, harmless');
     st = await page.evaluate(() => { go('pin', {name: 'Deadlift'}); return document.querySelector('#app, main').textContent; });
     check(st.includes('No workouts logged yet'), 'the page for an exercise with no workouts is empty but safe');
     await page.evaluate(() => { go('pin', {name: 'Overhead Press <script>'}); });

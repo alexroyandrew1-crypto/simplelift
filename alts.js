@@ -31,13 +31,17 @@ function altAutoPick(a){(a&&a.exercises||[]).forEach((e,j)=>{const opts=altOptio
 function applyAlt(j,choice,quiet){const a=db().active,e=a&&a.exercises[j];if(!e)return false;choice=cleanAlt(choice);
   if(!choice||altKey(choice)===altKey(e.name))delete e.alt;else e.alt=choice;altLastSet(e.name,e.alt||'');
   const pe=planExFor(a,e)||{name:e.name,sets:e.sets.length,repMin:e.repMin,repMax:e.repMax,weight:'',type:e.type};
-  let g;
-  if(e.alt&&Store.lastFor(e.alt))g=suggest(Object.assign({},pe,{name:e.alt,oldId:undefined}));
-  else if(e.alt&&!altVariants(e.name).some(v=>altKey(v)===altKey(e.alt)))g=suggest(Object.assign({},pe,{name:e.alt,oldId:undefined,weight:''})); // your own alternate starts fresh
-  else if(e.alt)g=suggest(Object.assign({},pe,{_exact:true})); // a variant with no history yet: what was logged under the combined name
-  else g=suggest(pe); // the plan exercise: its latest history, whichever variant it was
-  const last=g.last;e.last=last?last.sets.map(s=>`${fmtW(s.w)||0}×${s.r}`).join(', '):'';delete e.sugg;
-  e.sets.forEach((s,n)=>{if(s.done||s.ws==='m')return;const w=g.wAt?(g.wAt(n)||''):(g.w||'');s.w=w;s.sw=w;s.ws='s'});
+  // Last time's sets for the chosen option, shown as history only. Weights are not filled in automatically:
+  // sets the user hasn't touched go back to the plan's start weight, or blank.
+  const lastOf=x=>{const l=Store.lastFor(x.name,x.oldId,!!x._exact);return l&&l.sets.length?l:null};
+  let last;
+  if(e.alt&&Store.lastFor(e.alt))last=lastOf(Object.assign({},pe,{name:e.alt,oldId:undefined}));
+  else if(e.alt&&!altVariants(e.name).some(v=>altKey(v)===altKey(e.alt)))last=null; // your own alternate starts fresh
+  else if(e.alt)last=lastOf(Object.assign({},pe,{_exact:true})); // a variant with no history yet: what was logged under the combined name
+  else last=lastOf(pe); // the plan exercise: its latest history, whichever variant it was
+  e.last=last?last.sets.map(s=>`${fmtW(s.w)||0}×${s.r}`).join(', '):'';delete e.sugg;
+  const w0=e.alt||pe.weight===''||pe.weight==null?'':+pe.weight;
+  e.sets.forEach(s=>{if(s.done||s.ws==='m')return;s.w=w0;s.sw=w0;s.ws='s'});
   if(quiet)return true;Store.save();if(typeof Live!=='undefined')Live.push();return true}
 const altIsTitle=e=>altOptions(e).length>1;
 function chipRow(e,j,cls){const opts=altOptions(e),cur=altKey(exNow(e)),solo=opts.length<2;

@@ -58,18 +58,18 @@ async function main() {
     await page.click('[data-act="start"]');
     await page.waitForFunction(() => document.querySelector('#title').textContent === 'Workout');
     const card = () => page.evaluate(() => { const c = document.querySelector('.ex-card[data-ex="0"]'), e = Store.db.active.exercises[0];
-      return {chips: [...c.querySelectorAll('.alttitle .chip')].map(b => ({t: b.textContent, on: b.getAttribute('aria-pressed') === 'true', bg: getComputedStyle(b).backgroundColor + getComputedStyle(b).backgroundImage})), ref: (b => b && getComputedStyle(b).backgroundColor + getComputedStyle(b).backgroundImage)(document.querySelector('.seg button[aria-pressed="true"]')), h3: !!c.querySelector('h3'), last: e.last, alt: e.alt || '', w: e.sets.map(s => s.w), meta: !!c.querySelector('.exmeta [data-act="restEdit"]')}; });
+      return {chips: [...c.querySelectorAll('.alttitle .chip')].map(b => ({t: b.textContent, on: b.getAttribute('aria-pressed') === 'true', bg: getComputedStyle(b).backgroundColor + getComputedStyle(b).backgroundImage})), ref: (b => b && getComputedStyle(b).backgroundColor + getComputedStyle(b).backgroundImage)(document.querySelector('.sessfoot .btn.acc')), h3: !!c.querySelector('h3'), last: e.last, alt: e.alt || '', w: e.sets.map(s => s.w), meta: !!c.querySelector('.exmeta [data-act="restEdit"]')}; });
     let s = await card();
     check(!s.h3 && s.chips.map(c => c.t).join('|') === 'Dumbbell Upright Rows|Rear-Delt Flyes', 'an "A or B" exercise has no combined title: its options are the title row');
     check(s.alt === 'Rear-Delt Flyes' && s.chips[1].on && !s.chips[0].on, 'the option done last time is picked on load');
-    // v45: both use the same lime-mint fill (button A). Compare the chip with the selected check-mode button.
+    // v45: both use the same lime-mint fill (button A). Compare the chip with the green Finish button (the check-mode picker moved to Settings).
     check(s.ref && /7CF5A8|4FE08A|124, 245, 168|79, 224, 138/i.test(s.chips[1].bg) && s.chips[1].bg === s.ref && s.chips[0].bg !== s.chips[1].bg, 'the picked option is green like the selected check-mode button');
-    check(s.meta && s.last.startsWith('17.5×12') && s.w[0] === 17.5, 'reps/rest and Edit rest stay, and its own weights load ('+s.last+')');
+    check(s.meta && s.last.startsWith('17.5×12') && s.w.every(w => w === ''), 'reps/rest and Edit rest stay, Last shows its own history, and weights stay blank ('+s.last+')');
     const meta = await page.evaluate(() => { const m = document.querySelector('.ex-card[data-ex="0"] .exmeta .mut'); const r = m.getBoundingClientRect(); return {ws: getComputedStyle(m).whiteSpace, h: r.height, text: m.textContent}; });
     check(meta.ws === 'nowrap' && meta.h <= 28 && /reps/.test(meta.text), 'reps/rest stays on one line next to Edit rest ('+meta.ws+', '+meta.h+'px)');
     s = await page.evaluate(() => { const c = document.querySelector('.ex-card[data-ex="1"]');
       const chip = c.querySelector('.alttitle .chip');
-      const ref = document.querySelector('.seg button[aria-pressed="true"]');
+      const ref = document.querySelector('.sessfoot .btn.acc');
       return {h3: (c.querySelector('h3.chip')||{}).textContent||'', tag: chip && chip.tagName, btn: !!c.querySelector('.alttitle button, [data-act="altChip"]'), altchips: !!c.querySelector('.altchips'),
         on: chip && chip.classList.contains('on'), same: !!(chip && ref && getComputedStyle(chip).backgroundColor === getComputedStyle(ref).backgroundColor && getComputedStyle(chip).backgroundImage === getComputedStyle(ref).backgroundImage)}; });
     check(s.h3 === 'Lateral Raise' && s.tag === 'H3' && !s.btn && !s.altchips && s.on && s.same, 'a single-name exercise uses one filled green title chip, not a plain heading or a button');
@@ -79,12 +79,12 @@ async function main() {
     await page.evaluate(() => document.querySelector('.alttitle [data-v="Dumbbell Upright Rows"]').click());
     s = await card();
     check(s.alt === 'Dumbbell Upright Rows' && s.chips[0].on && !s.chips[1].on, 'tapping the other option switches to it');
-    check(s.last.startsWith('30×10') && s.w.join() === '30,30,30', 'a variant with no history of its own falls back to the combined history (30 lb)');
+    check(s.last.startsWith('30×10') && s.w.every(w => w === ''), 'a variant with no history of its own shows the combined history in Last, weights stay blank (' + s.w.join() + ')');
     await page.evaluate(() => document.querySelector('.alttitle [data-v="Dumbbell Upright Rows"]').click());
     check((await card()).alt === 'Dumbbell Upright Rows', 'tapping the picked option again keeps it picked');
     await page.evaluate(() => document.querySelector('.alttitle [data-v="Rear-Delt Flyes"]').click());
     s = await card();
-    check(s.alt === 'Rear-Delt Flyes' && s.last.startsWith('17.5×12') && s.w[0] === 17.5, 'Rear-Delt Flyes recalls its own last weights (17.5 lb)');
+    check(s.alt === 'Rear-Delt Flyes' && s.last.startsWith('17.5×12') && s.w.every(w => w === ''), 'Rear-Delt Flyes shows its own last sets in Last, weights stay blank (' + s.w.join() + ')');
     await page.screenshot({path: path.join(ART, 'workout-variant-picked.png')});
 
     // Alternate page: add your own, use it, it starts fresh, it is remembered
@@ -129,7 +129,7 @@ async function main() {
     await page.waitForFunction(() => document.querySelector('#title').textContent === 'Workout');
     s = await card();
     check(s.alt === 'Reverse Pec Deck' && s.chips[3].on, 'next workout opens on the alternate used last time');
-    check(s.last.startsWith('70×12') && s.w[0] >= 70 && s.w[0] <= 75, 'next time your alternate recalls its own weights and progression ('+s.w[0]+')');
+    check(s.last.startsWith('70×12') && s.w.every(w => w === ''), 'next time your alternate shows its own Last line, and no weight or progression is filled in ('+s.w.join()+')');
     // remove it while picked: back to the plan exercise
     await page.evaluate(() => document.querySelector('[data-act="altOpen"][data-j="0"]').click());
     await page.waitForSelector('#altNew');
