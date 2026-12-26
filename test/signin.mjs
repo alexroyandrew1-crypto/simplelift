@@ -5,14 +5,14 @@
 import { createRequire } from 'module';
 import http from 'http'; import fs from 'fs'; import path from 'path'; import os from 'os';
 import { fileURLToPath, pathToFileURL } from 'url';
-import { chromePath } from './browser-env.mjs';
+import { artifactDir, chromePath } from './browser-env.mjs';
 import { stageWorker } from '../worker/test/load-worker.mjs';
 const require = createRequire(import.meta.url);
 const puppeteer = require('puppeteer-core');
 const initSqlJs = require(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'worker', 'node_modules', 'sql.js'));
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = 8893;
-const SHOTS = process.env.SHOT_DIR || '/workspace/simplelift-mockups/sign-in';
+const SHOTS = process.env.SHOT_DIR || artifactDir('sign-in');
 fs.mkdirSync(SHOTS, { recursive: true });
 let failed = 0; const check = (c, m) => { if (!c) { failed++; console.error('FAIL:', m); } else console.log('ok:', m); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
