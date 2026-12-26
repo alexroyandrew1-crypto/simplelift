@@ -2,7 +2,7 @@
 // Support email shown in Settings > Support (mailto link). Empty = hidden.
 const SUPPORT_EMAIL='simpleliftsupport@gmail.com';
 // Shown in Settings > About. Bump together with the cache name in sw.js.
-const APP_VERSION='51';
+const APP_VERSION='52';
 // Fallback rest (seconds) for exercises not in the library's per-exercise defaults.
 const DEFAULT_REST_SEC=120;
 // v49: one switch for every watch feature in the phone app (Wear OS, Galaxy, Garmin, Apple pairing, watch settings, live link
