@@ -159,5 +159,5 @@ console.log('language'); { const tl = mkUser('lang1', 1), eL = { ...env, AI_DAIL
   r = await call('/ai/parse', tl, { text: 'Bench 3x5', lang: 'de' }, eL); ok(r.s === 200 && /German/.test(JSON.parse(seen.o.body).messages[0].content), 'lang=de -> German instruction');
   r = await call('/ai/parse', tl, { text: 'Bench 3x5', lang: 'klingon' }, eL); ok(r.s === 200 && !/LANGUAGE/.test(JSON.parse(seen.o.body).messages[0].content), 'unknown lang -> English (no error)');
   r = await call('/ai/plan', tl, answers, eL); ok(r.s === 200 && !/LANGUAGE/.test(JSON.parse(seen.o.body).messages[0].content), 'no lang -> unchanged English prompt'); }
-console.log('privacy'); const pv = await W.fetch(new Request('https://a/privacy'), env); const pvt = await pv.text(); ok(pvt.includes('sent to xAI (Grok API)'), 'privacy mentions xAI'); ok(pvt.includes('If you import photos with AI, the photos you choose are sent to xAI (Grok)'), 'privacy mentions photos');
+console.log('privacy'); const pv = await W.fetch(new Request('https://a/privacy'), env); const pvt = await pv.text(); ok(pvt.includes('xAI (Grok API)'), 'privacy mentions xAI'); ok(pvt.includes('photos or plan you submit are sent to the Simple Lift server'), 'privacy mentions photos');
 console.log(`\n${n} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
