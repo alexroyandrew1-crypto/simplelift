@@ -49,7 +49,7 @@ const PLAN = { id: 'p1', name: 'My Plan', created: 1, next: 0, pb: { week: 1 }, 
   { id: 'd2', name: 'Rest', rest: true, exercises: [] }] };
 
 // mode: 'ok' | 'offline' | 'fail500'
-async function open({ native = true, dev = true, lang = 'en', query = '', signedIn = false, host = '127.0.0.1' } = {}) {
+async function open({ native = true, dev = true, lang = 'en', query = '', signedIn = true, host = '127.0.0.1' } = {}) {
   const ctx = await browser.createBrowserContext();
   const page = await ctx.newPage();
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });

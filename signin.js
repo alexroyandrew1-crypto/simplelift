@@ -123,6 +123,7 @@ const SignIn = (() => {
   const val = id => { const e = document.getElementById(id); return e ? e.value : ''; };
   const fail = m => { S.err = m; S.note = ''; const n = document.getElementById('siMsg'); if (n) { n.textContent = m; n.className = 'auth-err si-msg'; } };
   const digits = s => String(s || '').replace(/\D/g, '');
+  const stagingNote = j => (typeof TEST_BUILD === 'boolean' && TEST_BUILD === true && j && j.stagingCode) ? ('TEST BUILD — Staging code: ' + j.stagingCode) : '';
 
   Object.assign(ACT, {
     siGo: b => { const st = b.dataset.step || 'home'; const em = document.getElementById('siEmail'); if (em) S.email = em.value.trim(); S.step = st; S.err = ''; S.note = ''; S.gisReady = false; render(); },
@@ -151,7 +152,7 @@ const SignIn = (() => {
       if (!e || !p) return fail(tt('ac.needBoth', null, 'Enter your email and password'));
       if (p.length < 8) return fail(tt('ac.pwShort', null, 'Password must be at least 8 characters'));
       b.disabled = true;
-      try { const j = await Sync.signIn('up', e, p); S.err = ''; S.note = j.mailError ? Sync.msg({ error: j.mailError }) : ''; S.step = 'verify'; render(); }
+      try { const j = await Sync.signIn('up', e, p); S.err = ''; S.note = stagingNote(j) || (j.mailError ? Sync.msg({ error: j.mailError }) : ''); S.step = 'verify'; render(); }
       catch (x) {
         b.disabled = false;
         if (x.status === 409) { S.step = 'in'; S.err = ''; S.note = tt('si.exists', null, 'An account with that email already exists. Log in instead.'); render(); return; }
@@ -164,7 +165,7 @@ const SignIn = (() => {
       b.disabled = true;
       try {
         const j = await Sync.signIn('in', e, p);
-        if (j.verified === false) { S.err = ''; S.note = ''; S.step = 'verify'; try { await Sync.resend(); } catch (x) {} render(); return; }
+        if (j.verified === false) { S.err = ''; S.note = ''; S.step = 'verify'; try { const r = await Sync.resend(); S.note = stagingNote(r); } catch (x) {} render(); return; }
         toast(tt('ac.signedIn', null, 'Signed in')); done();
       } catch (x) { b.disabled = false; fail(errMsg(x)); }
     },
@@ -175,7 +176,7 @@ const SignIn = (() => {
       try { await Sync.verify(c); toast(tt('ac.verified', null, 'Email verified')); done(); }
       catch (x) { b.disabled = false; fail(errMsg(x)); }
     },
-    siResend: async b => { b.disabled = true; try { await Sync.resend(); S.err = ''; const n = document.getElementById('siMsg'); if (n) { n.textContent = tt('ac.newCode', null, 'New code sent'); n.className = 'mut si-msg'; } } catch (x) { fail(x.status === 429 ? tt('ac.wait5', null, 'Wait a minute before asking for another code') : errMsg(x)); } setTimeout(() => { b.disabled = false; }, 60000); },
+    siResend: async b => { b.disabled = true; try { const r = await Sync.resend(); S.err = ''; const sn = stagingNote(r); if (sn) S.note = sn; const n = document.getElementById('siMsg'); if (n) { n.textContent = sn || tt('ac.newCode', null, 'New code sent'); n.className = 'mut si-msg'; } } catch (x) { fail(x.status === 429 ? tt('ac.wait5', null, 'Wait a minute before asking for another code') : errMsg(x)); } setTimeout(() => { b.disabled = false; }, 60000); },
     siOther: async () => {
       // Leave the unverified sign-up without wiping the phone's data: drop the session and the owner tag so the data is guest data again.
       const tok = Sync.a.token; Sync.invalidate();
@@ -186,7 +187,7 @@ const SignIn = (() => {
       const el = document.getElementById('siEmail'); const e = (el ? el.value : S.email).trim(); if (e) S.email = e;
       if (!S.email) return fail(tt('ac.needEmail', null, 'Enter your email'));
       b.disabled = true;
-      try { await Sync.forgot(S.email); S.err = ''; S.note = ''; S.step = 'reset'; render(); }
+      try { const r = await Sync.forgot(S.email); S.err = ''; S.note = stagingNote(r); S.step = 'reset'; render(); }
       catch (x) { b.disabled = false; fail(x.status === 429 ? tt('ac.wait', null, 'Too many tries. Wait a bit and try again.') : errMsg(x)); }
     },
     siReset: async b => {

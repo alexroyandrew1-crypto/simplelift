@@ -31,3 +31,5 @@ const SIGNIN_REQUIRED=true;
 // Web client ID for Google sign-in (the OAuth "Web application" client, also used as the Android server client id).
 // Empty = the app asks the server (GET /auth/config, Worker var GOOGLE_CLIENT_IDS). Not a secret.
 const GOOGLE_WEB_CLIENT_ID='';
+// Build-time flag for sideloaded test APKs ONLY. Must stay false in production; never read from URL or storage.
+const TEST_BUILD=false;

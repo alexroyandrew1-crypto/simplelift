@@ -85,6 +85,7 @@ async function sendMail(env, { to, subject, text }) {
 const sixDigits = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0');
 const codeHash = (userId, purpose, code) => sha256(`${purpose}:${userId}:${code}`);
 const normCode = c => (typeof c === 'string' || typeof c === 'number') ? String(c).replace(/\D/g, '') : '';
+const stagingShowCode = env => !!(env && env.STAGING_SHOW_CODE === 'true' && env.ENVIRONMENT === 'staging');
 async function issueCode(env, req, user, purpose) {
   const acct = 'u:' + user.id;
   await rateLimit(env, req, 'mail1', acct); await rateLimit(env, req, 'mailH', acct); // 1 per 60 s, 5 per hour per account
@@ -94,7 +95,12 @@ async function issueCode(env, req, user, purpose) {
   const text = purpose === 'verify'
     ? `Your Simple Lift verification code is ${code}\n\nEnter it in the app to finish creating your account. It expires in 10 minutes.\n\nIf you didn't sign up for Simple Lift, ignore this email.`
     : `Your Simple Lift password reset code is ${code}\n\nEnter it in the app with your new password. It expires in 10 minutes.\n\nIf you didn't ask to reset your password, ignore this email. Your password has not changed.`;
+  if (stagingShowCode(env)) {
+    try { await sendMail(env, { to: user.email, subject: purpose === 'verify' ? 'Your Simple Lift code' : 'Reset your Simple Lift password', text }); } catch (x) { mailFail(x); }
+    return code;
+  }
   await sendMail(env, { to: user.email, subject: purpose === 'verify' ? 'Your Simple Lift code' : 'Reset your Simple Lift password', text });
+  return null;
 }
 // Checks a code; burns it after CODE_TRIES wrong guesses or on success.
 async function useCode(env, userId, purpose, code) {
@@ -515,7 +521,7 @@ const routes = {
     const plan = env.DEFAULT_PLAN === 'paid' ? 'paid' : 'free';
     await env.DB.prepare('INSERT INTO users(id,email,salt,hash,iter,created,verified,plan) VALUES(?,?,?,?,?,?,0,?)').bind(id, e, salt, hash, PBKDF2_PASS * P, now(), plan).run();
     const out = { token: await newToken(env, id, 'web'), email: e, verified: false, plan };
-    try { await issueCode(env, req, { id, email: e }, 'verify'); } catch (x) { if (x instanceof HttpError) throw x; out.mailError = mailFail(x); }
+    try { const sc = await issueCode(env, req, { id, email: e }, 'verify'); if (sc) out.stagingCode = sc; } catch (x) { if (x instanceof HttpError) throw x; out.mailError = mailFail(x); }
     return out;
   },
   'POST /login': async (req, env) => {
@@ -543,8 +549,9 @@ const routes = {
     const u = await env.DB.prepare('SELECT id,email,verified FROM users WHERE id=?').bind(a.userId).first();
     if (!u) throw new HttpError(401, 'Not signed in');
     if (u.verified) return { ok: true, verified: true };
-    try { await issueCode(env, req, u, 'verify'); } catch (x) { if (x instanceof HttpError) throw x; throw new HttpError(503, 'Could not send the email right now. Try again later.', mailFail(x)); }
-    return { ok: true };
+    let sc = null;
+    try { sc = await issueCode(env, req, u, 'verify'); } catch (x) { if (x instanceof HttpError) throw x; throw new HttpError(503, 'Could not send the email right now. Try again later.', mailFail(x)); }
+    return sc ? { ok: true, stagingCode: sc } : { ok: true };
   },
   'POST /auth/forgot': async (req, env) => {
     await rateLimit(env, req, 'forgot');
@@ -552,8 +559,9 @@ const routes = {
     if (!validEmail(email)) throw new HttpError(400, 'Enter a valid email address');
     const u = await env.DB.prepare('SELECT id,email FROM users WHERE email=?').bind(email.trim().toLowerCase()).first();
     // Same answer whether or not the account exists, and whether or not the mail went out (no account enumeration).
-    if (u) try { await issueCode(env, req, u, 'reset'); } catch (x) { if (!(x instanceof HttpError)) mailFail(x); }
-    return { ok: true, message: 'If that email has an account, we sent it a 6-digit code.' };
+    let sc = null;
+    if (u) try { sc = await issueCode(env, req, u, 'reset'); } catch (x) { if (!(x instanceof HttpError)) mailFail(x); }
+    return sc ? { ok: true, message: 'If that email has an account, we sent it a 6-digit code.', stagingCode: sc } : { ok: true, message: 'If that email has an account, we sent it a 6-digit code.' };
   },
   'POST /auth/reset': async (req, env) => {
     await rateLimit(env, req, 'reset');

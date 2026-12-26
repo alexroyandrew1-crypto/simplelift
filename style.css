@@ -919,3 +919,6 @@ html.weblock body{display:block}
 #wl .wl-play{display:flex;align-items:center;justify-content:center;gap:8px;margin:24px 0 8px;padding:15px;border-radius:14px;font-weight:800;text-decoration:none;background:linear-gradient(135deg,#5ee8b2,#3ccf97);color:#04281a}
 #wl .wl-links{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin-top:22px}
 #wl .wl-links a{color:var(--mut);font-size:14px}
+
+/* Sideloaded test-APK-only badge (impossible to enable when TEST_BUILD=false) */
+.test-build-badge{position:fixed;top:calc(env(safe-area-inset-top,0px) + 6px);right:10px;z-index:9999;pointer-events:none;background:#f59e0b;color:#111;font-weight:800;font-size:11px;letter-spacing:.06em;padding:3px 9px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.35)}

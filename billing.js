@@ -127,7 +127,8 @@ const Paywall = (() => {
   const params = new URLSearchParams(location.search);
   const preview = params.get('paywall') === 'preview'; // mockup / screenshot only: shows the paywall with sample Play prices
   // Enforced in the Android app only. The website / installed PWA cannot use Google Play Billing, so it is not locked here.
-  const enforced = () => preview || (cfg().required && isNative());
+  const isTestBuild = () => typeof TEST_BUILD === 'boolean' && TEST_BUILD === true;
+  const enforced = () => !isTestBuild() && (preview || (cfg().required && isNative()));
 
   const tt = (k, v, fallback) => { try { if (typeof t === 'function') { const s = t(k, v); if (s !== k) return s; } } catch (e) {} return fallback; };
   const esc2 = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -415,6 +416,7 @@ const Paywall = (() => {
   const locked = () => enforced() && (!state.checked || !state.access) && !!root;
 
   function start() {
+    if (isTestBuild() && !document.getElementById('testBuildBadge')) { const b = document.createElement('div'); b.id = 'testBuildBadge'; b.className = 'test-build-badge'; b.textContent = 'TEST BUILD'; document.body.appendChild(b); }
     if (!enforced()) return;
     const P = plugin();
     if (P && typeof P.addListener === 'function') {
