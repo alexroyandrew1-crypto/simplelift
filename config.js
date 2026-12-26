@@ -13,7 +13,7 @@ const WATCH_ENABLED=false;
 // Empty = accounts and watch sync are hidden and the app never contacts any server.
 const API_URL='https://simplelift-api.alexroyandrew1.workers.dev';
 // Required subscription (Google Play Billing). true = the Android app shows the full-screen paywall until Google Play
-// reports an active subscription or free trial. Everyone pays (no allowlist). The website/PWA cannot use Play Billing and is not locked.
+// reports an active subscription or free trial. Everyone pays (no allowlist). The website/PWA cannot use Play Billing, so it shows a Google Play landing page instead (weblock.js).
 const PAYWALL_REQUIRED=true;
 // Play Console subscription product id (one product, two base plans: monthly + yearly, each with a 7-day free-trial offer).
 const BILLING_PRODUCT_ID='simplelift_pro';

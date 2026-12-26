@@ -139,12 +139,12 @@ const PB = (() => {
     if (left <= 0) h += '<div class="mut mt2">' + esc(tt('pb.ai.capHit', null, 'No AI edits left today. You can still edit the plan by hand.')) + '</div>';
     if (S.err) h += '<div class="warn-txt mt2" role="alert">' + esc(S.err) + '</div>';
     if (A) {
-      h += '<div class="pb-prev"><b class="acc-txt">' + esc(tt('pb.ai.preview', null, 'Preview of change')) + '</b>' +
+      h += '<div class="pb-prev"><div class="between"><b class="acc-txt">' + esc(tt('pb.ai.preview', null, 'Preview of change')) + '</b>' + (A.ai && typeof AIReport !== 'undefined' ? AIReport.btn('pbPreview') : '') + '</div>' +
         (A.note ? '<div class="mut">' + esc(A.note) + '</div>' : '') +
         (A.lines.length ? '<ul class="pb-diff-list">' + A.lines.map(l => '<li>' + l + '</li>').join('') + '</ul>' : '<div class="mut">' + esc(tt('pb.ai.noChange', null, 'Nothing would change.')) + '</div>') +
         '<div class="pb-nav"><button type="button" class="btn acc" data-act="pbAiApply"' + (A.lines.length ? '' : ' disabled') + '>' + esc(tt('pb.ai.apply', null, 'Apply')) + '</button><button type="button" class="btn" data-act="pbAiUndo">' + esc(tt('pb.ai.undo', null, 'Undo')) + '</button></div></div>';
     } else if (S.undo) {
-      h += '<div class="between mt2"><span class="mut">' + esc(tt('pb.ai.applied', null, 'Change applied.')) + '</span><button type="button" class="linkbtn" data-act="pbAiUndo">↶ ' + esc(tt('pb.ai.undo', null, 'Undo')) + '</button></div>';
+      h += '<div class="between mt2"><span class="mut">' + esc(tt('pb.ai.applied', null, 'Change applied.')) + '</span><span class="pb-aireport">' + (S.undo.ai && typeof AIReport !== 'undefined' ? AIReport.btn('pbApplied') : '') + '<button type="button" class="linkbtn" data-act="pbAiUndo">↶ ' + esc(tt('pb.ai.undo', null, 'Undo')) + '</button></span></div>';
     }
     return h + '</div>';
   }
@@ -213,11 +213,11 @@ const PB = (() => {
   }
   async function runEdit(plan, text) {
     const ai = await aiEdit(plan, text);
-    if (ai.plan) return { plan: ai.plan, note: '' };
+    if (ai.plan) return { plan: ai.plan, note: '', ai: true };
     const r = applyChangeRequest(plan, text);
     const why = ai.why;
     const note = tt('pb.ai.fallback', null, 'AI is unavailable right now, so the built-in editor made this change.') + (r.notUnderstood && r.notUnderstood.length ? ' ' + tt('pb.ai.notUnderstood', null, 'Some of it was not understood.') : '');
-    return { plan: r.plan, note, why, changes: r.changes };
+    return { plan: r.plan, note, why, changes: r.changes, ai: false };
   }
 
   function currentPlanForEdit() {
@@ -291,7 +291,7 @@ async function pbAiSend() {
     const before = clone(plan.days);
     const r = await PB.runEdit({ name: plan.name, days: clone(plan.days) }, text);
     const lines = PB.diffLines(before, r.plan.days);
-    PB.S.ai = { plan: r.plan, lines, note: r.note, before };
+    PB.S.ai = { plan: r.plan, lines, note: r.note, before, text, ai: !!r.ai }; PB.S.lastAiText = text;
     if (lines.length) PB.aiUse();
   } catch (e) {
     PB.S.err = PB.tt('pb.ai.error', null, 'Could not make that change. Check your connection and try again, or edit the plan by hand.');
@@ -302,11 +302,11 @@ ACT.pbAiSend = () => pbAiSend();
 ACT.pbAiApply = () => {
   const A = PB.S.ai; if (!A) return;
   if (route.v === 'pbPlan') {
-    const w = PB.work(); PB.S.undo = { edits: w.edits };
+    const w = PB.work(); PB.S.undo = { edits: w.edits, ai: !!A.ai, text: A.text };
     w.edits = { days: A.plan.days, name: null };
   } else {
     const p = Store.plan(PB.S.startedFor); if (!p) return;
-    PB.S.undo = { id: p.id, days: clone(p.days), sig: p.pb && p.pb.sig };
+    PB.S.undo = { id: p.id, days: clone(p.days), sig: p.pb && p.pb.sig, ai: !!A.ai, text: A.text };
     p.days = A.plan.days; if (p.pb) p.pb.sig = null; // edited: later weeks keep the user's version
     Store.save();
   }
