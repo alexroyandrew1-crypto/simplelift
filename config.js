@@ -1,6 +1,4 @@
-// Simple Lift config. Set DONATE_URL to a real link (e.g. Ko-fi, Buy Me a Coffee, PayPal.me) to show the
-// optional Donate button in Settings → Support. While it's empty, only the message is shown.
-const DONATE_URL='https://paypal.me/simplelift';
+// Simple Lift config.
 // Support email shown in Settings > Support (mailto link). Empty = hidden.
 const SUPPORT_EMAIL='simpleliftsupport@gmail.com';
 // Shown in Settings > About. Bump together with the cache name in sw.js.
@@ -27,3 +25,9 @@ const BILLING_SERVER_VERIFY=false;
 // Shared plan links: base of the short link sent by Share (link = SHARE_BASE + '/p/<id>'). Empty = the API server (API_URL).
 // Set to the app's own https domain once /p/<id> and /.well-known/assetlinks.json are served there (see docs/PLAN-SHARING.md).
 const SHARE_BASE='';
+// Required sign-in (branch swe/sign-in). true = after accepting the legal terms, everyone signs in (Continue with Google,
+// or email + password with a 6-digit emailed code) before using the app. Existing signed-in users stay signed in.
+const SIGNIN_REQUIRED=true;
+// Web client ID for Google sign-in (the OAuth "Web application" client, also used as the Android server client id).
+// Empty = the app asks the server (GET /auth/config, Worker var GOOGLE_CLIENT_IDS). Not a secret.
+const GOOGLE_WEB_CLIENT_ID='';

@@ -365,7 +365,8 @@ const Paywall = (() => {
     // preview freely, and the first-run legal screen comes first. gateSave() sets unlockPlan, which ends onboarding.
     if (!preview) {
       let legal = true; try { legal = legalOK(); } catch (e) {}
-      if (!legal || onboarding()) { hideWall(); return; }
+      let signin = false; try { signin = typeof SignIn !== 'undefined' && SignIn.needed(); } catch (e) {}
+      if (!legal || signin || onboarding()) { hideWall(); return; }
     }
     const r = ensureRoot();
     const y = r.querySelector('.pw-scroll') ? r.querySelector('.pw-scroll').scrollTop : 0;
@@ -406,6 +407,7 @@ const Paywall = (() => {
     let legal = true;
     try { legal = legalOK(); } catch (e) {}
     if (!legal) { hideWall(); return; } // the first-run legal acceptance comes first
+    try { if (typeof SignIn !== 'undefined' && SignIn.needed()) { hideWall(); return; } } catch (e) {} // required sign-in comes before the paywall
     if (!state.checked) { if (!onboarding()) renderWall(); refresh(); return; } // show the wall while checking so the app never flashes
     if (state.access || onboarding()) hideWall(); else renderWall();
   }

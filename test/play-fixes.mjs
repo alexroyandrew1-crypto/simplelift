@@ -67,6 +67,10 @@ const browser = await puppeteer.launch({executablePath: chromePath(), headless: 
 async function open({android = false, lang = 'en'} = {}) {
   const ctx = await browser.createBrowserContext();
   const page = await ctx.newPage();
+  await page.evaluateOnNewDocument(() => { /* swe/sign-in: existing tests act as a signed-in user (sign-in is required now); test/signin.mjs covers the signed-out gate */
+    const seed = () => { try { if (!localStorage.getItem('simplelift_auth')) { localStorage.setItem('simplelift_auth', JSON.stringify({ token: 'a'.repeat(64), email: 'tester@example.test', verified: true, plan: 'paid' })); localStorage.setItem('simplelift_owner', 'tester@example.test'); } } catch (e) {} };
+    const clear = Storage.prototype.clear; Storage.prototype.clear = function () { clear.call(this); if (this === window.localStorage) seed(); };
+    seed(); });
   await page.setViewport({width: 390, height: 844, deviceScaleFactor: 2});
   page.on('pageerror', e => { failed++; console.log('PAGEERROR', e.message); });
   await page.evaluateOnNewDocument((android) => {
@@ -126,7 +130,7 @@ try {
     await page.screenshot({path: path.join(ART, 'ai-report-ar.png')});
     await ctx.close();
   }
-  // PayPal donate: shown on the website, hidden in the Android app. Support email stays in both.
+  // PayPal donate: removed everywhere (the app is paid). Support email stays in both.
   for (const android of [false, true]) {
     const {page, ctx} = await open({android});
     await page.click('#tabs button[data-tab="settings"]');
@@ -134,7 +138,7 @@ try {
     await page.click('#setSec-data');
     await sleep(300);
     const r = await page.evaluate(() => ({donate: !!document.querySelector('a[href*="paypal"]'), mail: !!document.querySelector('a[href^="mailto:simpleliftsupport@gmail.com"]'), hint: document.body.textContent.includes('a copy is also sent to your account')}));
-    check(r.donate === !android, android ? 'Android app: no PayPal donate button' : 'website: PayPal donate button still shown');
+    check(!r.donate, (android ? 'Android app' : 'website') + ': no PayPal donate button');
     check(r.mail, (android ? 'Android' : 'website') + ': Email support still shown');
     check(!r.hint, (android ? 'Android' : 'website') + ': Settings no longer says the error log is sent to the account');
     await page.screenshot({path: path.join(ART, `settings-${android ? 'android' : 'web'}.png`), fullPage: true});

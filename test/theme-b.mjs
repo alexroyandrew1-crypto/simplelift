@@ -66,7 +66,11 @@ async function main() {
   const browser = await puppeteer.launch({executablePath: chromePath(), headless: 'new', userDataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'sl-theme-')), args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu']});
   const errs = [];
   async function open(lang, seed, vp = {width: 390, height: 844, deviceScaleFactor: 2}) {
-    const page = await browser.newPage();
+    let page; for (let k = 0; ; k++) { try { page = await browser.newPage(); break; } catch (e) { if (k >= 3 || !/Session with given id not found/.test(e.message)) throw e; await sleep(400); } }
+    await page.evaluateOnNewDocument(() => { /* swe/sign-in: existing tests act as a signed-in user (sign-in is required now); test/signin.mjs covers the signed-out gate */
+    const seed = () => { try { if (!localStorage.getItem('simplelift_auth')) { localStorage.setItem('simplelift_auth', JSON.stringify({ token: 'a'.repeat(64), email: 'tester@example.test', verified: true, plan: 'paid' })); localStorage.setItem('simplelift_owner', 'tester@example.test'); } } catch (e) {} };
+    const clear = Storage.prototype.clear; Storage.prototype.clear = function () { clear.call(this); if (this === window.localStorage) seed(); };
+    seed(); });
     await page.setViewport(vp);
     page.on('pageerror', e => { errs.push(e.message); console.log('PAGEERROR', e.message); });
     await page.evaluateOnNewDocument(() => { window.fetch = async () => new Response('{}', {status: 200}); });
@@ -117,9 +121,11 @@ async function main() {
       before: getComputedStyle(document.body, '::before').backgroundImage}));
     check(st.terms && !st.ack && st.tabs !== 'none', 'Accept with the tick saves the terms and opens Today with the tab bar');
     check(/linear-gradient\(165deg/.test(st.before), 'the app keeps the purple-blue gradient behind every screen');
+    // swe/sign-in: the signed-out Today screen used to supply the secondary button; measure on Settings > Account instead
+    await page.evaluate(() => { const p = {id: 'p1', name: 'PPL', created: 1, next: 0, days: [{id: 'd1', name: 'Push', rest: false, exercises: [{id: 'e1', name: 'Bench Press', sets: 3, repMin: 6, repMax: 8, weight: 135, rest: 120}]}]}; db().plans = [p]; db().activePlanId = 'p1'; Store.save(true); go('plans'); }); await sleep(300);
     st = await page.evaluate(() => {
       const cs = el => getComputedStyle(el);
-      const prim = document.querySelector('.btn.acc'), sec = document.querySelector('.btn:not(.acc)');
+      const prim = document.querySelector('.btn.acc'), sec = document.querySelector('.btn:not(.acc):not(.bad)');
       const v = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
       const rgb = s => (s.match(/[\d.]+/g) || []).map(Number);
       return {primBg: cs(prim).backgroundImage, primC: cs(prim).color, primR: parseFloat(cs(prim).borderRadius),

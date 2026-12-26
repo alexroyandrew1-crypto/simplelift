@@ -6,8 +6,11 @@ CREATE TABLE IF NOT EXISTS users (
   hash TEXT NOT NULL,
   iter INTEGER NOT NULL,
   created INTEGER NOT NULL,
+  google_sub TEXT, -- Google account id for "Continue with Google" (migrations/0009_google_signin.sql)
+  has_pw INTEGER NOT NULL DEFAULT 1,
   verified INTEGER NOT NULL DEFAULT 1 -- new sign-ups insert 0 until the emailed code is entered
 );
+CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub ON users(google_sub) WHERE google_sub IS NOT NULL;
 -- kind: 'web' (full account access) or 'watch' (watch endpoints only). Only SHA-256 of the token is stored.
 CREATE TABLE IF NOT EXISTS tokens (
   hash TEXT PRIMARY KEY,
@@ -41,7 +44,7 @@ CREATE TABLE IF NOT EXISTS rl (
   n INTEGER NOT NULL,
   expires INTEGER NOT NULL
 );
--- hashed 6-digit email codes ('verify' | 'reset'), 15-minute life, 5 tries
+-- hashed 6-digit email codes ('verify' | 'reset'), 10-minute life, 5 tries
 CREATE TABLE IF NOT EXISTS codes (
   user_id TEXT NOT NULL,
   purpose TEXT NOT NULL,

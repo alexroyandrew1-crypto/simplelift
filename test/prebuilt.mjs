@@ -44,6 +44,10 @@ async function main() {
 
   async function open({ native = false, subscribed = false, query = '', plans = null } = {}) {
     const page = await browser.newPage();
+    await page.evaluateOnNewDocument(() => { /* swe/sign-in: existing tests act as a signed-in user (sign-in is required now); test/signin.mjs covers the signed-out gate */
+    const seed = () => { try { if (!localStorage.getItem('simplelift_auth')) { localStorage.setItem('simplelift_auth', JSON.stringify({ token: 'a'.repeat(64), email: 'tester@example.test', verified: true, plan: 'paid' })); localStorage.setItem('simplelift_owner', 'tester@example.test'); } } catch (e) {} };
+    const clear = Storage.prototype.clear; Storage.prototype.clear = function () { clear.call(this); if (this === window.localStorage) seed(); };
+    seed(); });
     await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
     page.on('pageerror', e => { errs.push(e.message); console.log('PAGEERROR', e.message); });
     await page.setRequestInterception(true);
@@ -51,6 +55,9 @@ async function main() {
       const u = req.url();
       if (/workers\.dev|\/plans\/share|\/ai\//.test(u) && !u.startsWith('http://127.0.0.1')) {
         apiLog.push(req.method() + ' ' + u);
+        // swe/sign-in: the seeded signed-in user. The fake D1 has no accounts, so answer account sync as a signed-in account with no server copy.
+        if (/\/auth\/me(\?|$)/.test(u)) return req.respond({ status: 200, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' }, body: JSON.stringify({ email: 'tester@example.test', verified: true, plan: 'paid' }) });
+        if (/\/data(\?|$)/.test(u)) return req.respond({ status: 200, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' }, body: JSON.stringify(req.method() === 'GET' ? { data: null, updatedAt: 0, version: 0, watchResults: [], plan: 'paid' } : { ok: true, updatedAt: Date.now(), version: 1 }) });
         if (page.__offlineShare && /plans\/share/.test(u)) return req.abort('internetdisconnected');
         const h = req.headers();
         const r = await W.fetch(new Request(u, { method: req.method(), headers: { 'Content-Type': 'application/json', Origin: h.origin || '' }, body: req.method() === 'POST' ? req.postData() : undefined }), WENV);
@@ -199,6 +206,10 @@ async function main() {
   // the Plans tab did nothing. Programmatic go()/ACT calls hid this, so every step here is a mouse click.
   {
     const pg = await browser.newPage();
+    await pg.evaluateOnNewDocument(() => { /* swe/sign-in: existing tests act as a signed-in user (sign-in is required now); test/signin.mjs covers the signed-out gate */
+    const seed = () => { try { if (!localStorage.getItem('simplelift_auth')) { localStorage.setItem('simplelift_auth', JSON.stringify({ token: 'a'.repeat(64), email: 'tester@example.test', verified: true, plan: 'paid' })); localStorage.setItem('simplelift_owner', 'tester@example.test'); } } catch (e) {} };
+    const clear = Storage.prototype.clear; Storage.prototype.clear = function () { clear.call(this); if (this === window.localStorage) seed(); };
+    seed(); });
     await pg.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
     pg.on('pageerror', e => { errs.push(e.message); console.log('PAGEERROR', e.message); });
     await pg.evaluateOnNewDocument(() => {
@@ -268,6 +279,10 @@ async function main() {
   // ---- Guided plan last step: Back must not sit on top of "Build with AI" ----
   for (const h of [640, 700, 844]) {
     const pg = await browser.newPage();
+    await pg.evaluateOnNewDocument(() => { /* swe/sign-in: existing tests act as a signed-in user (sign-in is required now); test/signin.mjs covers the signed-out gate */
+    const seed = () => { try { if (!localStorage.getItem('simplelift_auth')) { localStorage.setItem('simplelift_auth', JSON.stringify({ token: 'a'.repeat(64), email: 'tester@example.test', verified: true, plan: 'paid' })); localStorage.setItem('simplelift_owner', 'tester@example.test'); } } catch (e) {} };
+    const clear = Storage.prototype.clear; Storage.prototype.clear = function () { clear.call(this); if (this === window.localStorage) seed(); };
+    seed(); });
     await pg.setViewport({ width: 390, height: h, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
     pg.on('pageerror', e => { errs.push(e.message); });
     await pg.goto('http://127.0.0.1:' + PORT + '/', { waitUntil: 'domcontentloaded' });

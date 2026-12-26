@@ -8,10 +8,10 @@ const PAIR_LIFE = 10 * 6e4;              // 10 minutes
 // two 100k PBKDF2-SHA256 passes (output of pass 1 is the key for pass 2) = 200k total.
 const PBKDF2_PASS = 100000;
 const passesFor = env => Math.max(1, Math.min(3, +(env.PBKDF2_PASSES || 2))); // set PBKDF2_PASSES=1 if the free plan's CPU limit is hit
-const CODE_LIFE = 15 * 6e4;             // email codes: 15 minutes
+const CODE_LIFE = 10 * 6e4;             // email codes: 10 minutes
 const CODE_TRIES = 5;                    // wrong guesses before a code is burned
 // Per IP unless rateLimit is given a key. There is no global pairing cap: one caller must not be able to block pairing for everyone.
-const LIMITS = { planshare: [30, 3600], planshareGet: [300, 3600], mail1: [1, 60], mailH: [5, 3600], verify: [20, 900], reset: [20, 900], forgot: [10, 3600], register: [5, 3600], login: [10, 900], loginEmail: [10, 900], claim: [20, 900], claimAcct: [20, 900], pairreq: [10, 900], pairreqDev: [10, 900], delacct: [10, 900] }; // [max, windowSec]
+const LIMITS = { planshare: [30, 3600], planshareGet: [300, 3600], mail1: [1, 60], mailH: [5, 3600], verify: [20, 900], reset: [20, 900], forgot: [10, 3600], register: [5, 3600], login: [10, 900], loginEmail: [10, 900], claim: [20, 900], claimAcct: [20, 900], pairreq: [10, 900], pairreqDev: [10, 900], delacct: [10, 900], google: [20, 900], authcfg: [120, 900] }; // [max, windowSec]
 const PAIR_FAIL_MAX = CODE_TRIES; // wrong pairing guesses per account and per code before that code is burned
 const PAIR_FAIL_WIN = 900;
 
@@ -21,6 +21,7 @@ import { googleVerify } from './play-billing.js';
 import { createShare, readShare, sharePage, assetLinks } from './plan-share.js';
 import { LIVE_MAX_BODY, validateSnap, saveSnap, readSnap, readCheckMode, readAutoDetect, normMode, serverNow } from './live-routes.js';
 import { watchPlanRoutes, activeDayExact } from './watch-plans.js';
+import { verifyGoogleIdToken, googleClientIds } from './google-signin.js';
 import { watchSettingsRoutes, attachWatchSettings, readWatchSettings } from './watch-settings.mjs';
 
 const enc = new TextEncoder();
@@ -56,6 +57,13 @@ async function sendMail(env, { to, subject, text }) {
     if (!r.ok) throw new MailError('mail_send_failed_' + r.status);
     return true;
   }
+  // Cloudflare Email Service: send_email binding named EMAIL (see README "Mail settings").
+  if (provider === 'cloudflare') {
+    if (!env.EMAIL || typeof env.EMAIL.send !== 'function') throw new MailError('mail_not_configured');
+    try { await env.EMAIL.send({ to, from: { email: from, name: 'Simple Lift' }, subject, text }); }
+    catch (e) { throw new MailError('mail_send_failed_' + String((e && e.code) || 'cloudflare').slice(0, 40)); }
+    return true;
+  }
   if (provider !== 'gmail') throw new MailError('mail_not_configured');
   if (!env.GMAIL_CLIENT_ID || !env.GMAIL_CLIENT_SECRET || !env.GMAIL_REFRESH_TOKEN) throw new MailError('mail_not_configured');
   const t = await f('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -81,8 +89,8 @@ async function issueCode(env, req, user, purpose) {
   await env.DB.prepare('INSERT INTO codes(user_id,purpose,hash,expires,tries) VALUES(?,?,?,?,0) ON CONFLICT(user_id,purpose) DO UPDATE SET hash=excluded.hash,expires=excluded.expires,tries=0')
     .bind(user.id, purpose, await codeHash(user.id, purpose, code), now() + CODE_LIFE).run();
   const text = purpose === 'verify'
-    ? `Your Simple Lift verification code is ${code}\n\nEnter it in the app to finish creating your account. It expires in 15 minutes.\n\nIf you didn't sign up for Simple Lift, ignore this email.`
-    : `Your Simple Lift password reset code is ${code}\n\nEnter it in the app with your new password. It expires in 15 minutes.\n\nIf you didn't ask to reset your password, ignore this email. Your password has not changed.`;
+    ? `Your Simple Lift verification code is ${code}\n\nEnter it in the app to finish creating your account. It expires in 10 minutes.\n\nIf you didn't sign up for Simple Lift, ignore this email.`
+    : `Your Simple Lift password reset code is ${code}\n\nEnter it in the app with your new password. It expires in 10 minutes.\n\nIf you didn't ask to reset your password, ignore this email. Your password has not changed.`;
   await sendMail(env, { to: user.email, subject: purpose === 'verify' ? 'Your Simple Lift code' : 'Reset your Simple Lift password', text });
 }
 // Checks a code; burns it after CODE_TRIES wrong guesses or on success.
@@ -364,9 +372,11 @@ async function liveSave(req, env, kind) {
 const routes = {
   'GET /auth/me': async (req, env) => {
     const a = await auth(req, env, 'web');
-    const u = await env.DB.prepare('SELECT email,verified,plan FROM users WHERE id=?').bind(a.userId).first();
+    let u;
+    try { u = await env.DB.prepare('SELECT email,verified,plan,has_pw,google_sub FROM users WHERE id=?').bind(a.userId).first(); }
+    catch (e) { if (!/no such column/i.test(String(e && e.message))) throw e; u = await env.DB.prepare('SELECT email,verified,plan FROM users WHERE id=?').bind(a.userId).first(); }
     if (!u) throw new HttpError(401, 'Not signed in');
-    return { email: u.email, verified: !!u.verified, plan: u.plan || 'free', admin: await isAdmin(env, a.userId) };
+    return { email: u.email, verified: !!u.verified, plan: u.plan || 'free', admin: await isAdmin(env, a.userId), hasPassword: u.has_pw !== 0, google: !!u.google_sub };
   },
   'GET /admin/users': async (req, env) => {
     await requireAdmin(req, env);
@@ -388,6 +398,45 @@ const routes = {
   },
   // Required subscription: check a Play purchase token with subscriptionsv2 (404 unless BILLING_ENABLED=true).
   'POST /billing/google/verify': (req, env) => googleVerify(req, env),
+  // Public sign-in settings for the app: whether Google sign-in is configured, and the web client id (not a secret).
+  'GET /auth/config': async (req, env) => {
+    await rateLimit(env, req, 'authcfg');
+    const ids = googleClientIds(env);
+    return { google: ids.length > 0, googleClientId: ids[0] || null, codeMinutes: Math.round(CODE_LIFE / 6e4) };
+  },
+  // Continue with Google. Body: { idToken }. Creates the account on first use (verified, no password),
+  // or signs in the account already linked to this Google id, or links Google to an existing account with the same verified email.
+  'POST /auth/google': async (req, env) => {
+    await rateLimit(env, req, 'google');
+    const { idToken } = await body(req, 8192);
+    const g = await verifyGoogleIdToken(env, idToken);
+    let u;
+    try { u = await env.DB.prepare('SELECT * FROM users WHERE google_sub=?').bind(g.sub).first(); }
+    catch (e) { if (/no such column/i.test(String(e && e.message))) throw new HttpError(503, 'Google sign-in is not set up yet.', 'google_not_configured'); throw e; }
+    let created = false;
+    if (!u) {
+      const byEmail = await env.DB.prepare('SELECT * FROM users WHERE email=?').bind(g.email).first();
+      if (byEmail) {
+        // Same verified email: link. If that account was never verified, whoever registered it did not prove the email,
+        // so its password is replaced with an unusable one (the owner can use Google, or Forgot password).
+        if (byEmail.google_sub && byEmail.google_sub !== g.sub) throw new HttpError(409, 'That email is linked to a different Google account.', 'google_conflict');
+        if (!byEmail.verified) {
+          const P = passesFor(env), salt = hex(rand(16)), hash = await pbkdf2(hex(rand(32)), salt, P);
+          await env.DB.prepare('UPDATE users SET google_sub=?,verified=1,salt=?,hash=?,iter=?,has_pw=0 WHERE id=?').bind(g.sub, salt, hash, PBKDF2_PASS * P, byEmail.id).run();
+          await env.DB.prepare('DELETE FROM tokens WHERE user_id=?').bind(byEmail.id).run();
+        } else await env.DB.prepare('UPDATE users SET google_sub=? WHERE id=?').bind(g.sub, byEmail.id).run();
+        await env.DB.prepare("DELETE FROM codes WHERE user_id=? AND purpose='verify'").bind(byEmail.id).run();
+        u = await env.DB.prepare('SELECT * FROM users WHERE id=?').bind(byEmail.id).first();
+      } else {
+        const P = passesFor(env), id = hex(rand(16)), salt = hex(rand(16)), hash = await pbkdf2(hex(rand(32)), salt, P);
+        const plan = env.DEFAULT_PLAN === 'paid' ? 'paid' : 'free';
+        await env.DB.prepare('INSERT INTO users(id,email,salt,hash,iter,created,verified,plan,google_sub,has_pw) VALUES(?,?,?,?,?,?,1,?,?,0)').bind(id, g.email, salt, hash, PBKDF2_PASS * P, now(), plan, g.sub).run();
+        u = await env.DB.prepare('SELECT * FROM users WHERE id=?').bind(id).first();
+        created = true;
+      }
+    }
+    return { token: await newToken(env, u.id, 'web'), email: u.email, verified: true, plan: u.plan || 'free', created, google: true, hasPassword: u.has_pw !== 0 };
+  },
   'POST /register': async (req, env) => {
     await rateLimit(env, req, 'register');
     const { email, password } = await body(req);
@@ -409,6 +458,7 @@ const routes = {
     await rateLimit(env, req, 'loginEmail', 'e:' + await sha256(email.trim().toLowerCase())); // per-account limit too
     const u = await env.DB.prepare('SELECT * FROM users WHERE email=?').bind(email.trim().toLowerCase()).first();
     const h = await pbkdf2(password, u ? u.salt : '00'.repeat(16), u ? Math.round(u.iter / PBKDF2_PASS) : passesFor(env)); // same work either way
+    if (u && u.has_pw === 0) throw new HttpError(401, 'This account uses Google. Tap Continue with Google, or use Forgot password to set a password.', 'google_account');
     if (!u || !safeEq(h, u.hash)) throw new HttpError(401, 'Wrong email or password');
     return { token: await newToken(env, u.id, 'web'), email: u.email, verified: !!u.verified, plan: u.plan || 'free' };
   },
@@ -449,6 +499,8 @@ const routes = {
     await deleteIfPresent(env, 'DELETE FROM pair_requests WHERE claimed_user_id=?', u.id);
     await deleteIfPresent(env, 'DELETE FROM live_session WHERE user_id=?', u.id);
     await deleteIfPresent(env, 'DELETE FROM watch_settings WHERE user_id=?', u.id);
+    // has_pw: a Google-only account that sets a password through reset can use email + password from now on (ignored before migration 0009)
+    try { await env.DB.prepare('UPDATE users SET has_pw=1 WHERE id=?').bind(u.id).run(); } catch (e) { if (!/no such column/i.test(String(e && e.message))) throw e; }
     await env.DB.batch([
       env.DB.prepare('UPDATE users SET salt=?,hash=?,iter=?,verified=1 WHERE id=?').bind(salt, hash, PBKDF2_PASS * P, u.id),
       env.DB.prepare('DELETE FROM tokens WHERE user_id=?').bind(u.id),
@@ -464,11 +516,16 @@ const routes = {
     const a = await auth(req, env, 'web');
     const { password, confirm } = await body(req);
     if (typeof confirm !== 'string' || confirm.trim().toUpperCase() !== 'DELETE') throw new HttpError(400, 'Type DELETE to confirm', 'confirm_required');
-    const u = await env.DB.prepare('SELECT id,salt,hash,iter FROM users WHERE id=?').bind(a.userId).first();
+    let u;
+    try { u = await env.DB.prepare('SELECT id,salt,hash,iter,has_pw FROM users WHERE id=?').bind(a.userId).first(); }
+    catch (e) { if (!/no such column/i.test(String(e && e.message))) throw e; u = await env.DB.prepare('SELECT id,salt,hash,iter FROM users WHERE id=?').bind(a.userId).first(); }
     if (!u) throw new HttpError(401, 'Not signed in');
-    if (typeof password !== 'string' || password.length > 200) throw new HttpError(403, 'Wrong password', 'bad_password');
-    const h = await pbkdf2(password, u.salt, Math.round(u.iter / PBKDF2_PASS));
-    if (!safeEq(h, u.hash)) throw new HttpError(403, 'Wrong password', 'bad_password');
+    // Google-only accounts (has_pw = 0) have no password; the signed-in session plus typing DELETE is the confirmation.
+    if (u.has_pw !== 0) {
+      if (typeof password !== 'string' || password.length > 200) throw new HttpError(403, 'Wrong password', 'bad_password');
+      const h = await pbkdf2(password, u.salt, Math.round(u.iter / PBKDF2_PASS));
+      if (!safeEq(h, u.hash)) throw new HttpError(403, 'Wrong password', 'bad_password');
+    }
     const id = u.id;
     await deleteIfPresent(env, 'DELETE FROM pair_requests WHERE claimed_user_id=?', id);
     await deleteIfPresent(env, 'DELETE FROM live_session WHERE user_id=?', id);
