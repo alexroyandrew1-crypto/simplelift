@@ -113,7 +113,7 @@ async function main() {
     await page.click('#tabs button[data-tab="settings"]');
     await page.waitForSelector('#setSec-customize');
     const groups = await page.$$eval('.setsec', els => els.map(e => ({id: e.id, title: e.querySelector('h3').textContent})));
-    check(groups.map(g => g.id).join() === 'setSec-customize,setSec-workout,setSec-account,setSec-devices,setSec-data,setRate,setShare', 'Settings lists five groups: Customize, Workout, Account, Devices, Data & support, then Rate and Share Simple Lift');
+    check(groups.map(g => g.id).join() === 'setSec-customize,setSec-workout,setSec-account,setSec-devices,setSec-data,setRate,setManageSub,setRestore,setShare', 'Settings lists five groups: Customize, Workout, Account, Devices, Data & support, then Rate and Share Simple Lift');
     check(groups[0].title === 'Customize' && groups[2].title === 'Account' && groups[4].title === 'Data & support', 'group titles are user-facing: ' + groups.map(g => g.title).join(' / '));
     check(!(await page.$('#keepAwakeCard')) && !(await page.$('#langCard')), 'the Settings home does not dump every card on one page');
     await page.click('#setSec-customize');

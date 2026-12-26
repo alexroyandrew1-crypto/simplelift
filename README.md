@@ -46,7 +46,7 @@ A free, simple workout tracker. Static PWA with no build step and no CDN. The on
 
 ## Changes in v7
 - lb is the default unit. kg only sticks after you choose it in Settings → Units (saved as `settings.unitsChosen`).
-- Suggested starting weights: an exercise with no history and no typed weight gets a conservative beginner estimate from `startWeight()` in library.js (lb; dumbbells per hand; bodyweight moves show "Bodyweight"), labelled "Suggested start". Once there's history (including the old app's), the old app's `sug()` rules apply.
+- Weights: the app never fills or suggests weights. A weight box starts blank unless the plan has a start weight the user typed, and it is never increased automatically. What was lifted last time is shown in the "Last" line only.
 - Press and hold the weight or rep +/− buttons to repeat. Repeats start after 350 ms, speed up over time, and step double after 3 s. A tap is still one step.
 
 ## Changes in v8

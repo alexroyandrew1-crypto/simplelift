@@ -427,5 +427,20 @@ const Paywall = (() => {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else setTimeout(start, 0);
 
-  return { sync, refresh, locked, gateSave, onboarding, state: () => state, manageUrl, _logic: L };
+  // Settings > Manage subscription / Restore purchases
+  function manage() { openManage(); }
+  async function restorePurchases() {
+    if (!plugin()) { try { toast(tt('set.restoreBuyApp', null, 'Restore purchases works in the Simple Lift Android app.')); } catch (e) {} return false; }
+    const fresh = await checkPlay();
+    await refresh();
+    let msg;
+    if (state.access) msg = tt('pw.restored', null, 'Subscription restored');
+    else if (!fresh.ok) msg = tt('pw.restoreOffline', null, 'Could not reach Google Play. Check your connection and try again.');
+    else if (fresh.state === 'pending') msg = tt('pw.pending', null, 'Your payment is pending with Google Play. Simple Lift unlocks as soon as it is confirmed.');
+    else if (fresh.state === 'on_hold') msg = tt('pw.onHold', null, 'Your subscription is on hold because Google Play could not take payment. Update your payment method in Google Play.');
+    else msg = tt('pw.noneFound', null, 'No active subscription was found for this Google account.');
+    try { toast(msg); } catch (e) {}
+    return !!state.access;
+  }
+  return { sync, refresh, locked, gateSave, onboarding, state: () => state, manageUrl, manage, restorePurchases, _logic: L };
 })();

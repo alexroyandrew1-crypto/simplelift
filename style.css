@@ -123,7 +123,7 @@ html[dir="rtl"] .progress{transform:scaleX(-1)}
 .set.nock{grid-template-columns:28px 1fr 1fr}
 .set-head{font-size:calc(12px*var(--fs));color:var(--faint);letter-spacing:.04em;text-transform:uppercase;margin-bottom:-4px}.set-head span:last-child{text-align:center}
 .step{display:flex;align-items:center;background:var(--well);border:1px solid var(--line2);border-radius:var(--r2)}
-.step button{width:36px;height:44px;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border:0;background:none;color:var(--txt);font-size:calc(22px*var(--fs))}
+.step button{width:44px;min-width:44px;height:44px;flex:none;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border:0;background:none;color:var(--txt);font-size:calc(22px*var(--fs))}
 .step input{border:0;background:none;text-align:center;padding:0;min-width:0;height:44px}
 .step input.sugw{color:var(--faint);font-style:italic}
 .done{width:48px;height:44px;border-radius:var(--r2);border:2px solid var(--line);background:none;color:var(--mut);font-size:calc(20px*var(--fs))}
@@ -264,8 +264,8 @@ body.gated>*:not(#gate):not(#toast){visibility:hidden}
 .seg.modes{grid-template-columns:repeat(3,1fr)}.seg.modes button{font-size:calc(12px*var(--fs));white-space:normal;min-height:52px;padding:6px 4px}
 .fs-prev{margin-top:var(--s3);padding:10px 12px;border:1px dashed var(--line);border-radius:var(--r2)}
 .set>*{min-width:0}
-@media (max-width:380px){.set{gap:4px}.step button{width:34px}}
-html.fs-l .set,html.fs-xl .set{gap:4px}html.fs-l .step button,html.fs-xl .step button{width:34px}
+@media (max-width:380px){.set{gap:4px}.step button{width:44px}}
+html.fs-l .set,html.fs-xl .set{gap:4px}html.fs-l .step button,html.fs-xl .step button{width:44px}
 @media (max-width:380px){html.fs-l .step input,html.fs-xl .step input{font-size:17px}}
 @media (max-width:380px){html.fs-l main:has(.ex-card),html.fs-xl main:has(.ex-card){padding-inline:12px}html.fs-l main:has(.ex-card) .sessfoot,html.fs-xl main:has(.ex-card) .sessfoot{margin-inline:0}html.fs-l .ex-card,html.fs-xl .ex-card{padding-inline:12px}}
 .rtrow{margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.06);gap:8px;flex-wrap:wrap}.rtrow>div{min-width:0}.rtrow>div:first-child{flex:1;overflow-wrap:anywhere;line-height:1.3}.rtrow .row{flex-wrap:wrap;margin-inline-start:auto;flex:none}.rtrow .chip{min-width:0}
@@ -711,3 +711,20 @@ body.need-signin #back{visibility:hidden!important}
 .si-msg{min-height:1.2em}
 .si-code{letter-spacing:.35em;font-size:calc(24px*var(--fs));text-align:center}
 .signin .card .btn.full{margin-top:10px}
+
+/* review cleanups: Start workout is the primary green button; optional Guided plan questions share one screen */
+.startbtn{min-height:52px;font-size:calc(17px*var(--fs))}
+.wizextra{margin-top:12px}.wizextra h3{margin:0 0 4px}
+/* review cleanups: -/+ stay beside the number as 44 px tap targets; phones get a little side padding back so the number stays readable */
+/* Bigger -/+ (44px): on phones each set stacks weight over reps so the numbers stay readable */
+@media (max-width:520px){
+.set:not(.set-head){grid-template-columns:28px 1fr 48px;grid-template-areas:"n w d" "n r d";row-gap:4px}
+.set.nock:not(.set-head){grid-template-columns:28px 1fr;grid-template-areas:"n w" "n r"}
+.set:not(.set-head)>.setno{grid-area:n}
+.set:not(.set-head)>.step:nth-of-type(1){grid-area:w}
+.set:not(.set-head)>.step:nth-of-type(2){grid-area:r}
+.set:not(.set-head)>.done{grid-area:d;height:auto;align-self:stretch}
+.set-head{grid-template-columns:28px 1fr 48px;grid-template-areas:"n w d" "n r d";row-gap:0}
+.set-head.nock{grid-template-columns:28px 1fr;grid-template-areas:"n w" "n r"}
+.set-head>span:nth-child(1){grid-area:n}.set-head>span:nth-child(2){grid-area:w;text-align:center}.set-head>span:nth-child(3){grid-area:r;text-align:center}.set-head>span:nth-child(4){grid-area:d}
+}

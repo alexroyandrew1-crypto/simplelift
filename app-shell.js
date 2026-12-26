@@ -7,7 +7,6 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const db=()=>Store.db;
 const U=()=>db().settings.units;
-const step=lower=>U()==='kg'?(lower?5:2.5):(lower?10:5); // progression only; +/- buttons stay 2.5 kg / 5 lb
 const KG_PER_LB=0.45359237;
 // Store a precise conversion (not 0.5-rounded) so 100 lb → kg → lb is 100, not 100.5.
 // 100 lb * 0.45359237 = 45.359237 kg; display uses fmtW (nearest 0.5 → 45.5). IEEE dust under 1e-9 is snapped.

@@ -46,15 +46,8 @@ var Errors=(function(){
 })();
 function errorLogCard(){
   if(typeof Errors==='undefined'||typeof t!=='function')return '';
-  var rows=Errors.list();
-  var body=rows.length?rows.slice().reverse().slice(0,8).map(function(e){
-    var when='';try{when=new Date(e.t).toLocaleString(typeof I18N!=='undefined'?I18N.locale():undefined)}catch(err){when=''}
-    var where=e.src?String(e.src).split('/').pop()+(e.line?':'+e.line:''):'';
-    return '<div class="mt2"><b>'+esc(e.msg||'')+'</b><div class="mut">'+esc(when)+(where?' · '+esc(where):'')+'</div></div>';
-  }).join(''):'<div class="mut mt2">'+t('errlog.empty')+'</div>';
-  return '<div class="card" id="errlog"><h3>'+t('errlog.title')+'</h3><div class="mut">'+t('errlog.hint')+'</div>'+body+
-    '<button class="btn full" data-act="errExport">'+t('errlog.export')+'</button>'+
-    (rows.length?'<button class="btn full" data-act="errClear">'+t('errlog.clear')+'</button>':'')+'</div>';
+  // The developer Error log section is hidden; only "Export error log" stays, for support.
+  return '<button class="btn full" id="errlog" data-act="errExport">'+t('errlog.export')+'</button>';
 }
 try{Errors.install()}catch(e){}
 this.Errors=Errors;
