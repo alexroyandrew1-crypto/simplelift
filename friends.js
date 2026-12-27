@@ -157,9 +157,24 @@ const Friends = (() => {
         ((d.outgoing || []).length ? '<div class="mut center fr-sent">' + esc(tt('fr.sentN', { n: d.outgoing.length }, d.outgoing.length + ' sent, waiting for a reply')) + '</div>' : '') + '</div>';
     } else {
       h += board(d);
-      const fc = d.friends.length;
-      h += '<div class="fr-sh"><h2>' + esc(tt('fr.recent', null, 'Recent activity')) + '</h2><span>' + esc(tt('fr.friendsN', { n: fc }, fc + (fc === 1 ? ' friend' : ' friends'))) + '</span></div>';
-      h += (d.feed || []).length ? d.feed.map(feedItem).join('') : '<div class="card center fr-nofeed"><div class="mut">' + esc(tt('fr.noFeed', null, 'No activity yet. When your friends share workouts, they show up here.')) + '</div></div>';
+      const weekCut = Date.now() - 7 * 864e5;
+      const allFeed = d.feed || [];
+      const recentFeed = allFeed.filter(it => (it.at || 0) >= weekCut);
+      const olderCount = allFeed.length - recentFeed.length;
+      const shownFeed = S.showOlder ? allFeed : recentFeed;
+      h += '<div class="fr-sh"><h2>' + esc(tt('fr.recent', null, 'Recent activity')) + '</h2><span>' + esc(tt('fr.last7d', null, 'Past 7 days')) + '</span></div>';
+      if (shownFeed.length) {
+        h += shownFeed.map(feedItem).join('');
+      } else if (olderCount) {
+        h += '<div class="card center fr-nofeed"><div class="mut">' + esc(tt('fr.noRecent7d', null, 'No friend activity in the past 7 days.')) + '</div></div>';
+      } else {
+        h += '<div class="card center fr-nofeed"><div class="mut">' + esc(tt('fr.noFeed', null, 'No activity yet. When your friends share workouts, they show up here.')) + '</div></div>';
+      }
+      if (olderCount && !S.showOlder) {
+        h += '<button type="button" class="btn full fr-older" data-act="frShowOlder">' + esc(tt('fr.showOlder', { n: olderCount }, 'Show older activity (' + n(olderCount) + ')')) + '</button>';
+      } else if (olderCount && S.showOlder) {
+        h += '<button type="button" class="btn full fr-older" data-act="frHideOlder">' + esc(tt('fr.hideOlder', null, 'Show past 7 days only')) + '</button>';
+      }
     }
     h += '<div class="fr-links"><button type="button" class="btn" data-act="frPrivacy">🔒 ' + esc(tt('fr.privacy', null, 'Friends privacy')) + '</button></div>';
     return h;
@@ -418,6 +433,8 @@ ACT.frAccept = b => Friends.respond('accept', b.dataset.id);
 ACT.frDecline = b => Friends.respond('decline', b.dataset.id);
 ACT.frCancel = b => Friends.respond('cancel', b.dataset.id);
 ACT.frBump = b => Friends.bump(b.dataset.id);
+ACT.frShowOlder = () => { Friends.S.showOlder = true; render(); };
+ACT.frHideOlder = () => { Friends.S.showOlder = false; render(); };
 ACT.frOpen = b => Friends.openProfile(b.dataset.id);
 ACT.frReloadProf = b => Friends.loadProfile(b.dataset.id);
 ACT.frPrivacy = () => go('frPrivacy');
