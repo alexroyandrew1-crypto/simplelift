@@ -527,6 +527,7 @@ const D={en:{
 "pc.limit": "Daily AI limit reached. It resets at midnight UTC.",
 "pc.chatLeft": "{n} of {cap} messages left today",
 "pc.buildLeft": "{n} of {cap} plan builds left today",
+"pc.quotaCompact": "{n}/{cap} messages · {b}/{bc} builds left today",
 "pc.chatLimit": "You've used all {cap} chat messages for today. You can still build a plan from this conversation, or chat again after midnight UTC.",
 "pc.buildLimit": "You've used all {cap} plan builds for today. Come back after midnight UTC to build another plan.",
 "pc.offline": "You're offline. Connect to the internet to chat with AI.",

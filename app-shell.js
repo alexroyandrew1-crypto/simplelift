@@ -133,6 +133,7 @@ function render(){
   if(typeof SignIn!=='undefined'&&SignIn)SignIn.afterRender();
   if(typeof Friends!=='undefined'&&Friends)Friends.afterRender();
   if(typeof Paywall!=='undefined'&&Paywall)Paywall.sync(); // required subscription paywall
+  if(typeof kbSync==='function')kbSync(false,true);
   if(v==='planChat'&&typeof pcAfterRender==='function')pcAfterRender();
   afterNav.v=route.v;
 }

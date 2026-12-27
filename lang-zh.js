@@ -488,6 +488,7 @@ I18N.add('zh',{
 "pc.limit": "已达到每日 AI 使用上限。将于 UTC 时间午夜重置。",
 "pc.chatLeft": "今天还可发送 {n} 条消息（共 {cap} 条）",
 "pc.buildLeft": "今天还可生成 {n} 个计划（共 {cap} 个）",
+"pc.quotaCompact": "今日剩余：{n}/{cap} 条消息 · {b}/{bc} 次计划",
 "pc.chatLimit": "你今天的 {cap} 条聊天消息已用完。你仍可根据当前对话生成计划，或在 UTC 时间午夜后继续聊天。",
 "pc.buildLimit": "你今天的 {cap} 次计划生成机会已用完。请在 UTC 时间午夜后再来生成计划。",
 "pc.offline": "你已离线。请连接互联网以与 AI 聊天。",

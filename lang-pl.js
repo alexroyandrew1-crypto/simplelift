@@ -518,6 +518,7 @@ I18N.add('pl',{
 "pc.limit": "Osiągnięto dzienny limit AI. Resetuje się o północy UTC.",
 "pc.chatLeft": "Pozostałe wiadomości na dziś: {n} z {cap}",
 "pc.buildLeft": "Pozostałe tworzenia planów na dziś: {n} z {cap}",
+"pc.quotaCompact": "Dziś pozostało: {n}/{cap} wiad. · {b}/{bc} planów",
 "pc.chatLimit": "Wykorzystano wszystkie dzisiejsze wiadomości na czacie ({cap}). Nadal możesz utworzyć plan z tej rozmowy lub wrócić do czatu po północy UTC.",
 "pc.buildLimit": "Wykorzystano wszystkie dzisiejsze tworzenia planów ({cap}). Wróć po północy UTC, aby utworzyć kolejny plan.",
 "pc.offline": "Jesteś offline. Połącz się z internetem, aby rozmawiać z AI.",

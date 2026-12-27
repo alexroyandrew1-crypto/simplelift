@@ -498,6 +498,7 @@ I18N.add('fr',{
 "pc.limit": "Limite quotidienne de l’IA atteinte. Elle est réinitialisée à minuit UTC.",
 "pc.chatLeft": "{n} messages restants sur {cap} aujourd’hui",
 "pc.buildLeft": "{n} créations de programme restantes sur {cap} aujourd’hui",
+"pc.quotaCompact": "Restants aujourd’hui : {n}/{cap} messages · {b}/{bc} plans",
 "pc.chatLimit": "Vous avez utilisé vos {cap} messages de discussion pour aujourd’hui. Vous pouvez encore créer un programme à partir de cette conversation, ou rediscuter après minuit UTC.",
 "pc.buildLimit": "Vous avez utilisé vos {cap} créations de programme pour aujourd’hui. Revenez après minuit UTC pour créer un autre programme.",
 "pc.offline": "Vous êtes hors ligne. Connectez-vous à Internet pour discuter avec l’IA.",

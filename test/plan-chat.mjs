@@ -80,15 +80,15 @@ try{
  const shot=async name=>{if(SHOTS){fs.mkdirSync(SHOTS,{recursive:true});await sleep(350);await page.screenshot({path:path.join(SHOTS,name)});}};
  const route=()=>page.evaluate(()=>route.v);
  const idle=()=>page.waitForFunction(()=>!pcState().busy,{timeout:5000});
- const send=async(text,enter=false)=>{await page.type('#pcInput',text);if(enter)await page.keyboard.press('Enter');else await page.click('.pc-send');};
+ const send=async(text,enter=false)=>{await page.type('#pcInput',text);if(enter){await page.keyboard.down('Control');await page.keyboard.press('Enter');await page.keyboard.up('Control');}else await page.click('.pc-send');};
 
  await page.evaluate(()=>{stack=[{v:'plans',p:{}}];go('chooser',{},false);});
  check(await page.$eval('[data-act="planChat"]',e=>e.innerText.includes('Chat with AI')&&e.innerText.includes('Chat with an AI bot to design a plan')),'New plan shows Chat with AI card');
  await shot('t5-01-new-plan-with-chat.png');
  await page.click('[data-act="planChat"]');
  check(await route()==='planChat','card opens chat');
- await page.waitForFunction(()=>document.getElementById('pcQuota')&&document.getElementById('pcQuota').innerText.includes('25 of 25'));
- check(await page.$eval('#pcQuota',e=>e.innerText.includes('25 of 25 messages left today')&&e.innerText.includes('5 of 5 plan builds left today')),'chat opens with daily remaining counts');
+ await page.waitForFunction(()=>document.getElementById('pcQuota')&&document.getElementById('pcQuota').innerText.includes('25/25'));
+ check(await page.$eval('#pcQuota',e=>e.innerText.includes('25/25 messages · 5/5 builds left today')),'chat opens with daily remaining counts');
  check(await page.$$eval('.pc-ai',e=>e.length===1&&e[0].innerText.includes('Hi!')),'opening coach message');
  check(!await page.$('.pc-build'),'no Build plan before any message');
 
@@ -105,6 +105,7 @@ try{
 
  await send('3 days a week, dumbbells only, 45 minutes.');await idle();
  check(await page.evaluate(()=>pcState().ready),'AI marks conversation ready');
+ await page.evaluate(()=>document.activeElement&&document.activeElement.blur());await sleep(50);
  const layout=await page.evaluate(()=>{
    const log=document.getElementById('pcLog').getBoundingClientRect();
    const u=document.querySelector('.pc-user').getBoundingClientRect(),a=document.querySelector('.pc-ai').getBoundingClientRect();
@@ -114,7 +115,7 @@ try{
  check(layout.right,'user messages right, AI messages left');
  check(layout.composer&&layout.overflow&&layout.log>100,'composer sits above navigation without horizontal overflow: '+JSON.stringify(layout));
  check(await page.evaluate(()=>window.scrollY===0&&document.querySelector('.pc-top').getBoundingClientRect().top>=document.getElementById('top').getBoundingClientRect().bottom),'chat header stays below the app header');
- check(await page.$eval('#pcQuota',e=>e.innerText.includes('23 of 25 messages left today')),'remaining message count updates after sending');
+ check(await page.$eval('#pcQuota',e=>e.innerText.includes('23/25 messages · 5/5 builds left today')),'remaining message count updates after sending');
  await shot('t5-02-ai-plan-chat.png');
 
 
@@ -126,6 +127,22 @@ try{
  await page.type('#pcInput','draft text');
  await page.evaluate(()=>render());
  check(await page.$eval('#pcInput',e=>e.value==='draft text'),'unsent text survives re-render');
+
+ const initialHeight=await page.$eval('#pcInput',e=>{e.value='';e.dispatchEvent(new Event('input',{bubbles:true}));return e.getBoundingClientRect().height;});
+ await page.focus('#pcInput');
+ await page.type('#pcInput','I want to build muscle and train three days a week with dumbbells.');
+ await page.keyboard.press('Enter');
+ check(await page.$eval('#pcInput',e=>e.tagName==='TEXTAREA'&&e.value.endsWith(String.fromCharCode(10))&&e.getBoundingClientRect().height>0),'mobile Enter inserts a newline in the chat textarea');
+ check(await page.$eval('#pcInput',(e,h)=>e.getBoundingClientRect().height>h&&e.scrollWidth<=e.clientWidth,initialHeight),'chat textarea grows and wraps without horizontal scrolling');
+ await page.setViewport({width:390,height:480,deviceScaleFactor:2,isMobile:true,hasTouch:true});await sleep(150);
+ check(await page.evaluate(()=>{
+  const c=document.querySelector('.pc-compose').getBoundingClientRect();
+  return document.body.classList.contains('kb-open')&&getComputedStyle(document.getElementById('tabs')).display==='none'&&c.bottom<=innerHeight&&c.bottom>=innerHeight-16;
+ }),'open keyboard hides bottom navigation and keeps composer visible');
+ await page.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});await sleep(150);
+ check(await page.evaluate(()=>!document.body.classList.contains('kb-open')&&getComputedStyle(document.getElementById('tabs')).display!=='none'),'closing keyboard restores bottom navigation even while focused');
+ await page.evaluate(()=>{const e=document.getElementById('pcInput');e.value='';e.dispatchEvent(new Event('input',{bubbles:true}));e.blur();});
+ check(await page.$eval('#pcInput',(e,h)=>e.getBoundingClientRect().height===h,initialHeight),'clearing the chat textarea restores its default height');
  await page.evaluate(()=>{document.getElementById('pcInput').value='';pcState().text='';window.__fail=true;});
  await send('Add some core work.');await idle();
  check(await page.evaluate(()=>!!document.querySelector('.pc-error')&&document.getElementById('pcInput').value==='Add some core work.'),'failed message is restored with an error');

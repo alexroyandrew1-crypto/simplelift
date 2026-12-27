@@ -488,6 +488,7 @@ I18N.add('id',{
 "pc.limit": "Batas harian AI tercapai. Batas direset tengah malam UTC.",
 "pc.chatLeft": "Sisa {n} dari {cap} pesan hari ini",
 "pc.buildLeft": "Sisa {n} dari {cap} pembuatan rencana hari ini",
+"pc.quotaCompact": "Sisa hari ini: {n}/{cap} pesan · {b}/{bc} rencana",
 "pc.chatLimit": "Kamu sudah menggunakan semua {cap} pesan chat hari ini. Kamu masih bisa membuat rencana dari percakapan ini, atau chat lagi setelah tengah malam UTC.",
 "pc.buildLimit": "Kamu sudah menggunakan semua {cap} pembuatan rencana hari ini. Kembali setelah tengah malam UTC untuk membuat rencana lain.",
 "pc.offline": "Kamu sedang offline. Sambungkan ke internet untuk chat dengan AI.",

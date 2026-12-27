@@ -297,7 +297,7 @@ VIEWS.planChat=()=>{
    (c.plan&&!c.busy&&c.planCurrent?'<button type="button" class="btn full pc-view" data-act="pcView">'+esc(t('pb.preview'))+'</button>':'')+
    (c.ready||hasUser?'<button type="button" class="btn acc full pc-build'+(c.busy==='build'?' busy':'')+'" data-act="pcBuild"'+(c.busy||(pcQuota(c)&&pcQuota(c).build.remaining<=0)?' disabled':'')+(c.busy==='build'?' aria-busy="true" aria-label="'+tA('wiz.building')+'">'+aiDots('sm'):'>'+esc(t('pc.build')))+'</button>':'')+
    '<form class="pc-compose" id="pcForm" autocomplete="off">'+
-    '<input id="pcInput" type="text" maxlength="1500" autocomplete="off" enterkeyhint="send" dir="auto" aria-label="'+tA('pc.placeholder')+'" placeholder="'+tA('pc.placeholder')+'" value="'+esc(c.text)+'">'+
+    '<textarea id="pcInput" rows="2" maxlength="1500" autocomplete="off" enterkeyhint="'+(kbMobile()?'enter':'send')+'" dir="auto" aria-label="'+tA('pc.placeholder')+'" placeholder="'+tA('pc.placeholder')+'">\n'+esc(c.text)+'</textarea>'+
     '<button type="submit" class="btn acc pc-send"'+(c.busy||(pcQuota(c)&&pcQuota(c).chat.remaining<=0)?' disabled':'')+'>'+esc(t('pc.send'))+'</button>'+
    '</form>'+
   '</div>'+

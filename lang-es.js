@@ -498,6 +498,7 @@ I18N.add('es',{
 "pc.limit": "Se alcanzó el límite diario de IA. Se restablece a medianoche UTC.",
 "pc.chatLeft": "Quedan {n} de {cap} mensajes hoy",
 "pc.buildLeft": "Quedan {n} de {cap} creaciones de planes hoy",
+"pc.quotaCompact": "Hoy quedan {n}/{cap} mensajes · {b}/{bc} planes",
 "pc.chatLimit": "Has usado los {cap} mensajes del chat de hoy. Aún puedes crear un plan con esta conversación o volver a chatear después de medianoche UTC.",
 "pc.buildLimit": "Has usado las {cap} creaciones de planes de hoy. Vuelve después de medianoche UTC para crear otro plan.",
 "pc.offline": "Estás sin conexión. Conéctate a internet para chatear con la IA.",

@@ -313,11 +313,26 @@ function pcLayout(){
  const main=document.getElementById('view'),header=document.getElementById('top'),nav=document.getElementById('tabs');
  const top=(header?header.getBoundingClientRect().height:0)+parseFloat(getComputedStyle(main).paddingTop||0);
  let bottom=window.innerHeight;
+ const kb=document.body.classList.contains('kb-open');
+ if(kb&&window.visualViewport)bottom=Math.min(bottom,window.visualViewport.height+window.visualViewport.offsetTop);
  if(nav&&getComputedStyle(nav).display!=='none')bottom=nav.getBoundingClientRect().top;
  if(document.body.classList.contains('resting'))bottom-=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rest-panel'))||160;
- pc.style.height=Math.max(300,Math.floor(bottom-top-12))+'px';
+ pc.style.height=Math.max(kb?0:300,Math.floor(bottom-top-(kb?8:12)))+'px';
+}
+function pcFitInput(){
+ const el=document.getElementById('pcInput');if(!el)return;
+ if(!el.value){el.style.height='';el.style.overflowY='hidden';el.scrollTop=0;return}
+ const cs=getComputedStyle(el),scroll=el.scrollTop;
+ const min=parseFloat(cs.minHeight)||62,max=parseFloat(cs.maxHeight)||112;
+ const borders=(parseFloat(cs.borderTopWidth)||0)+(parseFloat(cs.borderBottomWidth)||0);
+ el.style.height='auto';
+ const full=el.scrollHeight+borders;
+ el.style.height=Math.max(min,Math.min(max,full))+'px';
+ el.style.overflowY=full>max?'auto':'hidden';
+ el.scrollTop=full>max?scroll:0;
 }
 function pcAfterRender(){
+ pcFitInput();
  pcLayout();
  const log=document.getElementById('pcLog');if(log)log.scrollTop=log.scrollHeight;
  if(window.scrollY&&document.querySelector('.pc'))window.scrollTo(0,0);
@@ -345,7 +360,7 @@ function pcLimitText(c,action,type){
 }
 function pcQuotaHTML(c){
  const q=pcQuota(c);if(!q)return '';
- let h='<div class="pc-quota-counts"><span>'+esc(t('pc.chatLeft',{n:q.chat.remaining,cap:q.chat.limit}))+'</span><span>'+esc(t('pc.buildLeft',{n:q.build.remaining,cap:q.build.limit}))+'</span></div>';
+ let h='<div class="pc-quota-counts"><span>'+esc(t('pc.quotaCompact',{n:q.chat.remaining,cap:q.chat.limit,b:q.build.remaining,bc:q.build.limit}))+'</span></div>';
  if(q.chat.remaining<=0)h+='<div class="pc-quota-limit" role="status">'+esc(pcLimitText(c,'chat'))+'</div>';
  if(q.build.remaining<=0)h+='<div class="pc-quota-limit" role="status">'+esc(pcLimitText(c,'build'))+'</div>';
  return h;
@@ -384,6 +399,7 @@ async function pcSend(){
  const q=pcQuota(c);if(q&&q.chat.remaining<=0){c.text=text;c.error='';pcPaintQuota(c);return}
  const msg={role:'user',content:text};
  c.messages.push(msg);c.text='';c.error='';c.planCurrent=false;
+ if(input){input.value='';pcFitInput()}
  const ctl=new AbortController();c.ctl=ctl;c.busy='chat';pcRender();
  let r;
  try{r=await aiRequest('/ai/plan-chat',{action:'chat',messages:pcTranscript(c)},ctl.signal)}catch(e){r={ok:false}}
@@ -473,16 +489,116 @@ Object.assign(ACT,{
 document.addEventListener('submit',e=>{if(e.target&&e.target.id==='pcForm'){e.preventDefault();pcSend()}});
 document.addEventListener('input',e=>{
  if(!e.target)return;
- if(e.target.id==='pcInput')pcState().text=e.target.value;
+ if(e.target.id==='pcInput'){pcState().text=e.target.value;pcFitInput()}
  if(e.target.id==='pcEditInput')pcState().editText=e.target.value;
 });
 document.addEventListener('keydown',e=>{
  if(!e.target)return;
  if(e.target.id==='pcInput'&&e.key==='Enter'){
+  if(e.isComposing||e.keyCode===229)return;
+  if(e.shiftKey||e.altKey)return;
+  // Soft keyboards insert a new line; the Send button sends the message.
+  if(kbMobile()&&!e.ctrlKey&&!e.metaKey)return;
   e.preventDefault();
-  if(e.isComposing||e.keyCode===229||e.repeat)return;
+  if(e.repeat)return;
   pcSend();
  }else if(e.target.id==='pcEditInput'&&e.key==='Enter'){
   e.preventDefault();if(!e.isComposing&&e.keyCode!==229&&!e.repeat)ACT.pcEdit();
  }
 });
+
+/* ---------- On-screen keyboard: tuck the bottom navigation away while typing ---------- */
+function kbMobile(){
+ try{return isNativeApp()||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||matchMedia('(pointer: coarse)').matches}catch(e){return false}
+}
+function kbEditable(el){
+ if(!el||el.nodeType!==1||el.disabled||el.readOnly||el.getAttribute('inputmode')==='none')return false;
+ if(el.tagName==='TEXTAREA')return true;
+ if(el.tagName==='INPUT')return ['text','search','email','url','tel','password','number'].includes((el.getAttribute('type')||'text').toLowerCase());
+ return !!el.isContentEditable;
+}
+const kbState={base:0,orient:'',shrunk:false,dismissed:false,timer:0,lastId:''};
+function kbHeight(){
+ const vv=window.visualViewport;
+ return Math.round(vv?Math.min(window.innerHeight,vv.height):window.innerHeight);
+}
+function kbOrientation(){
+ try{if(window.screen&&screen.orientation&&screen.orientation.type)return screen.orientation.type.split('-')[0]}catch(e){}
+ return window.innerWidth>window.innerHeight?'landscape':'portrait';
+}
+function kbSync(resized=false,rendering=false){
+ if(!document.body)return;
+ const s=kbState,h=kbHeight(),orient=kbOrientation(),vv=window.visualViewport;
+ const focused=kbEditable(document.activeElement),mobile=kbMobile();
+ const wasOpen=document.body.classList.contains('kb-open');
+ if(!s.base){s.base=h;s.orient=orient}
+ if(orient!==s.orient){
+   s.orient=orient;
+   const sw=window.screen&&screen.width||0,sh=window.screen&&screen.height||0;
+   const full=orient==='landscape'?Math.min(sw,sh):Math.max(sw,sh);
+   s.base=wasOpen&&focused?Math.max(h,full):h;
+   s.shrunk=false;
+ }
+ const zoomed=!!(vv&&vv.scale>1.05);
+ if(!zoomed){
+   if(h>s.base)s.base=h;
+   const threshold=Math.min(120,Math.max(80,s.base*.18));
+   const reduced=mobile&&s.base-h>=threshold;
+   if(reduced&&(focused||wasOpen||s.shrunk)){
+     s.shrunk=true;s.dismissed=false;
+   }else{
+     if(s.shrunk){
+       // Android Back hides the keyboard but can leave the text field focused.
+       s.shrunk=false;
+       if(focused)s.dismissed=true;
+     }
+     if(!focused)s.base=h;
+   }
+ }
+ const open=mobile&&(s.shrunk||(focused&&!s.dismissed)||(rendering&&wasOpen&&!s.dismissed));
+ document.body.classList.toggle('kb-open',!!open);
+ if(rendering){
+   clearTimeout(s.timer);
+   s.timer=setTimeout(()=>kbSync(),0);
+ }
+ if(wasOpen!==!!open&&!rendering){
+   if(typeof route!=='undefined'&&route&&route.v==='planChat'&&typeof pcAfterRender==='function')pcAfterRender();
+ }
+}
+document.addEventListener('focusin',e=>{
+ if(kbEditable(e.target)){
+   const id=e.target.id||'';
+   if(id!==kbState.lastId||!kbState.lastId)kbState.dismissed=false;
+   kbState.lastId=id;
+ }
+ kbSync();
+});
+document.addEventListener('focusout',e=>{
+ // Let a re-render or a move to another text field restore focus before showing the navigation.
+ clearTimeout(kbState.timer);
+ if(kbEditable(e.relatedTarget)){kbSync();return}
+ kbState.timer=setTimeout(()=>{
+   if(!kbEditable(document.activeElement))kbState.lastId='';
+   kbSync();
+ },0);
+});
+document.addEventListener('click',e=>{
+ if(kbEditable(e.target)&&kbState.dismissed){kbState.dismissed=false;kbSync()}
+});
+document.addEventListener('input',e=>{
+ if(kbEditable(e.target)&&kbState.dismissed){kbState.dismissed=false;kbSync()}
+});
+// Keep the composer focused when a chat button is pressed, so the layout does not shift under the tap.
+document.addEventListener('mousedown',e=>{
+ if(e.target&&e.target.closest&&e.target.closest('.pc button')){
+   const a=document.activeElement;
+   if(a&&a.id==='pcInput')e.preventDefault();
+ }
+});
+window.addEventListener('resize',()=>kbSync(true));
+if(window.visualViewport){
+ window.visualViewport.addEventListener('resize',()=>kbSync(true));
+ window.visualViewport.addEventListener('scroll',()=>kbSync(true));
+}
+window.addEventListener('pageshow',()=>kbSync(true));
+kbSync();

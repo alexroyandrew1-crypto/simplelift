@@ -498,6 +498,7 @@ I18N.add('de',{
 "pc.limit": "Tägliches KI-Limit erreicht. Es wird um Mitternacht UTC zurückgesetzt.",
 "pc.chatLeft": "Heute noch {n} von {cap} Nachrichten",
 "pc.buildLeft": "Heute noch {n} von {cap} Planerstellungen",
+"pc.quotaCompact": "Heute noch {n}/{cap} Nachrichten · {b}/{bc} Pläne",
 "pc.chatLimit": "Du hast heute alle {cap} Chatnachrichten verwendet. Du kannst aus diesem Gespräch weiterhin einen Plan erstellen oder nach Mitternacht UTC wieder chatten.",
 "pc.buildLimit": "Du hast heute alle {cap} Planerstellungen verwendet. Komm nach Mitternacht UTC wieder, um einen weiteren Plan zu erstellen.",
 "pc.offline": "Du bist offline. Verbinde dich mit dem Internet, um mit der KI zu chatten.",

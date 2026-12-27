@@ -498,6 +498,7 @@ I18N.add('tr',{
 "pc.limit": "Günlük yapay zekâ sınırına ulaşıldı. Sınır gece yarısı UTC'de sıfırlanır.",
 "pc.chatLeft": "Bugün {cap} mesajdan {n} tanesi kaldı",
 "pc.buildLeft": "Bugün {cap} plan oluşturmadan {n} tanesi kaldı",
+"pc.quotaCompact": "Bugün kalan: {n}/{cap} mesaj · {b}/{bc} plan",
 "pc.chatLimit": "Bugünkü {cap} sohbet mesajının tümünü kullandın. Bu sohbetten hâlâ bir plan oluşturabilir veya UTC gece yarısından sonra tekrar sohbet edebilirsin.",
 "pc.buildLimit": "Bugünkü {cap} plan oluşturma hakkının tümünü kullandın. Başka bir plan oluşturmak için UTC gece yarısından sonra tekrar gel.",
 "pc.offline": "Çevrimdışısın. Yapay zekâ ile sohbet etmek için internete bağlan.",

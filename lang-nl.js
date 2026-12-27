@@ -498,6 +498,7 @@ I18N.add('nl',{
 "pc.limit": "Dagelijkse AI-limiet bereikt. Deze wordt om middernacht UTC gereset.",
 "pc.chatLeft": "Nog {n} van {cap} berichten vandaag",
 "pc.buildLeft": "Nog {n} van {cap} plannen maken vandaag",
+"pc.quotaCompact": "Vandaag nog {n}/{cap} berichten · {b}/{bc} plannen",
 "pc.chatLimit": "Je hebt alle {cap} chatberichten voor vandaag gebruikt. Je kunt nog een plan maken van dit gesprek of na middernacht UTC weer chatten.",
 "pc.buildLimit": "Je hebt vandaag al {cap} plannen gemaakt, het maximum. Kom na middernacht UTC terug om nog een plan te maken.",
 "pc.offline": "Je bent offline. Maak verbinding met internet om met AI te chatten.",
