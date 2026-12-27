@@ -927,6 +927,7 @@ I18N.add('hi',{
 "h.baseline": "आधार",
 "h.best": "सर्वश्रेष्ठ",
 "h.exCount": "{n} रिकॉर्ड",
+"h.noLogs": "अभी कोई लॉग नहीं",
 "timer.remain": "विश्राम {t} बाकी",
 "sec.errors": "त्रुटियाँ",
 "errlog.title": "त्रुटि लॉग",

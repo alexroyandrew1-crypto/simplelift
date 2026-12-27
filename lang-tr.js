@@ -927,6 +927,7 @@ I18N.add('tr',{
 "h.baseline": "Başlangıç",
 "h.best": "En iyi",
 "h.exCount": "{n} kayıt",
+"h.noLogs": "Henüz kayıt yok",
 "timer.remain": "Dinlenme: {t} kaldı",
 "sec.errors": "Hatalar",
 "errlog.title": "Hata günlüğü",

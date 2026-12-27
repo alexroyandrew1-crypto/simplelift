@@ -927,6 +927,7 @@ I18N.add('de',{
 "h.baseline": "Ausgangswert",
 "h.best": "Bestwert",
 "h.exCount": "{n} Einträge",
+"h.noLogs": "Noch keine Einträge",
 "timer.remain": "Pause: noch {t}",
 "sec.errors": "Fehler",
 "errlog.title": "Fehlerprotokoll",

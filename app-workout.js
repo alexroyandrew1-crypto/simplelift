@@ -112,7 +112,7 @@ function exSeries(name){const key=String(name||'').toLowerCase(),rows=[];
   db().history.slice().sort((a,b)=>a.date-b.date).forEach(w=>(w.exercises||[]).forEach(e=>{
     if(String(e.name||'').toLowerCase()!==key)return;
     const sets=e.sets||[],top=sets.reduce((b,s)=>{const score=(+s.w||0)*(+s.r||0),bs=b?(+b.w||0)*(+b.r||0):-1;return score>bs?s:b},null);
-    rows.push({date:w.date,day:w.dayName,w:+(top&&top.w)||0,r:+(top&&top.r)||0,units:w.units||U(),notes:[...new Set(sets.map(setNote).filter(Boolean))]})}));
+    rows.push({date:w.date,day:w.dayName,w:+(top&&top.w)||0,r:+(top&&top.r)||0,sets:sets.length,units:w.units||U(),notes:[...new Set(sets.map(setNote).filter(Boolean))]})}));
   let best=-1;return rows.map((r,i)=>{const score=r.w*r.r;let mark=i===0?'baseline':'';if(i>0&&score>best)mark='best';if(i===0||score>best)best=score;return Object.assign({},r,{mark})})}
 function exerciseTrack(name){const rows=exSeries(name);
   const body=rows.length?rows.slice().reverse().map(r=>`<div class="between lrow"><span><span class="mut">${fmtDate(r.date)}</span><br>${esc(r.day||'')}${r.notes&&r.notes.length?`<br><span class="mut hnote"><span aria-hidden="true">📝</span> ${esc(r.notes.join(' · '))}</span>`:''}</span><span>${esc(num(fmtW(r.w)))} ${esc(r.units)} × ${esc(r.r)}${r.mark?` <span class="tag">${t(r.mark==='baseline'?'h.baseline':'h.best')}</span>`:''}</span></div>`).join(''):`<div class="mut mt2">${t('h.noneHint')}</div>`;

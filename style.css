@@ -921,3 +921,6 @@ html.weblock body{display:block}
 .h-pick-row.on{border-color:var(--acc);background:rgba(94,232,178,.12)}
 .h-pick-chk{width:24px;height:24px;flex:none;border-radius:7px;border:1.5px solid var(--line2);display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:var(--accink)}
 .h-pick-row.on .h-pick-chk{background:var(--acc);border-color:var(--acc)}
+
+.h-recent{font-size:calc(14px*var(--fs));font-weight:650;color:var(--txt);margin-top:2px;font-variant-numeric:tabular-nums}
+.h-recent-meta{font-size:calc(12.5px*var(--fs));margin-top:2px}

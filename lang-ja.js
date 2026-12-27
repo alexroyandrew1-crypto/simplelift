@@ -906,6 +906,7 @@ I18N.add('ja',{
 "h.baseline": "基準",
 "h.best": "自己ベスト",
 "h.exCount": "{n} 件",
+"h.noLogs": "まだ記録がありません",
 "timer.remain": "休息 残り {t}",
 "sec.errors": "エラー",
 "errlog.title": "エラー記録",

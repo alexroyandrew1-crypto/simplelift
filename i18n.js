@@ -1070,6 +1070,7 @@ const D={en:{
 "h.baseline": "Baseline",
 "h.best": "Best",
 "h.exCount": "{n} logs",
+"h.noLogs": "No logs yet",
 "timer.remain": "Rest {t} left",
 "w.linkHow": "The watch can sync through Garmin Connect on this phone, or over the watch's own Wi-Fi. This code is the backup when neither is available.",
 "title.watchSettings": "Watch settings",

@@ -124,9 +124,9 @@ async function main() {
     check(/min \/ workout/.test(st), 'Avg time toggle (' + st + ')');
     await page.evaluate(s => document.querySelector(s).click(), '#pgTrends [data-v="v"]');
     // history list
-    st = await page.evaluate(() => ({rows: document.querySelectorAll('.hrow').length, months: document.querySelectorAll('.pgmonth').length, pr: document.querySelectorAll('.pgprl').length, firstPr: (document.querySelector('.pgprl') || {}).textContent, chips: [...document.querySelectorAll('[data-act="trackDay"]')].map(c => c.textContent).join('|')}));
+    st = await page.evaluate(() => ({rows: document.querySelectorAll('.hrow').length, months: document.querySelectorAll('.pgmonth').length, pr: document.querySelectorAll('.pgprl').length, firstPr: (document.querySelector('.pgprl') || {}).textContent, hasPicker: !!document.querySelector('[data-act="openDayPicker"]'), inlineChips: document.querySelectorAll('#view [data-act="trackDay"]').length}));
     check(st.rows === 15 && st.months >= 3 && st.pr >= 1, 'history lists every workout (' + st.rows + ') with month headings (' + st.months + ') and PR lines (' + st.pr + ')');
-    check(/New PR: Bench Press 185×5, Squat 285×5/.test(st.firstPr || '') && st.chips === 'Push|Pull|Legs', 'the newest workout shows its PRs; the day filter chips are still there (' + st.firstPr + ')');
+    check(/New PR: Bench Press 185×5, Squat 285×5/.test(st.firstPr || '') && st.hasPicker && st.inlineChips === 0, 'the newest workout shows its PRs; compact workout picker button replaces inline day chips (' + st.firstPr + ')');
     await page.screenshot({path: path.join(ART, 'progress-top.png')});
     await page.evaluate(s => document.querySelector(s).click(), '[data-act="openDayPicker"]');
     await page.waitForSelector('[data-act="trackDay"][data-name="Pull"]');
@@ -148,6 +148,7 @@ async function main() {
     await page.waitForSelector('[data-act="trackEx"]');
     await page.evaluate(s => document.querySelector(s).click(), '[data-act="trackEx"]');
     await page.evaluate(s => document.querySelector(s).click(), '.sheet [data-sv="0"]');
+    check(await page.evaluate(() => { const row = document.querySelector('[data-act="openTrack"]'); return !!row && (!!row.querySelector('.h-recent') || row.textContent.includes('No logs yet')); }), 'tracked exercise card shows most recent logged performance or No logs yet');
     await page.evaluate(s => document.querySelector(s).click(), '[data-act="openTrack"]');
     check(await page.evaluate(() => !document.querySelector('#pgSummary') && !document.querySelector('#pinCard') && document.body.textContent.includes('Bench Press')), 'an exercise track page opens without the dashboard above it');
     await page.close();

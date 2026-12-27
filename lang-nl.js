@@ -927,6 +927,7 @@ I18N.add('nl',{
 "h.baseline": "Startpunt",
 "h.best": "Beste",
 "h.exCount": "{n} logs",
+"h.noLogs": "Nog geen logs",
 "timer.remain": "Rust: nog {t}",
 "sec.errors": "Fouten",
 "errlog.title": "Foutenlog",

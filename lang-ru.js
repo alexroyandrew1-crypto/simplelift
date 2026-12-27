@@ -969,6 +969,7 @@ I18N.add('ru',{
 "h.baseline": "База",
 "h.best": "Лучший",
 "h.exCount": "{n} записей",
+"h.noLogs": "Пока нет записей",
 "timer.remain": "Отдых: осталось {t}",
 "sec.errors": "Ошибки",
 "errlog.title": "Журнал ошибок",

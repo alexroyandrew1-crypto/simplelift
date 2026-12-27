@@ -969,6 +969,7 @@ I18N.add('pl',{
 "h.baseline": "Baza",
 "h.best": "Najlepszy",
 "h.exCount": "{n} wpisów",
+"h.noLogs": "Brak wpisów",
 "timer.remain": "Przerwa: zostało {t}",
 "sec.errors": "Błędy",
 "errlog.title": "Dziennik błędów",

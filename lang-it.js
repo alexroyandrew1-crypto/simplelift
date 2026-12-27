@@ -927,6 +927,7 @@ I18N.add('it',{
 "h.baseline": "Base",
 "h.best": "Migliore",
 "h.exCount": "{n} registri",
+"h.noLogs": "Nessuna registrazione",
 "timer.remain": "Recupero: restano {t}",
 "sec.errors": "Errori",
 "errlog.title": "Registro errori",

@@ -927,6 +927,7 @@ I18N.add('fr',{
 "h.baseline": "Référence",
 "h.best": "Record",
 "h.exCount": "{n} séances",
+"h.noLogs": "Aucun enregistrement",
 "timer.remain": "Repos : {t} restantes",
 "sec.errors": "Erreurs",
 "errlog.title": "Journal des erreurs",

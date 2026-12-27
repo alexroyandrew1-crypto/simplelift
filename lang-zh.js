@@ -906,6 +906,7 @@ I18N.add('zh',{
 "h.baseline": "基线",
 "h.best": "最佳",
 "h.exCount": "{n} 条记录",
+"h.noLogs": "暂无记录",
 "timer.remain": "休息还剩 {t}",
 "sec.errors": "错误",
 "errlog.title": "错误记录",

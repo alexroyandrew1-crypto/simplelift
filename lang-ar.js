@@ -1011,6 +1011,7 @@ I18N.add('ar',{
 "h.baseline": "خط أساس",
 "h.best": "أفضل",
 "h.exCount": "{n} سجلات",
+"h.noLogs": "لا توجد سجلات بعد",
 "timer.remain": "الراحة: متبقٍ {t}",
 "sec.errors": "الأخطاء",
 "errlog.title": "سجل الأخطاء",

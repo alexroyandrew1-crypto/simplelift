@@ -906,6 +906,7 @@ I18N.add('id',{
 "h.baseline": "Dasar",
 "h.best": "Terbaik",
 "h.exCount": "{n} catatan",
+"h.noLogs": "Belum ada catatan",
 "timer.remain": "Istirahat tersisa {t}",
 "sec.errors": "Kesalahan",
 "errlog.title": "Catatan kesalahan",

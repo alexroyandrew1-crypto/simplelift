@@ -906,6 +906,7 @@ I18N.add('ko',{
 "h.baseline": "기준",
 "h.best": "최고",
 "h.exCount": "{n}회 기록",
+"h.noLogs": "아직 기록이 없습니다",
 "timer.remain": "휴식 {t} 남음",
 "sec.errors": "오류",
 "errlog.title": "오류 기록",
