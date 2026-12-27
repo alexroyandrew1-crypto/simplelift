@@ -1250,8 +1250,6 @@ I18N.add('pl',{
 "fr.planHint": "Pozwala znajomym skopiować twój plan",
 "fr.prWeights": "Pokazuj ciężary w rekordach",
 "fr.prWeightsHint": "Gdy wyłączone, znajomi widzą tylko powtórzenia",
-"fr.bodyNever": "Masa ciała nigdy nie jest udostępniana",
-"fr.bodyHint": "Twoja waga i wymiary ciała zawsze pozostają prywatne.",
 "fr.since": "Znajomi od {d}",
 "fr.bumpsRx": {"one": "otrzymano {n} piątkę", "few": "otrzymano {n} piątki", "many": "otrzymano {n} piątek", "other": "otrzymano {n} piątki"},
 "fr.weekStreakLbl": "tygodni serii",

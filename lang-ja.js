@@ -1187,8 +1187,6 @@ I18N.add('ja',{
 "fr.planHint": "フレンドがあなたのプランをコピーできます",
 "fr.prWeights": "自己ベストに重量を表示",
 "fr.prWeightsHint": "オフの場合、フレンドには回数だけが表示されます",
-"fr.bodyNever": "体重は共有されません",
-"fr.bodyHint": "体重や身体の測定値は常に非公開です。",
 "fr.since": "{d}からフレンド",
 "fr.bumpsRx": {"other": "グータッチ{n}回"},
 "fr.weekStreakLbl": "週連続",

@@ -1208,8 +1208,6 @@ I18N.add('fr',{
 "fr.planHint": "Permet à vos amis de copier votre programme",
 "fr.prWeights": "Afficher les poids des records",
 "fr.prWeightsHint": "Si désactivé, vos amis ne voient que les répétitions",
-"fr.bodyNever": "Le poids corporel n'est jamais partagé",
-"fr.bodyHint": "Votre poids et vos mensurations restent toujours privés.",
 "fr.since": "Amis depuis {d}",
 "fr.bumpsRx": {"one": "{n} check reçu", "other": "{n} checks reçus"},
 "fr.weekStreakLbl": "semaines de série",

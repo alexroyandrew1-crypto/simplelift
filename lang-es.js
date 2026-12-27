@@ -1208,8 +1208,6 @@ I18N.add('es',{
 "fr.planHint": "Permite a tus amigos copiar tu plan",
 "fr.prWeights": "Mostrar pesos en los récords",
 "fr.prWeightsHint": "Si está desactivado, tus amigos solo ven las repeticiones",
-"fr.bodyNever": "El peso corporal nunca se comparte",
-"fr.bodyHint": "Tu peso y tus medidas corporales siempre son privados.",
 "fr.since": "Amigos desde {d}",
 "fr.bumpsRx": {"one": "{n} choque de puños recibido", "other": "{n} choques de puños recibidos"},
 "fr.weekStreakLbl": "semanas de racha",

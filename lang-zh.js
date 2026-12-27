@@ -1187,8 +1187,6 @@ I18N.add('zh',{
 "fr.planHint": "让好友复制你的计划",
 "fr.prWeights": "在纪录中显示重量",
 "fr.prWeightsHint": "关闭后，好友只能看到次数",
-"fr.bodyNever": "体重永不分享",
-"fr.bodyHint": "你的体重和身体数据始终保持私密。",
 "fr.since": "{d}起成为好友",
 "fr.bumpsRx": {"other": "收到 {n} 次碰拳"},
 "fr.weekStreakLbl": "连续周数",

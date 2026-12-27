@@ -1187,8 +1187,6 @@ I18N.add('ko',{
 "fr.planHint": "친구가 내 플랜을 복사할 수 있어요",
 "fr.prWeights": "개인 기록에 무게 표시",
 "fr.prWeightsHint": "끄면 친구는 횟수만 봐요",
-"fr.bodyNever": "체중은 절대 공유되지 않아요",
-"fr.bodyHint": "체중과 신체 치수는 항상 비공개로 유지돼요.",
 "fr.since": "{d}부터 친구",
 "fr.bumpsRx": {"other": "받은 주먹 인사 {n}개"},
 "fr.weekStreakLbl": "주 연속",

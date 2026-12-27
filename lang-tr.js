@@ -1208,8 +1208,6 @@ I18N.add('tr',{
 "fr.planHint": "Arkadaşlarının planını kopyalamasını sağlar",
 "fr.prWeights": "Rekorlarda ağırlıkları göster",
 "fr.prWeightsHint": "Kapalıyken arkadaşların yalnızca tekrarları görür",
-"fr.bodyNever": "Vücut ağırlığı asla paylaşılmaz",
-"fr.bodyHint": "Kilon ve vücut ölçülerin her zaman gizli kalır.",
 "fr.since": "{d} ayından beri arkadaş",
 "fr.bumpsRx": {"one": "{n} yumruk alındı", "other": "{n} yumruk alındı"},
 "fr.weekStreakLbl": "haftalık seri",

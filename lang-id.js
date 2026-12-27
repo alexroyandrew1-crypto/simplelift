@@ -1187,8 +1187,6 @@ I18N.add('id',{
 "fr.planHint": "Teman bisa menyalin programmu",
 "fr.prWeights": "Tampilkan beban di rekor",
 "fr.prWeightsHint": "Jika mati, teman hanya melihat repetisi",
-"fr.bodyNever": "Berat badan tidak pernah dibagikan",
-"fr.bodyHint": "Berat dan ukuran tubuhmu selalu tetap privat.",
 "fr.since": "Berteman sejak {d}",
 "fr.bumpsRx": {"other": "{n} tos tinju diterima"},
 "fr.weekStreakLbl": "minggu rentetan",

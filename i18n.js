@@ -1183,8 +1183,6 @@ const D={en:{
 "fr.planHint": "Lets friends copy your plan",
 "fr.prWeights": "Show weights on PRs",
 "fr.prWeightsHint": "When off, friends see reps only",
-"fr.bodyNever": "Body weight is never shared",
-"fr.bodyHint": "Your weight and body measurements stay private, always.",
 "fr.since": "Friends since {d}",
 "fr.bumpsRx": {"one": "{n} fist bump received", "other": "{n} fist bumps received"},
 "fr.weekStreakLbl": "week streak",

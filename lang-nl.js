@@ -1208,8 +1208,6 @@ I18N.add('nl',{
 "fr.planHint": "Laat vrienden je plan kopiëren",
 "fr.prWeights": "Gewichten bij records tonen",
 "fr.prWeightsHint": "Als dit uit staat, zien vrienden alleen herhalingen",
-"fr.bodyNever": "Lichaamsgewicht wordt nooit gedeeld",
-"fr.bodyHint": "Je gewicht en lichaamsmaten blijven altijd privé.",
 "fr.since": "Vrienden sinds {d}",
 "fr.bumpsRx": {"one": "{n} vuistje ontvangen", "other": "{n} vuistjes ontvangen"},
 "fr.weekStreakLbl": "weken op rij",

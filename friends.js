@@ -239,7 +239,6 @@ const Friends = (() => {
       toggle('prs', '🏆', tt('fr.prs', null, 'PRs'), tt('fr.prsHint', null, 'Recent personal records'), p.prs, !on) +
       toggle('prWeights', '🏋️', tt('fr.prWeights', null, 'Show weights on PRs'), tt('fr.prWeightsHint', null, 'When off, friends see reps only'), p.prWeights, !on || !p.prs) +
       toggle('plan', '📋', tt('fr.currentPlan', null, 'Current plan'), tt('fr.planHint', null, 'Lets friends copy your plan'), p.plan, !on) + '</div>' +
-      '<div class="card fr-locked"><span class="lk" aria-hidden="true">🔒</span><div><b>' + esc(tt('fr.bodyNever', null, 'Body weight is never shared')) + '</b><small>' + esc(tt('fr.bodyHint', null, 'Your weight and body measurements stay private, always.')) + '</small></div></div>' +
       '<div class="card fr-namerow"><div class="tt"><b>' + esc(tt('fr.displayName', null, 'Display name')) + '</b><small>' + esc(d.profile.name) + '</small></div><button type="button" class="btn" data-act="frRename">' + esc(tt('fr.change', null, 'Change')) + '</button></div>' +
       '<button type="button" class="btn full fr-blocked" data-act="frBlockedList">' + esc(tt('fr.blockedList', null, 'Blocked people')) + '</button>';
   }
