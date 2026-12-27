@@ -992,3 +992,20 @@ body.kb-open .pc{min-height:0;gap:6px}
 body.kb-open .pc-bottom{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding-top:6px}
 body.kb-open .pc-build{min-height:40px;padding-top:6px;padding-bottom:6px}
 body.kb-open .pc-log{padding-bottom:2px}
+
+/* Unified Chat with AI, quick-reply chips, Progress Ask AI, and Pre-workout Warm-up */
+.big.pc-primary{border-color:color-mix(in srgb,var(--acc) 55%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 14%,var(--card)),var(--card))}
+.big.pc-import-compact{padding:12px 14px;opacity:.92}
+.pc-chips{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 4px}
+.pc-chip{appearance:none;border:1px solid var(--line);background:var(--surf);color:var(--txt);border-radius:999px;padding:7px 12px;font-size:calc(13px*var(--fs));font-weight:600;line-height:1.25;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.pc-chip:active{transform:scale(.98)}
+.pc-chip.on{background:color-mix(in srgb,var(--acc) 22%,var(--surf));border-color:var(--acc);color:var(--acc)}
+.pc-send-sel{border-radius:999px;padding:7px 14px}
+.pg-ai-card{width:100%;text-align:left;cursor:pointer;border-color:color-mix(in srgb,var(--acc) 45%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 10%,var(--card)),var(--card))}
+.pgai-disc{font-size:calc(12px*var(--fs));color:var(--mut);background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:6px 10px;line-height:1.35}
+.pgai-prev{margin:4px 0}
+.pgai-undo{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--acc) 14%,var(--surf));border:1px solid color-mix(in srgb,var(--acc) 45%,var(--line));font-size:calc(13px*var(--fs))}
+.wu-card{padding:0;overflow:hidden;border-color:color-mix(in srgb,var(--acc) 35%,var(--line))}
+.wu-head{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 14px;background:transparent;border:0;color:var(--txt);font:inherit;font-weight:700;text-align:left;cursor:pointer}
+.wu-chev{color:var(--mut);font-size:15px}
+.wu-body{padding:0 14px 12px;color:var(--mut);font-size:calc(13.5px*var(--fs));line-height:1.45}

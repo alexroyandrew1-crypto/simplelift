@@ -278,7 +278,18 @@ function showAC(j,q){const box=$('#ac'+j);q=q.trim().toLowerCase();
 // Kept in memory only, and cleared when the signed-in account changes.
 let planChat=null;
 const pcOwner=()=>{const a=typeof Sync!=='undefined'&&Sync.a;return a?(a.email||a.token||''):''};
-function pcFresh(){return{owner:pcOwner(),messages:[],text:'',ready:false,busy:'',ctl:null,error:'',plan:null,planCurrent:false,day:0,edit:null,editText:'',editError:'',quota:null,quotaSeq:0}}
+function pcDefaultOptions(){return[t('pc.opt.muscle'),t('pc.opt.strength'),t('pc.opt.fatloss'),t('pc.opt.general')]}
+function pcFresh(){return{owner:pcOwner(),messages:[],text:'',ready:false,busy:'',ctl:null,error:'',plan:null,planCurrent:false,day:0,edit:null,editText:'',editError:'',quota:null,quotaSeq:0,options:pcDefaultOptions(),multiSelect:false,selected:[]}}
+function pcChipsHTML(c){
+ if(c.busy||!c.options||!c.options.length)return '';
+ const sel=new Set(c.selected||[]);
+ const pills=c.options.map((o,i)=>{
+  const on=c.multiSelect&&sel.has(o);
+  return '<button type="button" class="pc-chip'+(on?' on':'')+'" data-act="'+(c.multiSelect?'pcToggleChip':'pcPickChip')+'" data-i="'+i+'"'+(c.multiSelect?' aria-pressed="'+on+'"':'')+'>'+esc(o)+'</button>';
+ }).join('');
+ const sendBtn=c.multiSelect&&c.selected&&c.selected.length?'<button type="button" class="btn sm acc pc-send-sel" data-act="pcSendSelected">'+esc(t('pc.sendSel',{n:c.selected.length}))+'</button>':'';
+ return '<div class="pc-chips" role="group" aria-label="'+tA('pc.options')+'">'+pills+sendBtn+'</div>';
+}
 function pcState(){if(!planChat||planChat.owner!==pcOwner()){if(planChat&&planChat.ctl)planChat.ctl.abort();planChat=pcFresh()}return planChat}
 function pcError(why){
  if(['signin','verify'].includes(why))return t('ai.'+why);
@@ -320,7 +331,7 @@ function pcLayout(){
  pc.style.height=Math.max(kb?0:300,Math.floor(bottom-top-(kb?8:12)))+'px';
 }
 function pcFitInput(){
- const el=document.getElementById('pcInput');if(!el)return;
+ const el=document.getElementById('pcInput')||document.getElementById('pgAiInput');if(!el)return;
  if(!el.value){el.style.height='';el.style.overflowY='hidden';el.scrollTop=0;return}
  const cs=getComputedStyle(el),scroll=el.scrollTop;
  const min=parseFloat(cs.minHeight)||62,max=parseFloat(cs.maxHeight)||112;
@@ -337,8 +348,8 @@ function pcAfterRender(){
  const log=document.getElementById('pcLog');if(log)log.scrollTop=log.scrollHeight;
  if(window.scrollY&&document.querySelector('.pc'))window.scrollTo(0,0);
 }
-window.addEventListener('resize',()=>{if(route.v==='planChat')pcAfterRender()});
-if(window.visualViewport)window.visualViewport.addEventListener('resize',()=>{if(route.v==='planChat')pcAfterRender()});
+window.addEventListener('resize',()=>{if(route.v==='planChat'||route.v==='progressAi')pcAfterRender()});
+if(window.visualViewport)window.visualViewport.addEventListener('resize',()=>{if(route.v==='planChat'||route.v==='progressAi')pcAfterRender()});
 function pcRender(focus){
  const active=document.activeElement,id=active&&active.id;
  const keep=focus||((id==='pcInput'||id==='pcEditInput')?id:'');
@@ -391,15 +402,17 @@ function pcTakeQuota(c,r,action){
  if(r&&!r.ok&&r.j&&r.j.error==='limit')return pcLimitText(c,action,r.j.limitType||'global');
  return '';
 }
-async function pcSend(){
+async function pcSend(overrideText){
  const c=pcState();if(c.busy)return;
  const input=document.getElementById('pcInput');
- const text=String(input?input.value:c.text).trim().slice(0,1500);if(!text)return;
+ const raw=typeof overrideText==='string'?overrideText:(input?input.value:c.text);
+ const text=String(raw||'').trim().slice(0,1500);if(!text)return;
  const pre=aiPrecheck();if(pre){c.error=pcError(pre);pcRender();return}
  const q=pcQuota(c);if(q&&q.chat.remaining<=0){c.text=text;c.error='';pcPaintQuota(c);return}
+ const prevOpts=c.options,prevMulti=c.multiSelect;
  const msg={role:'user',content:text};
- c.messages.push(msg);c.text='';c.error='';c.planCurrent=false;
- if(input){input.value='';pcFitInput()}
+ c.messages.push(msg);c.text='';c.error='';c.planCurrent=false;c.options=[];c.multiSelect=false;c.selected=[];
+ if(input&&typeof overrideText!=='string'){input.value='';pcFitInput()}
  const ctl=new AbortController();c.ctl=ctl;c.busy='chat';pcRender();
  let r;
  try{r=await aiRequest('/ai/plan-chat',{action:'chat',messages:pcTranscript(c)},ctl.signal)}catch(e){r={ok:false}}
@@ -407,10 +420,15 @@ async function pcSend(){
  c.busy='';c.ctl=null;
  const limitMsg=pcTakeQuota(c,r,'chat');
  if(r&&r.ok&&r.j&&typeof r.j.reply==='string'&&r.j.reply.trim()){
-  c.messages.push({role:'assistant',content:r.j.reply.trim().slice(0,1500)});c.ready=r.j.ready===true;
+  c.messages.push({role:'assistant',content:r.j.reply.trim().slice(0,1500)});
+  c.ready=r.j.ready===true;
+  c.options=Array.isArray(r.j.options)?r.j.options.filter(x=>typeof x==='string'&&x.trim()).slice(0,6):[];
+  c.multiSelect=r.j.multiSelect===true&&c.options.length>0;
+  c.selected=[];
  }else{
   c.error=limitMsg?'':pcError(lastAI&&lastAI.why);
-  if(!c.text){c.messages.splice(c.messages.indexOf(msg),1);c.text=text}
+  c.options=prevOpts;c.multiSelect=prevMulti;
+  if(!c.text){c.messages.splice(c.messages.indexOf(msg),1);c.text=typeof overrideText==='string'?'':text}
  }
  pcRender();
 }
@@ -486,22 +504,236 @@ Object.assign(ACT,{
   openDraft(clone(c.plan));draft._new=1;draft._ai={ai:true,remaining:null};draft._planChat=1;go('editor');
  }
 });
-document.addEventListener('submit',e=>{if(e.target&&e.target.id==='pcForm'){e.preventDefault();pcSend()}});
+Object.assign(ACT,{
+ pcPickChip:b=>{const c=pcState();const opt=c.options&&c.options[+b.dataset.i];if(opt)pcSend(opt)},
+ pcToggleChip:b=>{const c=pcState();const opt=c.options&&c.options[+b.dataset.i];if(!opt)return;const s=new Set(c.selected||[]);if(s.has(opt))s.delete(opt);else s.add(opt);c.selected=[...s];pcRender()},
+ pcSendSelected:()=>{const c=pcState();if(!c.selected||!c.selected.length)return;pcSend(c.selected.join(', '))}
+});
+
+/* ---------- Pre-workout warm-up reminder ---------- */
+let warmupToggle=null;
+function warmupCardHTML(a,done){
+ if(!a||!a.exercises||!a.exercises.length)return '';
+ if(db().settings&&db().settings.showWarmup===false)return '';
+ const ex1=I18N.exName(a.exercises[0].name);
+ const open=(warmupToggle&&warmupToggle.id===a.started)?warmupToggle.open:(done===0);
+ return '<div class="card wu-card'+(open?' open':'')+'" id="wuCard">'+
+  '<button type="button" class="wu-head" data-act="toggleWarmup" aria-expanded="'+open+'">'+
+   '<span>🔥 '+esc(t('wu.title'))+'</span><span class="wu-chev" aria-hidden="true">'+(open?'▾':'▸')+'</span>'+
+  '</button>'+
+  (open?'<div class="wu-body">'+esc(t('wu.body',{ex:ex1}))+'</div>':'')+
+ '</div>';
+}
+Object.assign(ACT,{
+ toggleWarmup:()=>{const a=db().active;if(!a)return;const done=a.exercises.reduce((s,e)=>s+e.sets.filter(x=>x.done).length,0);const cur=(warmupToggle&&warmupToggle.id===a.started)?warmupToggle.open:(done===0);warmupToggle={id:a.started,open:!cur};render()},
+ toggleWarmupSetting:()=>{db().settings.showWarmup=db().settings.showWarmup===false;Store.save();render()}
+});
+
+/* ---------- Progress Page: Ask AI Coach ---------- */
+let pgAi=null;
+function pgAiDefaultOptions(){return[t('pgai.opt.progress'),t('pgai.opt.change'),t('pgai.opt.deload'),t('pgai.opt.volume')]}
+function pgAiFresh(){return{owner:pcOwner(),messages:[],text:'',canAdjust:false,busy:'',ctl:null,error:'',preview:null,undoPlan:null,quota:planChat?planChat.quota:null,quotaSeq:0,options:pgAiDefaultOptions(),multiSelect:false}}
+function pgAiState(){if(!pgAi||pgAi.owner!==pcOwner()){if(pgAi&&pgAi.ctl)pgAi.ctl.abort();pgAi=pgAiFresh()}return pgAi}
+function pgAiRender(focus){
+ const active=document.activeElement,id=active&&active.id;
+ const keep=focus||(id==='pgAiInput'?id:'');
+ const pos=active&&typeof active.selectionStart==='number'?active.selectionStart:null;
+ if(route.v==='progressAi'){
+  render();
+  if(keep){const el=document.getElementById(keep);if(el){el.focus();if(pos!=null&&el.setSelectionRange)try{el.setSelectionRange(pos,pos)}catch(e){}}}
+ }
+}
+function pgAiChipsHTML(c){
+ if(c.busy||c.preview||!c.options||!c.options.length)return '';
+ return '<div class="pc-chips" role="group" aria-label="'+tA('pc.options')+'">'+
+  c.options.map((o,i)=>'<button type="button" class="pc-chip" data-act="pgAiPickChip" data-i="'+i+'">'+esc(o)+'</button>').join('')+
+ '</div>';
+}
+async function pgAiLoadQuota(){
+ const c=pgAiState();if(aiPrecheck())return;
+ const seq=++c.quotaSeq;
+ try{
+  const r=await fetch(API_URL.replace(/\/+$/,'')+'/ai/plan-chat',{method:'GET',headers:{Authorization:'Bearer '+Sync.a.token}});
+  const j=await r.json().catch(()=>null);
+  if(pgAi!==c||c.owner!==pcOwner()||seq!==c.quotaSeq)return;
+  if(r.ok&&j&&pcValidQuota(j.quota)){c.quota=j.quota;if(planChat)planChat.quota=j.quota;if(route.v==='progressAi'){const box=document.getElementById('pcQuota');if(box)box.innerHTML=pcQuotaHTML(c)}}
+ }catch(e){}
+}
+function pgAiGuessMuscle(name){
+ const s=String(name||'').toLowerCase();
+ if(/tricep|pushdown|skull|kickback/.test(s))return 'triceps';
+ if(/bicep|curl/.test(s)&&!/leg\s*curl|hamstring\s*curl/.test(s))return 'biceps';
+ if(/calf|calves/.test(s))return 'calves';
+ if(/plank|crunch|sit.?up|ab\s*wheel|leg\s*raise/.test(s))return 'core';
+ if(/deadlift|rdl|hip\s*thrust|leg\s*curl|hamstring|glute/.test(s))return 'hamstrings_glutes';
+ if(/squat|leg\s*press|lunge|leg\s*extension|split\s*squat/.test(s))return 'quads';
+ if(/overhead|shoulder\s*press|lateral\s*raise|rear\s*delt|face\s*pull|arnold/.test(s))return 'shoulders';
+ if(/bench|chest|fly|pec|dip|push.?up/.test(s))return 'chest';
+ if(/row|pull.?up|chin.?up|pulldown|lat/.test(s))return 'back';
+ return '';
+}
+// Builds a strictly anonymized workout summary (zero name, email, friend codes, or other accounts).
+function pgAiSummary(){
+ const u=U(),ap=Store.activePlan(),nowMs=Date.now(),dayMs=864e5;
+ const hist=(db().history||[]).filter(w=>!(typeof pgIsCardio==='function'&&pgIsCardio(w))).slice().sort((a,b)=>(b.date||0)-(a.date||0));
+ const w4=hist.filter(w=>nowMs-(w.date||0)<=28*dayMs);
+ const w8=hist.filter(w=>nowMs-(w.date||0)<=56*dayMs);
+ const durs=w8.map(w=>+w.durationMin||0).filter(x=>x>0);
+ const avgDur=durs.length?Math.round(durs.reduce((a,b)=>a+b,0)/durs.length):0;
+ const st=typeof pgStats==='function'?pgStats():null;
+ const activePlan=ap?{
+  name:String(ap.name||'').slice(0,50),
+  schedule:ap.schedule==='rotate'?'rotate':'week',
+  days:(ap.days||[]).slice(0,14).map(d=>({
+   name:String(d.name||'').slice(0,40),rest:!!d.rest,estMinutes:+d.estMinutes||45,
+   exercises:d.rest?[]:(d.exercises||[]).slice(0,14).map(e=>({name:String(e.name||'').slice(0,80),sets:+e.sets||3,repMin:+e.repMin||8,repMax:+e.repMax||12,rest:+e.rest||90,note:String(e.note||'').slice(0,80)}))
+  }))
+ }:null;
+ const recentSessions=w8.slice(0,16).map(w=>({
+  daysAgo:Math.max(0,Math.round((nowMs-(w.date||nowMs))/dayMs)),
+  dayName:String(w.dayName||'Workout').slice(0,40),
+  sets:(w.exercises||[]).reduce((s,e)=>s+(e.sets||[]).length,0),
+  durationMin:+w.durationMin||0,
+  topSets:(w.exercises||[]).slice(0,8).map(e=>{
+   const best=(e.sets||[]).reduce((b,x)=>{const wv=typeof convW==='function'?convW(+x.w||0,w.units||u,u):((w.units||u)===u?(+x.w||0):u==='kg'?(+x.w||0)/2.20462:(+x.w||0)*2.20462);return wv>(b.w||0)?{w:wv,r:+x.r||0}:b},{w:0,r:0});
+   return{exercise:String(e.name||'').slice(0,60),weight:Math.round(best.w*10)/10,reps:best.r};
+  })
+ }));
+ const byEx=new Map();
+ for(const w of w8.slice().reverse()){
+  for(const e of (w.exercises||[])){
+   const k=String(e.name||'').trim().toLowerCase();if(!k)continue;
+   const top=(e.sets||[]).reduce((b,x)=>{const wv=typeof convW==='function'?convW(+x.w||0,w.units||u,u):((w.units||u)===u?(+x.w||0):u==='kg'?(+x.w||0)/2.20462:(+x.w||0)*2.20462);return wv>(b.w||0)?{w:wv,r:+x.r||0}:b},{w:0,r:0});
+   if(!byEx.has(k))byEx.set(k,{name:e.name,points:[]});
+   byEx.get(k).points.push(top);
+  }
+ }
+ const exerciseTrends=[...byEx.values()].sort((a,b)=>b.points.length-a.points.length).slice(0,16).map(x=>{
+  const first=x.points[0],last=x.points[x.points.length-1];
+  const best=x.points.reduce((b,p)=>p.w>b.w?p:b,{w:0,r:0});
+  const trend=x.points.length<2?'new':last.w>first.w?'up':last.w<first.w?'down':'flat';
+  return{name:String(x.name||'').slice(0,60),sessions:x.points.length,firstTopWeight:Math.round(first.w*10)/10,latestTopWeight:Math.round(last.w*10)/10,latestTopReps:last.r,bestWeight:Math.round(best.w*10)/10,bestReps:best.r,trend};
+ });
+ const vol={};
+ for(const w of w4){
+  for(const e of (w.exercises||[])){
+   const g=pgAiGuessMuscle(e.name);if(!g)continue;
+   vol[g]=(vol[g]||0)+(e.sets||[]).length;
+  }
+ }
+ const weeklyVolumeByMuscle={};
+ for(const [k,v] of Object.entries(vol))weeklyVolumeByMuscle[k]=Math.round((v/4)*10)/10;
+ return{
+  units:u,
+  activePlan,
+  stats:{totalWorkouts:hist.length,workoutsLast4Weeks:w4.length,workoutsLast8Weeks:w8.length,avgPerWeek:Math.round((w4.length/4)*10)/10,currentStreakDays:(st&&st.streak)||0,avgDurationMin:avgDur},
+  recentSessions,
+  exerciseTrends,
+  weeklyVolumeByMuscle
+ };
+}
+async function pgAiSend(overrideText){
+ const c=pgAiState();if(c.busy)return;
+ const input=document.getElementById('pgAiInput');
+ const raw=typeof overrideText==='string'?overrideText:(input?input.value:c.text);
+ const text=String(raw||'').trim().slice(0,1500);if(!text)return;
+ const pre=aiPrecheck();if(pre){c.error=pcError(pre);pgAiRender();return}
+ const q=pcQuota(c);if(q&&q.chat.remaining<=0){c.text=text;c.error='';pgAiRender();return}
+ const prevOpts=c.options;
+ const msg={role:'user',content:text};
+ c.messages.push(msg);c.text='';c.error='';c.options=[];c.undoPlan=null;
+ if(input&&typeof overrideText!=='string'){input.value='';pcFitInput()}
+ const ctl=new AbortController();c.ctl=ctl;c.busy='chat';pgAiRender();
+ let r;
+ try{r=await aiRequest('/ai/progress-chat',{action:'chat',messages:c.messages.slice(-24),summary:pgAiSummary()},ctl.signal)}catch(e){r={ok:false}}
+ if(pgAi!==c||c.ctl!==ctl||c.owner!==pcOwner())return;
+ c.busy='';c.ctl=null;
+ const limitMsg=pcTakeQuota(c,r,'chat');
+ if(planChat&&c.quota)planChat.quota=c.quota;
+ if(r&&r.ok&&r.j&&typeof r.j.reply==='string'&&r.j.reply.trim()){
+  c.messages.push({role:'assistant',content:r.j.reply.trim().slice(0,1400)});
+  c.canAdjust=r.j.canAdjust===true;
+  c.options=Array.isArray(r.j.options)?r.j.options.filter(x=>typeof x==='string'&&x.trim()).slice(0,4):[];
+ }else{
+  c.error=limitMsg?'':pcError(lastAI&&lastAI.why);
+  c.options=prevOpts;
+  if(!c.text){c.messages.splice(c.messages.indexOf(msg),1);c.text=typeof overrideText==='string'?'':text}
+ }
+ pgAiRender();
+}
+Object.assign(ACT,{
+ progressAi:()=>{pgAiState();go('progressAi');scrollTo(0,0);pgAiLoadQuota()},
+ pgAiPickChip:b=>{const c=pgAiState();const opt=c.options&&c.options[+b.dataset.i];if(opt)pgAiSend(opt)},
+ pgAiReset:async()=>{
+  const c=pgAiState();
+  if(!await ask(t('wiz.startOver'),t('pc.resetMsg'),t('wiz.startOver'),'bad',t('cancel')))return;
+  if(pgAi!==c)return;
+  if(c.ctl)c.ctl.abort();pgAi=pgAiFresh();pgAi.quota=c.quota;pgAiRender();pgAiLoadQuota();
+ },
+ pgAiAdjust:async()=>{
+  const c=pgAiState(),ap=Store.activePlan();if(!ap||c.busy)return;
+  const pre=aiPrecheck();if(pre){c.error=pcError(pre);pgAiRender();return}
+  const q=pcQuota(c);if(q&&q.build.remaining<=0){c.error='';pgAiRender();return}
+  const ctl=new AbortController();c.ctl=ctl;c.busy='adjust';c.error='';pgAiRender();
+  let r;
+  try{r=await aiRequest('/ai/progress-chat',{action:'adjust',messages:c.messages.slice(-24),summary:pgAiSummary()},ctl.signal)}catch(e){r={ok:false}}
+  if(pgAi!==c||c.ctl!==ctl||c.owner!==pcOwner())return;
+  c.busy='';c.ctl=null;
+  const limitMsg=pcTakeQuota(c,r,'build');
+  if(planChat&&c.quota)planChat.quota=c.quota;
+  let p=null;
+  try{if(r&&r.ok)p=pcDedupe(aiToPlan(r.j.plan))}catch(e){p=null}
+  if(!p||!p.days.some(d=>!d.rest&&d.exercises.length)){c.error=limitMsg?'':pcError(lastAI&&lastAI.why);pgAiRender();return}
+  const before=clone(ap.days);
+  const lines=typeof PB!=='undefined'&&PB.diffLines?PB.diffLines(before,p.days):[];
+  c.preview={plan:p,lines,note:p.notes||''};
+  pgAiRender();
+ },
+ pgAiApply:()=>{
+  const c=pgAiState(),ap=Store.activePlan();if(!c.preview||!ap)return;
+  c.undoPlan=clone(ap);
+  const updated=clone(ap);
+  updated.days=clone(c.preview.plan.days);
+  if(c.preview.plan.name)updated.name=c.preview.plan.name;
+  if(c.preview.plan.notes)updated.notes=c.preview.plan.notes;
+  updated.schedule=updated.days.length===7?'week':'rotate';
+  tidyDays(updated);autoRests(updated);
+  Store.upsertPlan(updated);
+  c.preview=null;c.canAdjust=false;
+  toast(t('pgai.applied'));
+  pgAiRender();
+ },
+ pgAiDiscard:()=>{pgAiState().preview=null;pgAiRender()},
+ pgAiUndo:()=>{
+  const c=pgAiState();if(!c.undoPlan)return;
+  Store.upsertPlan(clone(c.undoPlan));
+  c.undoPlan=null;
+  toast(t('pgai.undone'));
+  pgAiRender();
+ }
+});
+
+document.addEventListener('submit',e=>{
+ if(!e.target)return;
+ if(e.target.id==='pcForm'){e.preventDefault();pcSend()}
+ if(e.target.id==='pgAiForm'){e.preventDefault();pgAiSend()}
+});
 document.addEventListener('input',e=>{
  if(!e.target)return;
  if(e.target.id==='pcInput'){pcState().text=e.target.value;pcFitInput()}
+ if(e.target.id==='pgAiInput'){pgAiState().text=e.target.value;pcFitInput()}
  if(e.target.id==='pcEditInput')pcState().editText=e.target.value;
 });
 document.addEventListener('keydown',e=>{
  if(!e.target)return;
- if(e.target.id==='pcInput'&&e.key==='Enter'){
+ if((e.target.id==='pcInput'||e.target.id==='pgAiInput')&&e.key==='Enter'){
   if(e.isComposing||e.keyCode===229)return;
   if(e.shiftKey||e.altKey)return;
   // Soft keyboards insert a new line; the Send button sends the message.
   if(kbMobile()&&!e.ctrlKey&&!e.metaKey)return;
   e.preventDefault();
   if(e.repeat)return;
-  pcSend();
+  if(e.target.id==='pgAiInput')pgAiSend(); else pcSend();
  }else if(e.target.id==='pcEditInput'&&e.key==='Enter'){
   e.preventDefault();if(!e.isComposing&&e.keyCode!==229&&!e.repeat)ACT.pcEdit();
  }
@@ -562,7 +794,7 @@ function kbSync(resized=false,rendering=false){
    s.timer=setTimeout(()=>kbSync(),0);
  }
  if(wasOpen!==!!open&&!rendering){
-   if(typeof route!=='undefined'&&route&&route.v==='planChat'&&typeof pcAfterRender==='function')pcAfterRender();
+   if(typeof route!=='undefined'&&route&&(route.v==='planChat'||route.v==='progressAi')&&typeof pcAfterRender==='function')pcAfterRender();
  }
 }
 document.addEventListener('focusin',e=>{

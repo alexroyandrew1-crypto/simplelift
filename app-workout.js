@@ -159,11 +159,9 @@ function liftExperience(){const x=db().settings&&db().settings.experience;if(x==
   const n=(db().history||[]).length;return n>=40?'advanced':n>=12?'intermediate':'beginner'}
 function suggest(e){const l=Store.lastFor(e.name,e.oldId,!!e._exact),start=e.weight===''||e.weight==null?'':+e.weight;
   return{w:start,last:l&&l.sets.length?l:null,wAt:()=>start}}
-const createOpts=()=>`<button class="big pb-entry" data-act="pbOpenFlow">📚 ${PB.tt('pb.card','Pre-built plans')}<span class="pb-new">${PB.tt('pb.new','NEW')}</span><small>${PB.tt('pb.cardH','Answer 5 quick questions to find one of 100+ ready-made weekly plans')}</small></button>
-  <button class="big pc-entry" data-act="planChat">💬 ${t('pc.title')}<small>${t('pc.hint')}</small></button>
-  <button class="big" data-act="ai">🧭 ${t('co.guided')}<small>${t('co.guidedHint')}</small></button>
+const createOpts=()=>`<button class="big pc-entry pc-primary" data-act="planChat">💬 ${t('pc.title')}<small>${t('pc.hint')}</small></button>
   <button class="big" data-act="newPlan">✎ ${t('co.own')}<small>${t('co.ownHint')}</small></button>
-  <button class="big" data-act="paste">📷 ${t('co.copy')}<small>${t('co.copyHint')}</small></button>`;
+  <button class="big pc-import-compact" data-act="paste">📷 ${t('co.copy')}<small>${t('co.copyHint')}</small></button>`;
 const foot=(...b)=>{b=b.filter(Boolean);return `<div class="foot${b.length>1?' two':''}">${b.join('')}</div>`};
 // v19: paid + verified + online -> the photo goes to Grok vision (/ai/parse-image) and opens straight in the plan preview.
 // Any AI failure falls back silently to on-device OCR with a short note; Cancel stops the AI request and keeps you on this screen.

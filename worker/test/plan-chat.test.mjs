@@ -20,7 +20,13 @@ const mkUser = () => { const id = 'w' + (++uid), tok = crypto.randomBytes(32).to
 let n = 0, fail = 0; const ok = (c, m) => { if (c) { n++; console.log('  ✓', m); } else { fail++; console.log('  ✗', m); } };
 
 const plan = { name: 'Upper Lower', notes: 'n', days: [
-  { name: 'Mon · Upper', rest: false, estMinutes: 50, exercises: [{ name: 'Barbell Bench Press', sets: 4, repMin: 6, repMax: 8, rest: 150, note: '' }] },
+  { name: 'Mon · Upper', rest: false, estMinutes: 45, exercises: [
+    { name: 'Barbell Bench Press', sets: 3, repMin: 6, repMax: 8, rest: 150, note: '' },
+    { name: 'Incline Dumbbell Press', sets: 3, repMin: 8, repMax: 10, rest: 90, note: '' },
+    { name: 'Barbell Row', sets: 3, repMin: 8, repMax: 10, rest: 120, note: '' },
+    { name: 'Dumbbell Lateral Raise', sets: 3, repMin: 12, repMax: 15, rest: 60, note: '' },
+    { name: 'Tricep Pushdown', sets: 3, repMin: 10, repMax: 12, rest: 60, note: '' },
+  ] },
   { name: 'Tue · Rest', rest: true, estMinutes: 0, exercises: [] }], unparsed: ['?? x'] };
 const usage = { prompt_tokens: 1000, completion_tokens: 1000, total_tokens: 2000 };
 
@@ -73,7 +79,7 @@ console.log('plan chat');
   r = await send(t, 'build', full);
   ok(r.s === 200 && r.j.plan && r.j.plan.days.length === 2 && !('unparsed' in r.j), 'build returns a plan');
   const ex = r.j.plan.days[0].exercises;
-  ok(ex.length === 2 && ex[1].name === 'Lat Pulldown' && ex[1].sets === 10 && ex[1].repMin === 8 && ex[1].repMax === 12 && ex[1].rest === 75, 'build deduplicates and normalizes exercises');
+  const lp = ex.find(e => e.name === 'Lat Pulldown'); ok(ex.length === 6 && lp && lp.sets === 10 && lp.repMin === 8 && lp.repMax === 12 && lp.rest === 75, 'build deduplicates and normalizes exercises');
   ok(cfSeen[0].req.messages[1].content.includes('Keep sessions to 30 minutes.') && cfSeen[0].req.messages[1].content.includes('build muscle'), 'build uses the whole conversation');
 
   reset(); cfQueue = [{ response: '{"reply":"x"}', usage }]; grokReply = { content: JSON.stringify({ reply: 'How many days?', ready: false }), status: 200 };
@@ -139,5 +145,29 @@ console.log('plan chat');
   r = await send(unverified, 'build');
   ok(r.s === 403 && cfSeen.length === 0, 'unverified account rejected');
 }
+
+console.log('progress chat');
+{
+  reset();
+  const pt = mkUser();
+  cfQueue = [{ response: JSON.stringify({ reply: 'Your bench press is trending up nicely.', canAdjust: true, options: ['Preview a deload', 'Keep pushing'], multiSelect: false }), usage }];
+  let pr = await call('/ai/progress-chat', pt, {
+    action: 'chat',
+    messages: [{ role: 'user', content: 'Am I progressing too fast?' }],
+    summary: { email: 'leak@test.com', name: 'Owner Name', units: 'lb', activePlan: plan, stats: { totalWorkouts: 10, workoutsLast4Weeks: 8, avgPerWeek: 2 }, recentSessions: [], exerciseTrends: [], weeklyVolumeByMuscle: { chest: 12 } },
+  });
+  ok(pr.s === 200 && pr.j.canAdjust === true && pr.j.options.length === 2 && pr.j.quota.chat.remaining === 24, 'progress chat returns reply, canAdjust, options, and shares chat quota');
+  const sentPayload = JSON.stringify(cfSeen[0].req.messages);
+  ok(!sentPayload.includes('leak@test.com') && !sentPayload.includes('Owner Name'), 'progress chat strips PII before sending to AI');
+
+  cfQueue = [{ response: JSON.stringify(plan), usage }];
+  pr = await call('/ai/progress-chat', pt, {
+    action: 'adjust',
+    messages: [{ role: 'user', content: 'Make this a deload week' }],
+    summary: { units: 'lb', activePlan: plan, stats: { totalWorkouts: 10 } },
+  });
+  ok(pr.s === 200 && pr.j.plan && pr.j.plan.days.length >= 2 && pr.j.quota.build.remaining === 4, 'progress adjust returns validated plan and shares build quota');
+}
+
 console.log(n + ' checks, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

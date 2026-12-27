@@ -98,13 +98,13 @@ export function messages(kind, input, lang = 'en') {
   if (kind === 'plan' && input && input.edit) return [
     { role: 'system', content: 'You are an expert strength coach updating an existing weekly weight-training plan for the Simple Lift app. You receive the full current plan and the user\'s change request, and you must return the COMPLETE updated plan in valid JSON. ' +
       'Make every change needed to fulfill the user\'s request cleanly while keeping untouched days and exercises consistent. ' +
-      'If the user asks to change workout duration (e.g. "25 mins", "shorter", "30 minutes", "1 hour"), adjust the number of exercises, sets, reps, and rest times across every training day so each training day realistically fits that duration (e.g. ~20-25 min: 3-4 exercises, 2-3 sets, 45-60s rest; ~30 min: 4 exercises, 3 sets, 60s rest; ~45 min: 5 exercises, 3 sets, 60-90s rest; ~60 min: 6 exercises, 3-4 sets). ' +
+      'If the user asks to change workout duration (e.g. "30 minutes", "45 mins", "1 hour"), adjust exercises, sets, and rests across every training day to match realistic targets (30 min: 4-5 ex / 11-14 sets; 45 min: 5-6 ex / 15-18 sets; 60 min: 6-7 ex / 18-23 sets; 75 min: 7-8 ex / 22-27 sets). Group exercises consecutively by muscle (compounds before isolations) and keep distinct A/B day titles when split days repeat. ' +
       'When the user asks to swap or remove an exercise, apply it to every variation of that exercise on every day (e.g. squats includes Goblet Squat and Front Squat), unless they name one exact exercise. ' +
       'NEVER duplicate an exercise on the same day: if a swap would repeat an exercise already in that day, choose a different suitable exercise for that muscle group or drop the duplicate. Never add weights. ' +
       RULES.replace('Exactly 7 days in week order (Mon..Sun) for generated plans; ', 'Keep the plan\'s day order and rest days unless the user asks to change the days; ') + L },
     { role: 'user', content: JSON.stringify({ instruction: input.edit.instruction, plan: input.edit.plan }) }];
   if (kind === 'plan') return [
-    { role: 'system', content: 'You are an expert strength coach writing a weekly weight-training plan for the Simple Lift app. ' + planRules(input) + ' Fit each training day into the requested minutes. Use only the listed equipment. notes: 1-2 short lines explaining the split.' + L },
+    { role: 'system', content: 'You are an expert strength coach writing a weekly weight-training plan for the Simple Lift app. ' + planRules(input) + ' Group exercises consecutively by muscle (heavy compounds -> secondary compounds -> isolations), give repeating split days distinct A/B/C focus titles, and match realistic session targets (30 min: 4-5 ex / 11-14 sets; 45 min: 5-6 ex / 15-18 sets; 60 min: 6-7 ex / 18-23 sets; 75 min: 7-8 ex / 22-27 sets). Use only the listed equipment. notes: 1-2 short lines explaining the split.' + L },
     { role: 'user', content: JSON.stringify(input) }];
   return [
     { role: 'system', content: 'You convert pasted workout text (often copied from a chat app, a website or OCR of a photo) into the Simple Lift plan format. ' +

@@ -18,6 +18,8 @@ const PAIR_FAIL_WIN = 900;
 import { AI_MAX_TEXT, AI_MAX_TOKENS, AI_TIMEOUT_MS, SCHEMA, normPlan, normAnswers, normEdit, messages, costMicros, worstMicros, worstImageMicros, capMicros, AI_MAX_IMAGE_BODY, AI_MAX_IMAGE_BYTES, AI_MAX_IMAGES, IMAGE_MIMES, utcDay, resetsAt, aiLang } from './ai.js';
 import { HttpError } from './errors.js';
 import { normChat, chatMessages, checkChat, chatPlan, CHAT_SCHEMA } from './plan-chat.js';
+import { PROGRESS_CHAT_SCHEMA, normProgressSummary, progressChatMessages, checkProgressChat } from './progress-chat.js';
+import { validateAndFixPlan, inferContextFromChat, buildRetryMessage } from './plan-validator.js';
 import { workersAiOn, providerMode, cfRun, coercePlan, parseJsonLoose, checkPlanShape, neuronsFor, neuronsToMicros, estimateUsage, isNeuronLimitError, cfDailyNeuronLimit, cfModel } from './workers-ai.js';
 import { googleVerify } from './play-billing.js';
 import { createShare, readShare, sharePage, assetLinks } from './plan-share.js';
@@ -307,6 +309,16 @@ async function aiCall(req, env, kind) {
     await rateLimit(env, req, 'planChat', 'u:' + a.userId);
     kind = b.action === 'chat' ? 'chat' : 'chat-build';
   }
+  else if (kind === 'progress-chat') {
+    if (!b || typeof b !== 'object' || Array.isArray(b) || (b.action !== 'chat' && b.action !== 'adjust')) throw new HttpError(400, 'Invalid action', 'bad_action');
+    const messagesClean = normChat(b.messages);
+    if (!messagesClean) throw new HttpError(400, 'No messages', 'bad_messages');
+    const summary = normProgressSummary(b.summary);
+    if (b.action === 'adjust' && !summary.activePlan) throw new HttpError(400, 'No active plan to adjust', 'no_active_plan');
+    await rateLimit(env, req, 'planChat', 'u:' + a.userId);
+    input = { messages: messagesClean, summary };
+    kind = b.action === 'chat' ? 'progress-chat' : 'progress-adjust';
+  }
   else if (kind === 'plan') { input = normAnswers(b.answers); const ed = normEdit(b.edit); if (ed) input.edit = ed; }
   else if (kind === 'image') {
     // one picture ({image}) or several ({images:[...]}, max AI_MAX_IMAGES); each is checked on its own
@@ -329,7 +341,7 @@ async function aiCall(req, env, kind) {
   const day = utcDay(), lim = intVar(env.AI_DAILY_LIMIT, 5), glim = intVar(env.AI_GLOBAL_DAILY_LIMIT, 300);
   const inc = k => env.DB.prepare('INSERT INTO ai_usage(user_id,day,count) VALUES(?,?,1) ON CONFLICT(user_id,day) DO UPDATE SET count=count+1 RETURNING count').bind(k, day).first();
   const limit = () => new HttpError(429, 'Daily AI limit reached', 'limit', { remaining: 0, resetsAt: resetsAt() });
-  const chatAction = kind === 'chat' ? 'chat' : kind === 'chat-build' ? 'build' : null;
+  const chatAction = (kind === 'chat' || kind === 'progress-chat') ? 'chat' : (kind === 'chat-build' || kind === 'progress-adjust') ? 'build' : null;
   const usageKey = chatAction ? planChatKey(a.userId, chatAction) : a.userId;
   const userLim = chatAction ? PLAN_CHAT_LIMITS[chatAction] : lim;
   let u;
@@ -351,14 +363,40 @@ async function aiCall(req, env, kind) {
   const remaining = Math.max(0, userLim - u.count);
   const quota = chatAction ? await planChatQuota(env, a.userId) : null;
   const isChat = kind === 'chat' || kind === 'chat-build';
-  const msgs = isChat ? chatMessages(kind, input, aiLang(b.lang)) : messages(kind, input, aiLang(b.lang));
-  const schema = kind === 'chat' ? CHAT_SCHEMA : SCHEMA[kind === 'plan' || kind === 'chat-build' ? 'plan' : 'parse'];
-  const finish = (parsed, model, provider) => {
+  const isProg = kind === 'progress-chat' || kind === 'progress-adjust';
+  const isPlanOut = kind === 'plan' || kind === 'chat-build' || kind === 'progress-adjust';
+  const msgs = isChat ? chatMessages(kind, input, aiLang(b.lang))
+    : isProg ? progressChatMessages(kind === 'progress-chat' ? 'chat' : 'adjust', input.messages, input.summary, aiLang(b.lang))
+    : messages(kind, input, aiLang(b.lang));
+  const schema = kind === 'chat' ? CHAT_SCHEMA : kind === 'progress-chat' ? PROGRESS_CHAT_SCHEMA : SCHEMA[isPlanOut ? 'plan' : 'parse'];
+  const planValCtx = () => {
+    if (kind === 'chat-build') return inferContextFromChat(input);
+    if (kind === 'progress-adjust') {
+      const inferred = inferContextFromChat(input.messages);
+      const firstActive = input.summary && input.summary.activePlan && input.summary.activePlan.days.find(d => !d.rest);
+      const hasDurReq = input.messages.some(m => m.role === 'user' && /\b(20|25|30|35|40|45|50|55|60|75|90)\s*(?:m|min|hour)/i.test(m.content));
+      return { minutes: hasDurReq ? inferred.minutes : (firstActive && firstActive.estMinutes) || inferred.minutes || 45, goal: inferred.goal, skipVolumeCheck: !hasDurReq };
+    }
+    if (kind === 'plan' && input && input.edit) {
+      const ins = String(input.edit.instruction || '');
+      const mm = ins.match(/\b(20|25|30|35|40|45|50|55|60|75|90)\s*(?:m|min)/i);
+      return { minutes: mm ? parseInt(mm[1], 10) : null, skipVolumeCheck: !mm };
+    }
+    if (kind === 'plan' && input) return { minutes: input.minutes || 45, goal: input.goal || 'hypertrophy' };
+    return { skipVolumeCheck: true };
+  };
+  const normalizeAndValidate = (raw) => {
+    const base = (kind === 'chat-build' || kind === 'progress-adjust') ? chatPlan(raw) : normPlan(raw);
+    if (!isPlanOut) return { plan: base, ok: true, majorIssues: [] };
+    return validateAndFixPlan(base, planValCtx());
+  };
+  const finish = (parsed, model, provider, preValidated) => {
     if (kind === 'chat') return { ...checkChat(parsed), remaining, quota };
-    const out = kind === 'chat-build' ? chatPlan(parsed) : normPlan(parsed);
+    if (kind === 'progress-chat') return { ...checkProgressChat(parsed), remaining, quota };
+    const out = preValidated ? preValidated.plan : normalizeAndValidate(parsed).plan;
     const res = { plan: out, ai: true, model, provider, remaining };
     if (chatAction) res.quota = quota;
-    if (kind !== 'plan' && kind !== 'chat-build') { const un = parsed && parsed.unparsed; res.unparsed = (Array.isArray(un) ? un : []).filter(x => typeof x === 'string').slice(0, 30).map(x => x.slice(0, 200)); }
+    if (!isPlanOut) { const un = parsed && parsed.unparsed; res.unparsed = (Array.isArray(un) ? un : []).filter(x => typeof x === 'string').slice(0, 30).map(x => x.slice(0, 200)); }
     return res;
   };
 
@@ -370,23 +408,37 @@ async function aiCall(req, env, kind) {
     if (day0 == null || lim === 0 || day0 < lim) {
       cfTried = true;
       let invalid = false;
+      let attemptMsgs = msgs;
+      let bestFallback = null;
       for (let attempt = 0; attempt < 2; attempt++) {
         let got;
-        try { got = await cfRun(env, kind, msgs, schema, AI_TIMEOUT_MS); }
+        try { got = await cfRun(env, kind, attemptMsgs, schema, AI_TIMEOUT_MS); }
         catch (e) {
           const why = isNeuronLimitError(e) ? 'neuron_limit' : 'error';
           console.error('workers ai ' + why + ': ' + String((e && (e.code || e.name)) || '').slice(0, 40));
           await cfRecord(env, day, 0, 0, 0, grok ? 1 : 0);
           break;
         }
-        const usage = got.usage || estimateUsage(msgs, got.content, kind === 'image' ? input.length : 0);
+        const usage = got.usage || estimateUsage(attemptMsgs, got.content, kind === 'image' ? input.length : 0);
         const neurons = neuronsFor(usage, env, got.model);
-        let parsed = null;
-        try { if (kind === 'chat') parsed = checkChat(parseJsonLoose(got.content)); else if (kind === 'chat-build') { parsed = parseJsonLoose(got.content); chatPlan(parsed); } else { parsed = checkPlanShape(coercePlan(parseJsonLoose(got.content))); normPlan(parsed); } } catch { parsed = null; }
+        let parsed = null, val = null;
+        try {
+          if (kind === 'chat') parsed = checkChat(parseJsonLoose(got.content));
+          else if (kind === 'progress-chat') parsed = checkProgressChat(parseJsonLoose(got.content));
+          else if (kind === 'chat-build' || kind === 'progress-adjust') { parsed = parseJsonLoose(got.content); val = normalizeAndValidate(parsed); }
+          else { parsed = checkPlanShape(coercePlan(parseJsonLoose(got.content))); val = normalizeAndValidate(parsed); }
+        } catch { parsed = null; val = null; }
+        const needsRetry = !!(parsed && val && !val.ok && attempt === 0);
         await cfRecord(env, day, neurons, 1, neuronsToMicros(neurons), !parsed && attempt === 1 && grok ? 1 : 0);
-        if (parsed) return finish(parsed, got.model, 'workers-ai');
+        if (parsed && !needsRetry) return finish(parsed, got.model, 'workers-ai', val);
+        if (needsRetry) {
+          bestFallback = { parsed, model: got.model, val };
+          attemptMsgs = [...msgs, { role: 'assistant', content: got.content.slice(0, 4000) }, buildRetryMessage(val.majorIssues)];
+          continue;
+        }
         invalid = true;
       }
+      if (bestFallback) return finish(bestFallback.parsed, bestFallback.model, 'workers-ai', bestFallback.val);
       if (invalid) console.error('workers ai invalid output twice');
     } else { console.error('workers ai daily neuron budget used'); await cfRecord(env, day, 0, 0, 0, grok ? 1 : 0); }
     if (!grok) {
@@ -403,7 +455,7 @@ async function aiCall(req, env, kind) {
     r = await f(env.XAI_URL || 'https://api.x.ai/v1/chat/completions', { method: 'POST', signal: AbortSignal.timeout(AI_TIMEOUT_MS),
       headers: { Authorization: 'Bearer ' + env.XAI_API_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({ model, max_tokens: AI_MAX_TOKENS, temperature: 0.4, messages: msgs,
-        response_format: { type: 'json_schema', json_schema: { name: kind === 'chat' ? 'simple_lift_chat' : kind === 'plan' || kind === 'chat-build' ? 'simple_lift_plan' : 'simple_lift_parse', strict: true, schema } } }) });
+        response_format: { type: 'json_schema', json_schema: { name: kind === 'chat' ? 'simple_lift_chat' : kind === 'progress-chat' ? 'simple_lift_progress_chat' : isPlanOut ? 'simple_lift_plan' : 'simple_lift_parse', strict: true, schema } } }) });
     j = await r.json().catch(() => null);
   } catch (e) { console.error('ai fetch failed: ' + (e && e.name)); throw new HttpError(502, 'AI request failed', 'ai_failed', { remaining }); }
   // record spend for every billed response (even if the content is unusable)
@@ -507,6 +559,7 @@ const routes = {
   'GET /admin/ai-status': async (req, env) => { await requireAdmin(req, env); return aiStatus(env); },
   'POST /ai/plan': (req, env) => aiCall(req, env, 'plan'),
   'POST /ai/plan-chat': (req, env) => aiCall(req, env, 'plan-chat'),
+  'POST /ai/progress-chat': (req, env) => aiCall(req, env, 'progress-chat'),
   'GET /ai/plan-chat': async (req, env) => {
     const a = await auth(req, env, 'web'); await requireVerified(env, a.userId);
     return { quota: await planChatQuota(env, a.userId) };

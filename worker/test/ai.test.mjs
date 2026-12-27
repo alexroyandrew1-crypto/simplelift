@@ -41,7 +41,7 @@ ok(r.s === 200 && r.j.ai && r.j.remaining === 2, 'plan ok, remaining 2');
 const d0 = r.j.plan.days[0], e0 = d0.exercises[0];
 ok(r.j.plan.days.length === 7, 'days capped at 7'); ok(d0.exercises.length === 12, 'exercises capped at 12');
 ok(e0.sets === 10 && e0.rest === 600 && e0.repMin === 6 && e0.repMax === 10, 'sets/rest clamped, reps swapped'); ok(!('evil' in e0) && !('unknown' in r.j.plan), 'unknown fields dropped');
-ok(d0.estMinutes === 55, 'estMinutes kept');
+ok(d0.estMinutes >= 15 && d0.estMinutes <= 180 && d0.estMinutes !== 55, 'estMinutes recalculated realistically');
 const sent = JSON.parse(seen.o.body); ok(sent.model === 'grok-4.3' && sent.response_format.type === 'json_schema' && sent.max_tokens === 4000, 'model/json_schema/max_tokens sent');
 ok(seen.o.headers.Authorization === 'Bearer test-key-not-real' && !JSON.stringify(r.j).includes('test-key'), 'key only in header, never returned');
 ok(!JSON.stringify(sdb.exec('SELECT * FROM ai_usage')).includes('knee'), 'no plan text stored');

@@ -134,7 +134,7 @@ function render(){
   if(typeof Friends!=='undefined'&&Friends)Friends.afterRender();
   if(typeof Paywall!=='undefined'&&Paywall)Paywall.sync(); // required subscription paywall
   if(typeof kbSync==='function')kbSync(false,true);
-  if(v==='planChat'&&typeof pcAfterRender==='function')pcAfterRender();
+  if((v==='planChat'||v==='progressAi')&&typeof pcAfterRender==='function')pcAfterRender();
   afterNav.v=route.v;
 }
 // Entering the workout from another page scrolls to the exercise you were on. Re-rendering a set does not.
@@ -149,6 +149,8 @@ function afterNav(){
 }
 function scrollToFocus(){
   const a=db().active;if(!a||route.v!=='session')return;
+  const done=(a.exercises||[]).some(e=>(e.sets||[]).some(x=>x.done));
+  if(!(a.focus|0)&&!done){scrollTo({top:0,behavior:'auto'});return}
   const card=document.querySelector(`.ex-card[data-ex="${a.focus|0}"]`);if(!card)return;
   const hdr=($('header')||{getBoundingClientRect:()=>({bottom:0})}).getBoundingClientRect().bottom;
   scrollTo({top:Math.max(0,scrollY+card.getBoundingClientRect().top-hdr-8),behavior:'auto'});

@@ -1,0 +1,297 @@
+// Deterministic science-based validator and normalizer for AI-generated/edited workout plans.
+// Pure functions, zero external dependencies.
+
+const GROUP_PRIORITY = {
+  quads: 1,
+  hamstrings_glutes: 2,
+  chest: 3,
+  back: 4,
+  shoulders: 5,
+  biceps: 6,
+  triceps: 7,
+  calves: 8,
+  core: 9,
+  other: 10,
+};
+
+const TIER_RANK = { compound: 0, secondary: 1, isolation: 2 };
+
+// Order matters: more specific patterns come before broader ones.
+const RULES = [
+  // Hamstrings & Glutes (before Biceps so "leg curl" / "hamstring curl" never matches generic "curl")
+  [/\b(romanian\s*deadlift|rdl|stiff[- ]?leg\s*deadlift|conventional\s*deadlift|sumo\s*deadlift|trap\s*bar\s*deadlift|deadlift|good\s*mornings?)\b/i, 'hamstrings_glutes', 'compound', 'hinge'],
+  [/\b(hip\s*thrusts?|glute\s*bridges?|back\s*extensions?|hyperextensions?|45[- ]?degree\s*back|reverse\s*hyper|kettlebell\s*swings?)\b/i, 'hamstrings_glutes', 'secondary', 'hinge'],
+  [/\b(leg\s*curls?|hamstring\s*curls?|nordic\s*curls?|glute\s*kickbacks?|hip\s*abduction|hip\s*adduction|cable\s*pull[- ]?through)\b/i, 'hamstrings_glutes', 'isolation', 'hinge'],
+
+  // Triceps (before Shoulders so "overhead tricep extension" matches triceps, not overhead press)
+  [/\b(triceps?|pushdowns?|pressdowns?|skull\s*crushers?|overhead\s*(?:dumbbell\s*|db\s*|cable\s*|rope\s*)?(?:tricep\s*)?extensions?|french\s*press|kickbacks?|jm\s*press)\b/i, 'triceps', 'isolation', 'other'],
+  [/\b(close[- ]?grip\s*bench|bench\s*dips?|tricep\s*dips?)\b/i, 'triceps', 'secondary', 'h_push'],
+
+  // Biceps
+  [/\b(biceps?|hammer\s*curls?|preacher\s*curls?|incline\s*curls?|bayesian\s*curls?|ez[- ]?bar\s*curls?|barbell\s*curls?|dumbbell\s*curls?|cable\s*curls?|concentration\s*curls?|spider\s*curls?|reverse\s*curls?|wrist\s*curls?|curls?)\b/i, 'biceps', 'isolation', 'other'],
+
+  // Calves
+  [/\b(calf|calves|soleus|tibialis)\b/i, 'calves', 'isolation', 'other'],
+
+  // Core
+  [/\b(planks?|crunchs?|crunches|sit[- ]?ups?|leg\s*raises?|knee\s*raises?|ab\s*wheel|rollouts?|pallof|woodchops?|russian\s*twists?|dead\s*bugs?|hollow\s*holds?|side\s*bends?|cable\s*crunches?|hanging\s*leg)\b/i, 'core', 'isolation', 'other'],
+
+  // Quads (check specific secondary variations like goblet/split squat before generic squat)
+  [/\b(leg\s*extensions?|quad\s*extensions?)\b/i, 'quads', 'isolation', 'quad'],
+  [/\b(leg\s*press|bulgarian\s*split|split\s*squats?|lunges?|step[- ]?ups?|goblet\s*squats?|smith\s*squats?|v[- ]?squat|sissy\s*squats?)\b/i, 'quads', 'secondary', 'quad'],
+  [/\b(back\s*squats?|front\s*squats?|barbell\s*squats?|box\s*squats?|safety\s*bar\s*squats?|hack\s*squats?|pendulum\s*squats?|belt\s*squats?|squats?)\b/i, 'quads', 'compound', 'quad'],
+
+  // Shoulders
+  [/\b(overhead\s*(?:barbell\s*|bb\s*|standing\s*)?press|military\s*press|barbell\s*shoulder\s*press|standing\s*press|ohp|push\s*press)\b/i, 'shoulders', 'compound', 'v_push'],
+  [/\b(overhead\s*(?:dumbbell|db|seated|machine|smith|kettlebell|kb)\s*press|shoulder\s*press|arnold\s*press|landmine\s*press|seated\s*dumbbell\s*press|machine\s*shoulder\s*press|upright\s*rows?)\b/i, 'shoulders', 'secondary', 'v_push'],
+  [/\b(lateral\s*raises?|side\s*raises?|front\s*raises?|rear\s*delt|reverse\s*flye?s?|reverse\s*pec|face\s*pulls?|y[- ]?raises?|lu\s*raises?|shrugs?)\b/i, 'shoulders', 'isolation', 'other'],
+
+  // Chest (check flyes/pec deck BEFORE incline dumbbell so "Incline Dumbbell Flyes" is isolation, not secondary!)
+  [/\b(pec\s*deck|chest\s*flye?s?|cable\s*flye?s?|dumbbell\s*flye?s?|incline\s*(?:dumbbell\s*|db\s*)?flye?s?|cable\s*crossovers?|fly|flye|flyes|flies)\b/i, 'chest', 'isolation', 'h_push'],
+  [/\b(barbell\s*bench|flat\s*bench|bench\s*press|incline\s*barbell\s*bench|decline\s*bench)\b/i, 'chest', 'compound', 'h_push'],
+  [/\b(incline\s*dumbbell|dumbbell\s*bench|chest\s*press|machine\s*press|floor\s*press|weighted\s*dips?|chest\s*dips?|dips?|push[- ]?ups?|svend\s*press)\b/i, 'chest', 'secondary', 'h_push'],
+
+  // Back
+  [/\b(pull[- ]?up|chin[- ]?up|barbell\s*row|pendlay\s*row|bent[- ]?over\s*row|t[- ]?bar\s*row)\b/i, 'back', 'compound', 'h_pull'],
+  [/\b(lat\s*pulldown|pulldown|seated\s*cable\s*row|cable\s*row|chest[- ]?supported\s*row|dumbbell\s*row|one[- ]?arm\s*row|single[- ]?arm\s*row|machine\s*row|seal\s*row|meadows\s*row|inverted\s*row|\brow\b)\b/i, 'back', 'secondary', 'h_pull'],
+  [/\b(straight[- ]?arm\s*pulldown|pullover|lat\s*prayer)\b/i, 'back', 'isolation', 'v_pull'],
+];
+
+export function classifyExercise(name) {
+  const raw = String(name || '').split(/\s+or\s+/i)[0].trim();
+  for (const [re, group, tier, pattern] of RULES) {
+    if (re.test(raw)) {
+      let pat = pattern;
+      if (group === 'back' && /pull[- ]?up|chin[- ]?up|pulldown/i.test(raw)) pat = 'v_pull';
+      return { group, tier, pattern: pat };
+    }
+  }
+  return { group: 'other', tier: 'secondary', pattern: 'other' };
+}
+
+export function isExplicitSuperset(ex) {
+  if (!ex || typeof ex !== 'object') return false;
+  return ex.rest === 0 || /\b(superset|super\s*set|ss\b|pair\s*with)\b/i.test(String(ex.note || ''));
+}
+
+export function durationTargets(minutes, goal = 'hypertrophy') {
+  const m = Number.isFinite(+minutes) && +minutes > 0 ? +minutes : 45;
+  const isStrength = /strength|power|strong|heavy|1rm/i.test(String(goal || ''));
+  if (m <= 35) return isStrength ? { minEx: 3, maxEx: 4, minSets: 10, maxSets: 13 } : { minEx: 4, maxEx: 5, minSets: 11, maxSets: 15 };
+  if (m <= 52) return isStrength ? { minEx: 4, maxEx: 5, minSets: 13, maxSets: 17 } : { minEx: 5, maxEx: 6, minSets: 15, maxSets: 19 };
+  if (m <= 67) return isStrength ? { minEx: 5, maxEx: 6, minSets: 16, maxSets: 21 } : { minEx: 6, maxEx: 7, minSets: 18, maxSets: 24 };
+  if (m <= 82) return isStrength ? { minEx: 6, maxEx: 7, minSets: 19, maxSets: 25 } : { minEx: 7, maxEx: 8, minSets: 22, maxSets: 28 };
+  return isStrength ? { minEx: 6, maxEx: 8, minSets: 22, maxSets: 28 } : { minEx: 7, maxEx: 9, minSets: 25, maxSets: 31 };
+}
+
+export function estimateDayMinutes(day, requestedMin) {
+  const exs = Array.isArray(day && day.exercises) ? day.exercises : [];
+  if (!exs.length || (day && day.rest)) return 0;
+  const req = Number.isFinite(+requestedMin) && +requestedMin > 0 ? +requestedMin : 45;
+  const warmupMin = req <= 35 ? 4 : req >= 75 ? 7 : 5;
+  let sec = 0;
+  for (let i = 0; i < exs.length; i++) {
+    const e = exs[i];
+    const sets = Math.max(1, Math.min(10, Math.round(+e.sets) || 3));
+    const rest = Math.max(0, Math.min(600, Math.round(e.rest == null ? 90 : +e.rest)));
+    sec += sets * 40;
+    if (sets > 1) sec += (sets - 1) * rest;
+    if (i < exs.length - 1) {
+      sec += isExplicitSuperset(e) ? 30 : 90;
+    }
+  }
+  return Math.max(15, Math.min(180, Math.round(warmupMin + sec / 60)));
+}
+
+export function checkAndOrderExercises(exercises) {
+  const list = Array.isArray(exercises) ? exercises.slice() : [];
+  if (list.length <= 1) return { exercises: list, issues: [] };
+  const hasSuperset = list.some(isExplicitSuperset);
+  const meta = list.map((e, idx) => ({ e, idx, ...classifyExercise(e.name) }));
+  const issues = [];
+
+  // Detect split muscle groups (e.g. Chest -> Shoulders -> Chest) when not explicit supersets.
+  if (!hasSuperset) {
+    const seenGroups = new Set();
+    let prevGroup = null;
+    for (const item of meta) {
+      if (item.group === 'other') continue;
+      if (item.group !== prevGroup) {
+        if (seenGroups.has(item.group)) {
+          issues.push('split_group:' + item.group);
+        }
+        seenGroups.add(item.group);
+        prevGroup = item.group;
+      }
+    }
+    // Detect isolation-before-compound within the same muscle group.
+    const worstRankByGroup = {};
+    for (const item of meta) {
+      if (item.group === 'other') continue;
+      const r = TIER_RANK[item.tier] ?? 1;
+      if (worstRankByGroup[item.group] != null && r < worstRankByGroup[item.group]) {
+        issues.push('order:' + item.group);
+      }
+      worstRankByGroup[item.group] = Math.max(worstRankByGroup[item.group] ?? -1, r);
+    }
+  }
+
+  if (!issues.length || hasSuperset) {
+    return { exercises: list, issues };
+  }
+
+  // Deterministic safe reorder: preserve order of first appearance of each muscle group,
+  // but ensure compound-bearing groups come before pure isolation/accessory groups (e.g. biceps/triceps/calves/core)
+  // if an accessory group accidentally led the day, and sort compound -> secondary -> isolation inside each group.
+  const groupOrder = [];
+  const byGroup = new Map();
+  for (const item of meta) {
+    if (!byGroup.has(item.group)) {
+      byGroup.set(item.group, []);
+      groupOrder.push(item.group);
+    }
+    byGroup.get(item.group).push(item);
+  }
+  const hasCompound = g => byGroup.get(g).some(x => x.tier === 'compound');
+  const hasSecondary = g => byGroup.get(g).some(x => x.tier === 'secondary');
+  const firstIdx = g => byGroup.get(g)[0].idx;
+
+  groupOrder.sort((a, b) => {
+    const aPureIso = !hasCompound(a) && !hasSecondary(a);
+    const bPureIso = !hasCompound(b) && !hasSecondary(b);
+    if (aPureIso !== bPureIso) return aPureIso ? 1 : -1;
+    // Keep major compound groups before pure small-muscle groups if both exist
+    const aSmall = a === 'biceps' || a === 'triceps' || a === 'calves' || a === 'core';
+    const bSmall = b === 'biceps' || b === 'triceps' || b === 'calves' || b === 'core';
+    if (aSmall !== bSmall) return aSmall ? 1 : -1;
+    return firstIdx(a) - firstIdx(b) || (GROUP_PRIORITY[a] - GROUP_PRIORITY[b]);
+  });
+
+  const reordered = [];
+  for (const g of groupOrder) {
+    const items = byGroup.get(g).slice().sort((a, b) => (TIER_RANK[a.tier] - TIER_RANK[b.tier]) || (a.idx - b.idx));
+    for (const it of items) reordered.push(it.e);
+  }
+  return { exercises: reordered, issues };
+}
+
+function dayFocusLabel(day) {
+  const exs = Array.isArray(day && day.exercises) ? day.exercises : [];
+  if (!exs.length) return '';
+  const lead = classifyExercise(exs[0].name);
+  const name0 = String(exs[0].name || '');
+  if (lead.group === 'chest') return /incline/i.test(name0) ? 'Upper Chest' : 'Chest';
+  if (lead.group === 'shoulders') return 'Shoulders';
+  if (lead.group === 'back') return lead.pattern === 'v_pull' ? 'Width' : 'Thickness';
+  if (lead.group === 'quads') return 'Quads';
+  if (lead.group === 'hamstrings_glutes') return 'Hinge';
+  if (lead.group === 'biceps' || lead.group === 'triceps') return 'Arms';
+  return '';
+}
+
+const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+
+export function ensureDistinctDayTitles(days) {
+  const out = (Array.isArray(days) ? days : []).map(d => ({ ...d }));
+  const normBase = s => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  const counts = new Map();
+  for (const d of out) {
+    if (d.rest) continue;
+    const k = normBase(d.name);
+    if (!k) continue;
+    counts.set(k, (counts.get(k) || 0) + 1);
+  }
+  const seen = new Map();
+  const renamed = [];
+  for (const d of out) {
+    if (d.rest) continue;
+    const k = normBase(d.name);
+    if (!k || (counts.get(k) || 0) < 2) continue;
+    const idx = seen.get(k) || 0;
+    seen.set(k, idx + 1);
+    const letter = LETTERS[idx] || String(idx + 1);
+    const focus = dayFocusLabel(d);
+    const base = String(d.name || '').trim().slice(0, 22);
+    d.name = (focus ? base + ' ' + letter + ' · ' + focus : base + ' ' + letter).slice(0, 40);
+    renamed.push(d.name);
+  }
+  return { days: out, renamed };
+}
+
+export function inferContextFromChat(messages) {
+  const list = Array.isArray(messages) ? messages : [];
+  let minutes = null, goal = 'hypertrophy';
+  // Scan user messages from latest to oldest so later choices override earlier ones.
+  for (let i = list.length - 1; i >= 0; i--) {
+    const m = list[i];
+    if (!m || m.role !== 'user' || typeof m.content !== 'string') continue;
+    const txt = m.content;
+    if (minutes == null) {
+      const hm = txt.match(/\b(1\.5|1|2)\s*(?:hr|hrs|hour|hours)\b/i);
+      const mm = txt.match(/\b(20|25|30|35|40|45|50|55|60|70|75|80|90|105|120)\s*(?:m|min|mins|minute|minutes)\b/i);
+      if (mm) minutes = parseInt(mm[1], 10);
+      else if (hm) minutes = Math.round(parseFloat(hm[1]) * 60);
+    }
+    if (goal === 'hypertrophy') {
+      if (/\b(strength|powerlift|get\s*stronger|stronger|1rm|heavy\s*singles)\b/i.test(txt)) goal = 'strength';
+      else if (/\b(muscle|hypertrophy|size|bulk|aesthetic|bodybuild)\b/i.test(txt)) goal = 'hypertrophy';
+    }
+  }
+  return { minutes: minutes || 45, goal };
+}
+
+export function validateAndFixPlan(plan, ctx = {}) {
+  const requestedMin = Number.isFinite(+ctx.minutes) && +ctx.minutes > 0 ? +ctx.minutes : null;
+  const goal = ctx.goal || 'hypertrophy';
+  const fixedIssues = [];
+  const majorIssues = [];
+
+  const titleRes = ensureDistinctDayTitles(plan.days || []);
+  if (titleRes.renamed.length) fixedIssues.push('renamed_days:' + titleRes.renamed.join(','));
+
+  const days = titleRes.days.map(d => {
+    if (d.rest) return { ...d, estMinutes: 0, exercises: [] };
+    const ord = checkAndOrderExercises(d.exercises || []);
+    if (ord.issues.length) fixedIssues.push(d.name + ':' + ord.issues.join(','));
+    const estMinutes = estimateDayMinutes({ ...d, exercises: ord.exercises }, requestedMin || d.estMinutes || 45);
+    return { ...d, exercises: ord.exercises, estMinutes };
+  });
+
+  if (requestedMin && !ctx.skipVolumeCheck) {
+    const tgt = durationTargets(requestedMin, goal);
+    for (const d of days) {
+      if (d.rest) continue;
+      const nEx = d.exercises.length;
+      const nSets = d.exercises.reduce((s, e) => s + (Math.max(1, Math.round(+e.sets) || 3)), 0);
+      if (nEx < tgt.minEx || nSets < tgt.minSets) {
+        majorIssues.push(
+          'Day "' + d.name + '" is under-packed for a ' + requestedMin + '-minute ' + goal + ' workout (' +
+          nEx + ' exercises, ' + nSets + ' working sets, est ' + d.estMinutes + ' min). Target: ' +
+          tgt.minEx + '-' + tgt.maxEx + ' exercises and ' + tgt.minSets + '-' + tgt.maxSets + ' total working sets.'
+        );
+      } else if (nEx > tgt.maxEx + 1 || nSets > tgt.maxSets + 3) {
+        majorIssues.push(
+          'Day "' + d.name + '" is over-packed for a ' + requestedMin + '-minute ' + goal + ' workout (' +
+          nEx + ' exercises, ' + nSets + ' working sets, est ' + d.estMinutes + ' min). Target: ' +
+          tgt.minEx + '-' + tgt.maxEx + ' exercises and ' + tgt.minSets + '-' + tgt.maxSets + ' total working sets.'
+        );
+      }
+    }
+  }
+
+  return {
+    plan: { ...plan, days },
+    ok: majorIssues.length === 0,
+    majorIssues,
+    fixedIssues,
+  };
+}
+
+export function buildRetryMessage(majorIssues) {
+  return {
+    role: 'user',
+    content: 'Please fix these workout programming issues and return the complete corrected plan JSON: ' +
+      majorIssues.join(' ') +
+      ' Keep exercises grouped by muscle (compounds before isolations) and use distinct A/B day titles when split days repeat.'
+  };
+}

@@ -186,6 +186,7 @@ session(){
   return `<div class="between"><h2 class="m0">${esc(a.dayName)}</h2><span class="mut">${t('s.progress',{done,tot})}</span></div>
   ${linkLine()}${typeof RestAlert!=='undefined'?RestAlert.banner():''}
   <div class="progress"><i style="width:${tot?done/tot*100:0}%"></i></div>
+  ${typeof warmupCardHTML==='function'?warmupCardHTML(a,done):''}
   ${a.exercises.map((e,j)=>{const all=e.sets.length&&e.sets.every(x=>x.done);const name=I18N.exName(e.name);
     return `<div class="card ex-card" data-ex="${j}" data-mode="${mode}"><div class="between exhead${typeof altTitle==='function'&&altTitle(e,j)?' hasalt':''}">${(typeof altTitle==='function'&&altTitle(e,j))||`<h3>${esc(name)}</h3>`}<span class="exmeta"><span class="mut">${t('s.repsRest',{reps:repTxt(e),rest:restTxt(e.rest)})}</span><button class="btn sm" data-act="restEdit" data-j="${j}">${t('s.editRest')}</button>${mode==='exercise'?`<button class="done exdone ${all?'on':''}" data-act="exDone" data-j="${j}" aria-pressed="${!!all}" aria-label="${tA('cm.exDone',{name:name})}">✓</button>`:''}</span></div>
     ${typeof altChips==='function'?altChips(e,j):''}${e.note?`<div class="mut">${esc(e.note)}</div>`:''}${e.last?`<div class="mut">${t('s.last',{v:esc(e.last)})}</div>`:''}
@@ -200,10 +201,11 @@ session(){
 history(p){
   const h=db().history.slice().sort((a,b)=>b.date-a.date);
   if(!h.length)return`<div class="card empty"><div class="empty-ico" aria-hidden="true">📈</div><h3>${t('h.none')}</h3><div class="mut">${t('h.noneHint')}</div>
-    ${Store.activePlan()?`<button class="btn acc full" data-act="goToday">${t('h.goToday')}</button>`:''}</div>`;
+    ${Store.activePlan()?`<button class="btn acc full" data-act="goToday">${t('h.goToday')}</button>`:''}</div>${Store.activePlan()?`<button type="button" class="card plain pg-ai-card mt2" data-act="progressAi"><div class="between"><div class="grow"><h3>✨ ${t('pgai.card')}</h3><div class="mut">${t('pgai.cardHint')}</div></div><span class="chev" aria-hidden="true">›</span></div></button>`:''}`;
   const kind=p.kind==='exercises'?'exercises':'workouts',prefs=trackPrefs();
   const S=pgStats(),dash=(kind==='exercises'&&p.ex)?'':pgSummary(S)+pgRecords(S,p)+pgTrends(S,p);
-  const seg=dash+`<h2 class="sec">${t('pg.hist')}</h2><div class="seg modes two" role="tablist" aria-label="${tA('pg.hist')}"><button type="button" role="tab" data-act="trackKind" data-v="workouts" aria-selected="${kind==='workouts'}" aria-pressed="${kind==='workouts'}">${t('h.trackWorkouts')}</button><button type="button" role="tab" data-act="trackKind" data-v="exercises" aria-selected="${kind==='exercises'}" aria-pressed="${kind==='exercises'}">${t('h.trackExercises')}</button></div>`;
+  const askAiCard=(kind==='exercises'&&p.ex)?'':`<button type="button" class="card plain pg-ai-card" data-act="progressAi"><div class="between"><div class="grow"><h3>✨ ${t('pgai.card')}</h3><div class="mut">${t('pgai.cardHint')}</div></div><span class="chev" aria-hidden="true">›</span></div></button>`;
+  const seg=dash+askAiCard+`<h2 class="sec">${t('pg.hist')}</h2><div class="seg modes two" role="tablist" aria-label="${tA('pg.hist')}"><button type="button" role="tab" data-act="trackKind" data-v="workouts" aria-selected="${kind==='workouts'}" aria-pressed="${kind==='workouts'}">${t('h.trackWorkouts')}</button><button type="button" role="tab" data-act="trackKind" data-v="exercises" aria-selected="${kind==='exercises'}" aria-pressed="${kind==='exercises'}">${t('h.trackExercises')}</button></div>`;
   if(kind==='exercises'&&p.ex)return seg+exerciseTrack(p.ex);
   if(kind==='exercises'){
     const cnt=prefs.exercises.length?t('h.selectedCount',{n:num(prefs.exercises.length)}):'';
@@ -231,7 +233,8 @@ settings(p){
     <div class="mut mt2">${t('set.unitsHint')}</div></div>`;
   const work=`<div class="card" id="checkModeCard"><h3>${t('cm.aria')}</h3><div class="mut">${t('cm.hint')}</div>${modePicker()}</div>
     <div class="card"><div class="between"><div><h3>${t('set.copyW')}</h3><div class="mut">${t('set.copyWHint')}</div></div><button class="chip ${db().settings.copyWeight!==false?'on':''}" data-act="copyW" aria-pressed="${db().settings.copyWeight!==false}">${db().settings.copyWeight!==false?t('on'):t('off')}</button></div></div>
-    <div class="card" id="keepAwakeCard"><div class="between"><div><h3>${t('set.keepAwake')}</h3><div class="mut">${t('set.keepAwakeHint')}</div></div><button class="chip ${db().settings.keepAwake!==false?'on':''}" data-act="keepAwake" aria-pressed="${db().settings.keepAwake!==false}">${db().settings.keepAwake!==false?t('on'):t('off')}</button></div></div>`+alertCard();
+    <div class="card" id="keepAwakeCard"><div class="between"><div><h3>${t('set.keepAwake')}</h3><div class="mut">${t('set.keepAwakeHint')}</div></div><button class="chip ${db().settings.keepAwake!==false?'on':''}" data-act="keepAwake" aria-pressed="${db().settings.keepAwake!==false}">${db().settings.keepAwake!==false?t('on'):t('off')}</button></div></div>
+    <div class="card" id="warmupCard"><div class="between"><div><h3>${t('set.warmup')}</h3><div class="mut">${t('set.warmupHint')}</div></div><button class="chip ${db().settings.showWarmup!==false?'on':''}" data-act="toggleWarmupSetting" aria-pressed="${db().settings.showWarmup!==false}">${db().settings.showWarmup!==false?t('on'):t('off')}</button></div></div>`+alertCard();
   const look=langCard()+fsCard()+`<div class="card"><h3>${t('set.bg')}</h3><div class="mut">${t('set.bgHint')}</div>
    <div class="bggrid"><button class="bgopt ${bs.kind==='blue'?'on':''}" data-act="bgBlue" aria-pressed="${bs.kind==='blue'}"><span>${t('bg.blue')}</span></button>
    <button class="bgopt ${bs.kind==='none'?'on':''}" data-act="bgNone" aria-pressed="${bs.kind==='none'}"><span>${t('set.none')}</span></button>
@@ -293,7 +296,9 @@ VIEWS.planChat=()=>{
    (c.error?'<div class="pc-error warn-txt" role="alert">'+esc(c.error)+'</div>':'')+
    (!c.error&&pre?'<div class="pc-error warn-txt">'+esc(pcError(pre))+'</div>':'')+
   '</div>'+
-  '<div class="pc-bottom">'+'<div class="pc-quota" id="pcQuota">'+pcQuotaHTML(c)+'</div>'+
+  '<div class="pc-bottom">'+
+   (typeof pcChipsHTML==='function'?pcChipsHTML(c):'')+
+   '<div class="pc-quota" id="pcQuota">'+pcQuotaHTML(c)+'</div>'+
    (c.plan&&!c.busy&&c.planCurrent?'<button type="button" class="btn full pc-view" data-act="pcView">'+esc(t('pb.preview'))+'</button>':'')+
    (c.ready||hasUser?'<button type="button" class="btn acc full pc-build'+(c.busy==='build'?' busy':'')+'" data-act="pcBuild"'+(c.busy||(pcQuota(c)&&pcQuota(c).build.remaining<=0)?' disabled':'')+(c.busy==='build'?' aria-busy="true" aria-label="'+tA('wiz.building')+'">'+aiDots('sm'):'>'+esc(t('pc.build')))+'</button>':'')+
    '<form class="pc-compose" id="pcForm" autocomplete="off">'+
@@ -326,5 +331,40 @@ VIEWS.planChatPreview=()=>{
   '<div class="pb-start"><button type="button" class="btn acc full" data-act="pcStart"'+(c.busy||A?' disabled':'')+'>'+esc(t('pc.start'))+'</button>'+
    '<button type="button" class="linkbtn" data-act="pcHand"'+(c.busy||A?' disabled':'')+'>✎ '+esc(t('pc.hand'))+'</button></div></div>';
 };
-TITLES.planChat='pc.title';TITLES.planChatPreview='pb.preview';
-ROOT.planChat='plans';ROOT.planChatPreview='plans';
+VIEWS.progressAi=()=>{
+ const c=pgAiState(),pre=aiPrecheck(),hasPlan=!!Store.activePlan(),fewLogs=(db().history||[]).length<2;
+ const loading=c.busy==='chat'?'<div class="pc-msg pc-ai pc-loading" role="status" aria-label="'+tA('pc.thinking')+'">'+aiDots('sm')+'</div>':'';
+ const welcome=fewLogs?t('pgai.welcomeFew'):t('pgai.welcome');
+ let preview='';
+ if(c.preview){
+  preview='<div class="card pb-prev pgai-prev"><div class="between"><b class="acc-txt">'+esc(t('pgai.previewTitle'))+'</b>'+AIReport.btn('progressAi')+'</div>'+
+   (c.preview.note?'<div class="mut mt1">'+esc(c.preview.note)+'</div>':'')+
+   (c.preview.lines.length?'<ul class="pb-diff-list">'+c.preview.lines.map(l=>'<li>'+l+'</li>').join('')+'</ul>':'<div class="mut mt1">'+esc(t('pc.noChange'))+'</div>')+
+   '<div class="pb-nav"><button type="button" class="btn acc" data-act="pgAiApply">'+esc(t('cr.apply'))+'</button><button type="button" class="btn" data-act="pgAiDiscard">'+esc(t('cancel'))+'</button></div></div>';
+ }
+ const undoBar=c.undoPlan&&!c.preview?'<div class="pgai-undo"><span>'+esc(t('pgai.applied'))+'</span><button type="button" class="btn sm" data-act="pgAiUndo">'+esc(t('pgai.undo'))+'</button></div>':'';
+ return '<div class="pc">'+
+  '<div class="pc-top"><span class="pc-coach"><span class="pc-dot" aria-hidden="true"></span>'+esc(t('pgai.title'))+'</span><span class="pc-tools">'+(c.messages.length?'<button type="button" class="linkbtn pc-subtle" data-act="pgAiReset">'+esc(t('wiz.startOver'))+'</button>':'')+AIReport.btn('progressAi')+'</span></div>'+
+  '<div class="pgai-disc" role="note">'+esc(t('pgai.disclaimer'))+'</div>'+
+  '<div class="pc-log" id="pcLog" role="log" aria-live="polite" aria-label="'+tA('pgai.title')+'">'+
+   '<div class="pc-msg pc-ai" dir="auto">'+esc(welcome)+'</div>'+
+   c.messages.map(m=>'<div class="pc-msg '+(m.role==='user'?'pc-user':'pc-ai')+'" dir="auto">'+esc(m.content)+'</div>').join('')+
+   loading+
+   preview+
+   undoBar+
+   (c.error?'<div class="pc-error warn-txt" role="alert">'+esc(c.error)+'</div>':'')+
+   (!c.error&&pre?'<div class="pc-error warn-txt">'+esc(pcError(pre))+'</div>':'')+
+  '</div>'+
+  '<div class="pc-bottom">'+
+   (typeof pgAiChipsHTML==='function'?pgAiChipsHTML(c):'')+
+   '<div class="pc-quota" id="pcQuota">'+pcQuotaHTML(c)+'</div>'+
+   (hasPlan&&!c.preview&&(c.canAdjust||c.messages.some(m=>m.role==='user'))?'<button type="button" class="btn acc full pc-build'+(c.busy==='adjust'?' busy':'')+'" data-act="pgAiAdjust"'+(c.busy||(pcQuota(c)&&pcQuota(c).build.remaining<=0)?' disabled':'')+(c.busy==='adjust'?' aria-busy="true" aria-label="'+tA('wiz.building')+'">'+aiDots('sm'):'>'+esc(t('pgai.previewBtn')))+'</button>':'')+
+   '<form class="pc-compose" id="pgAiForm" autocomplete="off">'+
+    '<textarea id="pgAiInput" rows="2" maxlength="1500" autocomplete="off" enterkeyhint="'+(kbMobile()?'enter':'send')+'" dir="auto" aria-label="'+tA('pgai.placeholder')+'" placeholder="'+tA('pgai.placeholder')+'">\n'+esc(c.text)+'</textarea>'+
+    '<button type="submit" class="btn acc pc-send"'+(c.busy||(pcQuota(c)&&pcQuota(c).chat.remaining<=0)?' disabled':'')+'>'+esc(t('pc.send'))+'</button>'+
+   '</form>'+
+  '</div>'+
+ '</div>';
+};
+TITLES.planChat='pc.title';TITLES.planChatPreview='pb.preview';TITLES.progressAi='pgai.title';
+ROOT.planChat='plans';ROOT.planChatPreview='plans';ROOT.progressAi='history';
