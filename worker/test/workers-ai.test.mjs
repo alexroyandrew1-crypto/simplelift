@@ -21,10 +21,10 @@ let n = 0, fail = 0; const ok = (c, m) => { if (c) { n++; console.log('  ✓', m
 
 const plan = { name: 'Upper Lower', notes: 'n', days: [
   { name: 'Mon · Upper', rest: false, estMinutes: 60, exercises: [
-    { name: 'Barbell Bench Press', sets: 3, repMin: 6, repMax: 8, rest: 150, note: '' },
-    { name: 'Incline Dumbbell Press', sets: 3, repMin: 8, repMax: 10, rest: 90, note: '' },
-    { name: 'Barbell Row', sets: 3, repMin: 8, repMax: 10, rest: 120, note: '' },
-    { name: 'Lat Pulldown', sets: 3, repMin: 8, repMax: 12, rest: 90, note: '' },
+    { name: 'Barbell Bench Press', sets: 4, repMin: 6, repMax: 8, rest: 150, note: '' },
+    { name: 'Incline Dumbbell Press', sets: 4, repMin: 8, repMax: 10, rest: 90, note: '' },
+    { name: 'Barbell Row', sets: 4, repMin: 8, repMax: 10, rest: 120, note: '' },
+    { name: 'Lat Pulldown', sets: 4, repMin: 8, repMax: 12, rest: 90, note: '' },
     { name: 'Dumbbell Lateral Raise', sets: 3, repMin: 12, repMax: 15, rest: 60, note: '' },
     { name: 'Tricep Pushdown', sets: 3, repMin: 10, repMax: 12, rest: 60, note: '' },
   ] },

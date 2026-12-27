@@ -21,7 +21,7 @@ ok(/at least 18 years old/.test(t) && !/13 years|guardian|age of majority/.test(
 ok(/aged 18 and over/.test(pr) && !/under 13/.test(pr), 'privacy: 18+ only');
 ok(/only for adults aged 18 and over/.test(h), 'health: 18+ only');
 const i18n = fs.readFileSync(path.join(dir, '..', '..', 'i18n.js'), 'utf8');
-ok(/lg\.agree": "[^"]*18 or older and healthy enough to exercise, or I have my doctor's approval/.test(i18n) && /lg\.riskLine": "Exercise can cause injury/.test(i18n), 'onboarding: checkbox confirms 18+ and health; bold risk line present');
+ok(/lg\.age": "I confirm I am 18 or older\."/.test(i18n) && /lg\.agree": "[^"]*confirm I am healthy enough to exercise or have my doctor's approval/.test(i18n) && /lg\.riskLine": "Exercise can cause injury/.test(i18n), 'onboarding: separate 18+ checkbox, terms checkbox confirms health; bold risk line present');
 const sess = fs.readFileSync(path.join(dir, '..', '..', 'app-session.js'), 'utf8');
-ok(/id="gateRisk"[\s\S]{0,200}id="gateChk"/.test(sess), 'onboarding: risk line is above the agree checkbox');
+ok(/id="gateRisk"[\s\S]{0,200}id="gateAge"[\s\S]{0,300}id="gateChk"/.test(sess), 'onboarding: risk line is above the 18+ checkbox, which is above the agree checkbox');
 console.log(`${n} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

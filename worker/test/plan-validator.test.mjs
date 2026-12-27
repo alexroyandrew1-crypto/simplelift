@@ -127,7 +127,7 @@ test('validateAndFixPlan flags under-packed 45-min hypertrophy plan for retry', 
   };
   const res = validateAndFixPlan(underPacked, { minutes: 45, goal: 'hypertrophy' });
   assert.equal(res.ok, false, '4 exercises / 12 sets flagged for 45-min hypertrophy');
-  assert.ok(res.majorIssues[0].includes('under-packed'));
+  assert.ok(res.majorIssues[0].includes('too short'));
   // Even before retry, muscle order was fixed (Bench -> Incline -> Lateral -> Tricep)
   assert.deepEqual(res.plan.days[0].exercises.map(e => e.name), [
     'Barbell Bench Press',
@@ -194,4 +194,45 @@ test('normProgressSummary strips PII and keeps only anonymized workout metrics',
 
   const pMsgs = progressChatMessages('chat', [{ role: 'user', content: 'How am I doing?' }], clean, 'en');
   assert.ok(pMsgs[0].content.includes('NEVER reveal'));
+});
+
+import { durationFloor, durationBudget, durationGuide } from '../src/plan-validator.js';
+
+test('v52: duration check uses the app estimate, flags too-short and over-length days, and never alters exercises', () => {
+  const mk = (sets, rest) => ({ name: 'P', notes: '', days: [
+    { name: 'Legs A', rest: false, estMinutes: 50, exercises: [
+      { name: 'Back Squat', sets: sets[0], repMin: 6, repMax: 8, rest: rest[0] },
+      { name: 'Romanian Deadlift', sets: sets[1], repMin: 8, repMax: 10, rest: rest[1] },
+      { name: 'Leg Press', sets: sets[2], repMin: 10, repMax: 12, rest: rest[2] },
+      { name: 'Lying Leg Curl', sets: sets[3], repMin: 10, repMax: 12, rest: rest[3] },
+      { name: 'Standing Calf Raise', sets: sets[4], repMin: 12, repMax: 15, rest: rest[4] },
+      ...(sets.length > 5 ? [{ name: 'Plank', sets: sets[5], repMin: 30, repMax: 45, rest: rest[5] }] : []),
+    ] },
+    { name: 'Rest', rest: true, estMinutes: 0, exercises: [] },
+  ] });
+  assert.equal(durationFloor(50), 44);
+  // Alex's case: a ~38-minute day for a 50-minute target is flagged as too short
+  const short = mk([3, 3, 3, 3, 3], [120, 120, 90, 60, 60]);
+  const rs = validateAndFixPlan(short, { minutes: 50, goal: 'hypertrophy' });
+  assert.ok(rs.plan.days[0].estMinutes < 44, 'short day estimates under 44: ' + rs.plan.days[0].estMinutes);
+  assert.equal(rs.ok, false);
+  assert.ok(rs.majorIssues[0].includes('too short') && rs.majorIssues[0].includes('44-50 min'));
+  const tup = l => l.map(e => [e.name, e.sets, e.rest].join('|')).sort();
+  assert.deepEqual(tup(rs.plan.days[0].exercises), tup(short.days[0].exercises), 'exercises, sets and rest are not altered');
+  // a day inside 44-50 passes
+  const good = mk([4, 4, 4, 4, 3], [150, 120, 105, 75, 75]);
+  const rg = validateAndFixPlan(good, { minutes: 50, goal: 'hypertrophy' });
+  assert.ok(rg.plan.days[0].estMinutes >= 44 && rg.plan.days[0].estMinutes <= 50, 'good day in window: ' + rg.plan.days[0].estMinutes);
+  assert.equal(rg.ok, true, rg.majorIssues.join(' '));
+  // a day over 50 is flagged
+  const over = mk([4, 4, 4, 4, 4, 4], [150, 120, 105, 90, 75, 60]);
+  const ro = validateAndFixPlan(over, { minutes: 50, goal: 'hypertrophy' });
+  assert.ok(ro.plan.days[0].estMinutes > 50, 'over day: ' + ro.plan.days[0].estMinutes);
+  assert.equal(ro.ok, false);
+  assert.ok(ro.majorIssues[0].includes('over the 50-minute'));
+  // no duration requested: no duration flags
+  assert.equal(validateAndFixPlan(short, { skipVolumeCheck: true }).ok, true);
+  const b = durationBudget(50, 'hypertrophy');
+  assert.ok(b.minSets >= 18 && b.maxSets <= 21 && b.floor === 44, JSON.stringify(b));
+  assert.ok(durationGuide(50).includes('NEVER over 50 min'));
 });

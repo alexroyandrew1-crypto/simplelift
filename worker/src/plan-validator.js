@@ -84,6 +84,83 @@ export function durationTargets(minutes, goal = 'hypertrophy') {
   return isStrength ? { minEx: 6, maxEx: 8, minSets: 22, maxSets: 28 } : { minEx: 7, maxEx: 9, minSets: 25, maxSets: 31 };
 }
 
+// v52: duration targeting. The app shows each day's estMinutes, which is estimateDayMinutes() below, so the AI is guided
+// and checked with that same number. A training day should land within the window [floor, target]: close to the chosen
+// length (no more than ~12%, and at least 6 min, under it) and never over it. Nothing is padded or trimmed afterwards;
+// the AI is steered by the prompt budget and, if needed, one retry.
+export function durationFloor(minutes) {
+  const m = Number.isFinite(+minutes) && +minutes > 0 ? +minutes : 45;
+  return Math.max(1, m - Math.max(6, Math.round(m * 0.12)));
+}
+
+const BUDGET_RESTS = {
+  longer: n => Array.from({ length: n }, (_, i) => (i < Math.ceil(n / 3) ? 150 : i < Math.ceil((2 * n) / 3) ? 105 : 75)),
+  shorter: n => Array.from({ length: n }, (_, i) => (i < Math.ceil(n / 3) ? 120 : i < Math.ceil((2 * n) / 3) ? 90 : 60)),
+  strength: n => Array.from({ length: n }, (_, i) => (i < Math.ceil(n / 2) ? 210 : 120)),
+};
+function budgetCandidates(minutes, profile) {
+  const out = [];
+  for (let nEx = 2; nEx <= 14; nEx++) {
+    const rests = BUDGET_RESTS[profile](nEx);
+    for (let fours = 0; fours <= nEx; fours++) {
+      const sets = Array.from({ length: nEx }, (_, i) => (i < nEx - fours ? 3 : 4));
+      const est = estimateDayMinutes({ exercises: sets.map((s, i) => ({ name: 'x', sets: s, rest: rests[i] })) }, minutes);
+      out.push({ nEx, sets: sets.reduce((a, b) => a + b, 0), est });
+    }
+  }
+  return out;
+}
+const span = (list, k) => [Math.min(...list.map(c => c[k])), Math.max(...list.map(c => c[k]))];
+
+// Exercise / working-set budget per training day that lands inside the duration window with normal rest times.
+export function durationBudget(minutes, goal = 'hypertrophy') {
+  const m = Number.isFinite(+minutes) && +minutes > 0 ? +minutes : 45;
+  const floor = durationFloor(m);
+  const isStrength = /strength|power|strong|heavy|1rm/i.test(String(goal || ''));
+  let ok;
+  if (isStrength) ok = budgetCandidates(m, 'strength').filter(c => c.est <= m && c.est >= floor);
+  else {
+    const longer = budgetCandidates(m, 'longer'), shorter = budgetCandidates(m, 'shorter');
+    ok = longer.filter((c, i) => c.est <= m && shorter[i].est >= floor);
+  }
+  if (!ok.length) { // very short or very long targets: fall back to the closest candidates that do not go over
+    const all = budgetCandidates(m, isStrength ? 'strength' : 'longer').filter(c => c.est <= m);
+    ok = all.length ? all.filter(c => c.est === Math.max(...all.map(x => x.est))) : budgetCandidates(m, 'shorter').slice(0, 1);
+  }
+  const [minEx, maxEx] = span(ok, 'nEx'), [minSets, maxSets] = span(ok, 'sets');
+  return { minutes: m, floor, minEx, maxEx, minSets, maxSets };
+}
+
+const ESTIMATE_FORMULA =
+  'The app estimates a training day as: warm-up (4 min for sessions up to 35 min, 7 min for 75 min or more, otherwise 5 min) + 40 s per working set + the rest seconds between sets of the same exercise + 90 s to move to the next exercise (30 s inside a superset). ';
+
+const range = (a, b) => (a === b ? String(a) : a + '-' + b);
+function budgetText(b) {
+  return range(b.minEx, b.maxEx) + ' exercises and ' + range(b.minSets, b.maxSets) + ' working sets per training day';
+}
+
+// Prompt text for one known target duration.
+export function durationGuide(minutes, goal) {
+  const m = Number.isFinite(+minutes) && +minutes > 0 ? +minutes : null;
+  if (!m) return durationGuideTable();
+  const h = durationBudget(m, 'hypertrophy'), s = durationBudget(m, 'strength');
+  return 'SESSION LENGTH ' + m + ' MIN: ' + ESTIMATE_FORMULA +
+    'Size every training day so this estimate is between ' + h.floor + ' and ' + m + ' min, as close to ' + m + ' as possible, and NEVER over ' + m + ' min. ' +
+    'Guide: ' + budgetText(h) + ' (hypertrophy / general / fat loss), or ' + budgetText(s) + ' (strength, longer rests). ' +
+    'Mostly 3 sets per exercise, 4 on the main compounds when needed to fill the time. Keep normal rest times; do not cut rest short or add filler exercises just to change the estimate. ';
+}
+
+// Prompt text when the target duration is only known from the conversation or edit request.
+export function durationGuideTable() {
+  const rows = [30, 45, 50, 60, 75, 90].map(m => {
+    const h = durationBudget(m, 'hypertrophy'), s = durationBudget(m, 'strength');
+    return m + ' min: aim ' + h.floor + '-' + m + ' min, ' + range(h.minEx, h.maxEx) + ' ex / ' + range(h.minSets, h.maxSets) + ' sets (strength ' + range(s.minEx, s.maxEx) + ' ex / ' + range(s.minSets, s.maxSets) + ' sets)';
+  });
+  return 'SESSION LENGTH: ' + ESTIMATE_FORMULA +
+    'Size every training day so this estimate is close to the requested session length and NEVER over it. ' + rows.join('; ') + '. ' +
+    'For other lengths, scale between these rows. Keep normal rest times; do not cut rest short or add filler exercises just to change the estimate. ';
+}
+
 export function estimateDayMinutes(day, requestedMin) {
   const exs = Array.isArray(day && day.exercises) ? day.exercises : [];
   if (!exs.length || (day && day.rest)) return 0;
@@ -258,22 +335,23 @@ export function validateAndFixPlan(plan, ctx = {}) {
   });
 
   if (requestedMin && !ctx.skipVolumeCheck) {
-    const tgt = durationTargets(requestedMin, goal);
+    const floor = durationFloor(requestedMin);
+    const budget = durationBudget(requestedMin, goal);
     for (const d of days) {
-      if (d.rest) continue;
+      if (d.rest || !d.exercises.length) continue;
       const nEx = d.exercises.length;
       const nSets = d.exercises.reduce((s, e) => s + (Math.max(1, Math.round(+e.sets) || 3)), 0);
-      if (nEx < tgt.minEx || nSets < tgt.minSets) {
+      const counts = nEx + ' exercises, ' + nSets + ' working sets, estimated ' + d.estMinutes + ' min by the app';
+      const guide = ' Aim for ' + budget.minEx + '-' + budget.maxEx + ' exercises and ' + budget.minSets + '-' + budget.maxSets + ' working sets with normal rest times.';
+      if (d.estMinutes > requestedMin) {
         majorIssues.push(
-          'Day "' + d.name + '" is under-packed for a ' + requestedMin + '-minute ' + goal + ' workout (' +
-          nEx + ' exercises, ' + nSets + ' working sets, est ' + d.estMinutes + ' min). Target: ' +
-          tgt.minEx + '-' + tgt.maxEx + ' exercises and ' + tgt.minSets + '-' + tgt.maxSets + ' total working sets.'
+          'Day "' + d.name + '" is over the ' + requestedMin + '-minute session length (' + counts + '). Bring it to ' +
+          floor + '-' + requestedMin + ' min, never over ' + requestedMin + ' min.' + guide
         );
-      } else if (nEx > tgt.maxEx + 1 || nSets > tgt.maxSets + 3) {
+      } else if (d.estMinutes < floor) {
         majorIssues.push(
-          'Day "' + d.name + '" is over-packed for a ' + requestedMin + '-minute ' + goal + ' workout (' +
-          nEx + ' exercises, ' + nSets + ' working sets, est ' + d.estMinutes + ' min). Target: ' +
-          tgt.minEx + '-' + tgt.maxEx + ' exercises and ' + tgt.minSets + '-' + tgt.maxSets + ' total working sets.'
+          'Day "' + d.name + '" is too short for a ' + requestedMin + '-minute session (' + counts + '). Bring it to ' +
+          floor + '-' + requestedMin + ' min, never over ' + requestedMin + ' min.' + guide
         );
       }
     }
@@ -292,6 +370,7 @@ export function buildRetryMessage(majorIssues) {
     role: 'user',
     content: 'Please fix these workout programming issues and return the complete corrected plan JSON: ' +
       majorIssues.join(' ') +
-      ' Keep exercises grouped by muscle (compounds before isolations) and use distinct A/B day titles when split days repeat.'
+      ' Keep exercises grouped by muscle (compounds before isolations) and use distinct A/B day titles when split days repeat.' +
+      ' For session length, add or remove exercises or working sets; keep normal rest times and good programming.'
   };
 }

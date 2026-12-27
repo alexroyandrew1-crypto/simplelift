@@ -237,6 +237,7 @@ async function main() {
     };
     const state = () => pg.evaluate(() => ({ view: route.v, wall: !!document.querySelector('#paywall'), plans: (db().plans || []).length }));
     check(await pg.$('#legalGate') !== null, 'fresh Android install shows the terms screen first');
+    await realTap('#gateAge', '18+ checkbox');
     await realTap('#gateChk', 'terms checkbox');
     await realTap('[data-act="gateYes"]', 'Accept');
     await sleep(800);

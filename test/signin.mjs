@@ -111,7 +111,7 @@ async function main() {
     plans: (db().plans || []).length, hist: (db().history || []).length, auth: JSON.parse(localStorage.getItem('simplelift_auth') || '{}'), owner: localStorage.getItem('simplelift_owner'), title: document.querySelector('#title').textContent,
     tabs: getComputedStyle(document.querySelector('#tabs')).display }));
   const shot = (p, name) => p.screenshot({ path: path.join(SHOTS, name) });
-  const acceptTerms = async p => { await realTap(p, '#gateChk', 'terms checkbox'); await realTap(p, '[data-act="gateYes"]', 'Accept'); await sleep(600); };
+  const acceptTerms = async p => { await realTap(p, '#gateAge', '18+ checkbox'); await realTap(p, '#gateChk', 'terms checkbox'); await realTap(p, '[data-act="gateYes"]', 'Accept'); await sleep(600); };
 
   // ===== 1. Brand-new Android user: legal -> sign-in -> email sign-up -> code -> questions -> preview -> paywall =====
   let p = await open({ native: true });

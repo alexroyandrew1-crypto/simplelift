@@ -155,13 +155,17 @@ function legalNotice(){const prev=legalAcc(),open=gate.open||!!prev;
     <p class="intro">${t('lg.intro')}</p>${legalLinks()}${I18N.lang()!=='en'?`<p class="ennote">${t('lg.enNote')}</p>`:''}</details>
     <p class="gate-health" id="gateHealth"><b>${t('lg.healthTitle')}</b> ${t('lg.healthShort')}</p>
     <p class="gate-risk" id="gateRisk"><b>${t('lg.riskLine')}</b></p>
+    <label class="gate-chk gate-age"><input type="checkbox" id="gateAge"${gate.age?' checked':''}> <span>${t('lg.age')}</span></label>
     <label class="gate-chk"><input type="checkbox" id="gateChk"${gate.chk?' checked':''}> <span>${t('lg.agree')}</span></label>
     <div class="gate-msg" id="gateMsg" role="alert">${gate.msg?esc(gate.msg):''}</div></div>
     <div class="acts"><button class="btn acc full btn-go" data-act="gateYes">${t('lg.accept')}</button>
     <button class="btn-no" data-act="gateNo">${t('lg.decline')}</button></div></section>`}
 // v43: the Today tile row (Plans, History, Pair a watch, Settings) is gone: it repeated the bottom tabs.
 // Pair a watch stays in Settings > Watch and in the workout's ⋯ menu.
-let gate={doc:null,msg:'',chk:false,open:false};
+let gate={doc:null,msg:'',chk:false,age:false,open:false};
+// v52: two boxes on the welcome screen, the 18+ confirmation and the terms/health agreement. Both must be ticked before Accept.
+function gateRemember(){const c=$('#gateChk'),a=$('#gateAge');if(c)gate.chk=c.checked;if(a)gate.age=a.checked}
+const gateBoth=()=>{const c=$('#gateChk'),a=$('#gateAge');return !!(c&&c.checked&&a&&a.checked)};
 function renderGate(){const g=$('#gate');if(g)g.remove();document.body.classList.remove('gated')}
 /* Watch settings live on the account. Saving PUTs them; the watch reads them on its next sync. */
 const WS_KEYS=['chime','vibration','autoDetectSets','showHr','repDetect','saveActivity'];

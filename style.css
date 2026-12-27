@@ -408,6 +408,7 @@ html[dir="rtl"] .legalbox[open] summary .chev{transform:scaleX(-1) rotate(90deg)
 .legalbox .doclinks{margin:0 0 12px}
 .legalbox .ennote{margin:0 0 10px;color:var(--faint);font-size:calc(13px*var(--fs))}
 .welcome .gate-chk{margin:0;background:rgba(8,10,28,.3);border-color:rgba(255,255,255,.16)}
+.welcome .gate-age{margin-bottom:8px}.welcome .gate-age span{font-weight:700}
 .welcome .gate-msg{margin:6px 4px 0;min-height:0}.welcome .gate-msg:empty{display:none}
 .welcome .note{margin:0 0 8px}
 .welcome .acts{position:sticky;bottom:0;z-index:4;margin:0 -20px;padding:12px 20px max(14px,env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(22,48,130,0),rgba(22,48,130,.94) 34%)}

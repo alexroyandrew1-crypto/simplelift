@@ -1,10 +1,10 @@
 // Button handlers and the input listeners.
 'use strict';
 const ACT={
- legalDoc:b=>{const c=$('#gateChk');if(c){gate.chk=c.checked;gate.open=true}go('legal',{doc:b.dataset.doc})},
+ legalDoc:b=>{if($('#gateChk')){gateRemember();gate.open=true}go('legal',{doc:b.dataset.doc})},
  gateBack:()=>{gate.doc=null;if(stack.length)back();else{route={v:'home',p:{}};afterNav()}},
- gateYes:()=>{const c=$('#gateChk');if(!c||!c.checked){gate.chk=!!(c&&c.checked);gate.msg=t('lg.tick');render();return}
-   localStorage.setItem(TERMS_KEY,JSON.stringify({v:LEGAL.v,at:new Date().toISOString()}));gate={doc:null,msg:'',chk:false,open:false};render()},
+ gateYes:()=>{if(!gateBoth()){gateRemember();gate.msg=t('lg.tick');render();return}
+   localStorage.setItem(TERMS_KEY,JSON.stringify({v:LEGAL.v,at:new Date().toISOString()}));gate={doc:null,msg:'',chk:false,age:false,open:false};render()},
  gateNo:()=>{gate.msg=t('lg.declined');render()},
  resume:()=>go('session'),start:b=>startWorkout(+b.dataset.i),
  goPlans:()=>tab('plans'),goToday:()=>tab('home'),goHistory:()=>tab('history'),goSettings:()=>tab('settings'),
@@ -241,11 +241,11 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(b&&!b.disabled&&ACT[b.dataset.act])ACT[b.dataset.act](b,e)});
 // v45: remember whether "Review terms and privacy" is open across re-renders (toggle does not bubble, so capture it).
 document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='legalBox')gate.open=e.target.open},true);
-document.addEventListener('change',e=>{if(e.target.id==='gateChk'){gate.chk=e.target.checked;return}if(e.target.id==='customColor'){draft.days[route.p.i].color=e.target.value;render()}
+document.addEventListener('change',e=>{if(e.target.id==='gateChk'||e.target.id==='gateAge'){gateRemember();return}if(e.target.id==='customColor'){draft.days[route.p.i].color=e.target.value;render()}
   if(e.target.id==='langSel')ACT.setLang(e.target);
   const kb=e.target.dataset&&e.target.dataset.bind;if(kb){const p=kb.split('.');if(p[0]==='ex'&&(p[2]==='name'||p[2]==='alt')&&draft&&draft.days[route.p.i]){const ex=draft.days[route.p.i].exercises[+p[1]];if(ex)ex.name=p[2]==='name'?exJoin(I18N.exKey(e.target.value),exAltPart(ex.name)):exJoin(exPrimary(ex.name),e.target.value.trim()?I18N.exKey(e.target.value.trim()):'')}}});
 document.addEventListener('input',e=>{
-  if(e.target.id==='gateChk'){gate.chk=e.target.checked;if(e.target.checked){gate.msg='';const m=$('#gateMsg');if(m)m.textContent=''}return}
+  if(e.target.id==='gateChk'||e.target.id==='gateAge'){gateRemember();if(gateBoth()){gate.msg='';const m=$('#gateMsg');if(m)m.textContent=''}return}
   if(e.target.id==='dim'){const v=+e.target.value;$('#dimv').textContent=v+'%';setBg({dim:v/100});return}
   if(e.target.id==='aiText'){$('#injHint').innerHTML=injHint(e.target.value);if(ai&&AI_STEPS[ai.step])ai.a[AI_STEPS[ai.step].extras?'injuries':AI_STEPS[ai.step].key]=e.target.value;saveFlow();return}
   if(e.target.id==='pasteText'&&route.v==='paste'){route.p.text=e.target.value;saveFlow();return}
