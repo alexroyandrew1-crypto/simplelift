@@ -114,7 +114,8 @@ function phEntryHTML(){
   const n=phCount;
   return '<button type="button" class="ph-entry" id="phEntry" data-act="phOpen"><span class="ph-entry-ico" aria-hidden="true">'+PH_CAM+'</span><span class="ph-entry-lab">'+esc(t('ph.title'))+'</span>'+
     (n>0?'<span class="ph-entry-n" aria-label="'+esc(t('ph.count',{n}))+'">'+esc(num(n))+'</span>':'')+'<span class="chev ph-entry-chev" aria-hidden="true">›</span></button>'}
-if(typeof VIEWS!=='undefined'&&VIEWS.history){const base=VIEWS.history;VIEWS.history=p=>base(p)+phEntryHTML()}
+// The row belongs to the main Progress overview only: a tracked exercise opened inside Progress (history with p.ex) hides it.
+if(typeof VIEWS!=='undefined'&&VIEWS.history){const base=VIEWS.history;VIEWS.history=p=>{const html=base(p);const exDetail=!!(p&&p.ex&&p.kind!=='workouts');return exDetail?html:html+phEntryHTML()}}
 async function phSyncEntry(){const before=phCount;await phLoad();phSync();const el=$('#phEntry');if(el&&route.v==='history'&&phCount!==before)el.outerHTML=phEntryHTML()}
 
 /* ---------- photos page ---------- */

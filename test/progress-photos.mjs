@@ -113,6 +113,24 @@ async function main(){
  check(entry&&/Progress photos/.test(entry.text)&&entry.svg&&entry.chev&&!entry.count&&entry.tabs===0,'row is subtle: camera icon, label, chevron, no count when empty, not a tab');
  await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));await sleep(200);
  await page.screenshot({path:path.join(SHOTS,'progress-bottom-390.png')});
+ // 1b. the row is only on the main Progress overview, not inside a tracked exercise or a tracked workout detail
+ const hasEntry=()=>page.evaluate(()=>({v:route.v,p:route.p,entry:!!document.querySelector('#phEntry'),text:/Progress photos/.test(document.querySelector('#view').innerText)}));
+ await page.evaluate(()=>go('history',{kind:'exercises',ex:'Barbell Bench Press'}));await sleep(500);
+ let d=await hasEntry();
+ check(d.v==='history'&&d.p.ex==='Barbell Bench Press'&&!d.entry&&!d.text,'Progress photos row is hidden inside a tracked exercise: '+JSON.stringify(d));
+ await page.screenshot({path:path.join(SHOTS,'exercise-detail-no-photos-390.png'),fullPage:true});
+ await page.evaluate(()=>go('history',{kind:'exercises'}));await sleep(500);
+ d=await hasEntry();
+ check(d.entry,'Progress photos row is back on the main Progress screen (Tracked exercises): '+JSON.stringify(d));
+ await page.evaluate(()=>go('history',{kind:'workouts'}));await sleep(500);
+ d=await hasEntry();
+ check(d.entry,'Progress photos row shows on the main Progress screen (Tracked workouts): '+JSON.stringify(d));
+ await page.evaluate(()=>go('hist',{id:'h1'}));await sleep(500);
+ d=await hasEntry();
+ check(d.v==='hist'&&!d.entry&&!d.text,'Progress photos row is hidden inside a tracked workout detail: '+JSON.stringify(d));
+ await page.evaluate(()=>go('history',{kind:'exercises'}));await sleep(500);
+ d=await hasEntry();
+ check(d.entry,'Progress photos row shows again after leaving the workout detail: '+JSON.stringify(d));
  // 2. open page, empty state
  await page.evaluate(()=>{window.scrollTo(0,0)});
  await page.click('#phEntry');await sleep(600);
