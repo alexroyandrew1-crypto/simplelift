@@ -1026,6 +1026,7 @@ I18N.add('id',{
 "sx.needName": "Ketik atau pilih latihan dulu.",
 "sx.added": "{name} ditambahkan ke latihan ini",
 "sx.addedPlan": "{name} ditambahkan ke latihan ini dan rencana Anda",
+"h.activeInPlan": "Di rencana aktif",
 "__ex": {
 "Barbell Bench Press": "Bench press barbel",
 "Incline Barbell Bench Press": "Bench press barbel miring",

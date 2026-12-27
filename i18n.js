@@ -1175,6 +1175,7 @@ const D={en:{
 "h.pickExercises": "Choose any exercise from your plans. Each one keeps its own record.",
 "h.chooseExercises": "Choose exercises",
 "h.chooseWorkouts": "Choose workouts",
+"h.activeInPlan": "Active in plan",
 "h.selectedCount": "{n} selected",
 "h.allWorkouts": "All",
 "h.noPlanEx": "Add exercises to a plan to track them.",

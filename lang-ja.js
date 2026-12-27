@@ -1026,6 +1026,7 @@ I18N.add('ja',{
 "sx.needName": "先に種目を入力するか選択してください。",
 "sx.added": "{name}をこのワークアウトに追加しました",
 "sx.addedPlan": "{name}をこのワークアウトとプランに追加しました",
+"h.activeInPlan": "使用中のプランに含む",
 "__ex": {
 "Barbell Bench Press": "バーベルベンチプレス",
 "Incline Barbell Bench Press": "インクラインバーベルベンチプレス",

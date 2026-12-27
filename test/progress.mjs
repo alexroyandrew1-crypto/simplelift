@@ -282,6 +282,83 @@ async function main() {
     check(!(await wl()).held && (await wl()).live === 0, 'discarding the workout releases the lock');
     await pa.close();
 
+    // v52: Progress pickers list the active plan's workouts/exercises first with an "Active in plan" note
+    {
+      const langFiles = ['i18n.js'].concat(fs.readdirSync(ROOT).filter(f => /^lang-\w+\.js$/.test(f)));
+      const bad = langFiles.filter(f => {
+        const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
+        const k = src.indexOf('"h.activeInPlan": "'), x = src.indexOf('"__ex": {');
+        const v = (src.match(/^"h\.activeInPlan": "([^"]+)"/m) || [])[1];
+        return k < 0 || !v || (x >= 0 && k > x) || (f !== 'i18n.js' && v === 'Active in plan');
+      });
+      check(langFiles.length === 16 && !bad.length, '"Active in plan" exists in all 16 languages, before __ex' + (bad.length ? ' bad: ' + bad.join(',') : ''));
+
+      const OLD = {id: 'p0', name: 'Old split', created: 0, next: 0, days: [
+        {id: 'o1', name: 'Upper', rest: false, exercises: [{id: 'x1', name: 'Overhead Press', sets: 3, repMin: 6, repMax: 8, weight: 95, rest: 120, note: ''}, {id: 'x2', name: 'bench press', sets: 3, repMin: 6, repMax: 8, weight: 135, rest: 120, note: ''}]},
+        {id: 'o2', name: 'Lower', rest: false, exercises: [{id: 'x3', name: 'Deadlift', sets: 3, repMin: 5, repMax: 5, weight: 225, rest: 120, note: ''}]},
+        {id: 'o3', name: 'Rest', rest: true, exercises: []}]};
+      const seedPlans = async (pg, plans, activeId) => {
+        await pg.evaluate((plans, activeId, hist) => {
+          localStorage.clear();
+          localStorage.setItem('simplelift_terms', JSON.stringify({v: LEGAL.v, at: new Date().toISOString()}));
+          localStorage.setItem('simplelift_lang', 'en'); localStorage.setItem('simplelift_lang_toast', 'en');
+          localStorage.setItem('simplelift_v1', JSON.stringify({version: 1, settings: {units: 'lb', unitsChosen: true}, plans, activePlanId: activeId, history: hist, active: null, updatedAt: 1}));
+        }, plans, activeId, sampleLog());
+        await pg.reload({waitUntil: 'domcontentloaded'});
+        await pg.waitForFunction(() => document.querySelector('#view') && document.querySelector('#view').children.length > 0);
+        await pg.click('#tabs button[data-tab="history"]'); await pg.waitForSelector('.seg [data-act="trackKind"]');
+      };
+      const readRows = (pg, act) => pg.evaluate(a => [...document.querySelectorAll('.sheet .h-pick-row[data-act="' + a + '"]')].map(r => ({name: r.dataset.name, note: (r.querySelector('.h-pick-active') || {}).textContent || '', on: r.getAttribute('aria-pressed')})), act);
+      const closeSheet = async pg => { await pg.evaluate(() => document.querySelector('.sheet [data-sv="0"]').click()); await pg.waitForFunction(() => !document.querySelector('.sheet-bg')); };
+      const pk = await openApp(browser, {hist: sampleLog()});
+      await seedPlans(pk, [OLD, PLAN], 'p1'); // old plan stored first, so without sorting its items would lead
+
+      await pk.evaluate(() => document.querySelector('.seg [data-act="trackKind"][data-v="workouts"]').click());
+      await pk.waitForSelector('[data-act="openDayPicker"]');
+      await pk.evaluate(() => document.querySelector('[data-act="openDayPicker"]').click());
+      await pk.waitForSelector('.sheet [data-act="trackDay"]');
+      let rows = await readRows(pk, 'trackDay');
+      check(rows.map(r => r.name).join('|') === 'Push|Pull|Legs|Upper|Lower', 'Choose workouts: active-plan days first in plan order, other-plan days below (' + rows.map(r => r.name).join('|') + ')');
+      check(rows.slice(0, 3).every(r => r.note === 'Active in plan') && rows.slice(3).every(r => !r.note), 'Choose workouts: "Active in plan" note only on active-plan days (' + rows.map(r => r.name + ':' + (r.note || '-')).join(', ') + ')');
+      check(!rows.some(r => r.name === 'Rest'), 'Choose workouts: rest days are not listed');
+      await pk.screenshot({path: path.join(ART, 'picker-workouts-active.png')});
+      const before = rows.map(r => r.name).join('|');
+      await pk.evaluate(() => document.querySelector('.sheet [data-act="trackDay"][data-name="Upper"]').click()); await sleep(150);
+      rows = await readRows(pk, 'trackDay');
+      check(rows.map(r => r.name).join('|') === before && rows.find(r => r.name === 'Upper').on === 'true' && !!await pk.$('.sheet [data-act="trackDay"]'), 'Choose workouts: checking a row keeps the sheet open and the order unchanged');
+      await pk.evaluate(() => document.querySelector('.sheet [data-act="trackDay"][data-name="Upper"]').click()); await sleep(100);
+      await closeSheet(pk);
+
+      await pk.evaluate(() => document.querySelector('.seg [data-act="trackKind"][data-v="exercises"]').click());
+      await pk.waitForSelector('[data-act="openExPicker"]');
+      await pk.evaluate(() => document.querySelector('[data-act="openExPicker"]').click());
+      await pk.waitForSelector('.sheet [data-act="trackEx"]');
+      rows = await readRows(pk, 'trackEx');
+      const names = rows.map(r => r.name.toLowerCase());
+      check(names.slice(0, 3).join('|') === 'bench press|barbell row|squat' && names.slice(3).sort().join('|') === 'deadlift|overhead press', 'Choose exercises: active-plan exercises first in plan order, others below (' + names.join('|') + ')');
+      check(rows.slice(0, 3).every(r => r.note === 'Active in plan') && rows.slice(3).every(r => !r.note), 'Choose exercises: "Active in plan" note only on active-plan exercises (' + rows.map(r => r.name + ':' + (r.note || '-')).join(', ') + ')');
+      await pk.screenshot({path: path.join(ART, 'picker-exercises-active.png')});
+      const beforeEx = names.join('|');
+      await pk.evaluate(() => document.querySelectorAll('.sheet [data-act="trackEx"]')[3].click()); await sleep(150);
+      rows = await readRows(pk, 'trackEx');
+      check(rows.map(r => r.name.toLowerCase()).join('|') === beforeEx && rows[3].on === 'true', 'Choose exercises: checking a row keeps the order unchanged');
+      // layout at 390 px: note sits under the name, clear of the checkbox
+      const lay = await pk.evaluate(() => { const r = document.querySelector('.sheet .h-pick-row .h-pick-active').closest('.h-pick-row'); const n = r.querySelector('.h-pick-active').getBoundingClientRect(), nm = r.querySelector('.h-pick-name>span').getBoundingClientRect(), c = r.querySelector('.h-pick-chk').getBoundingClientRect(); return {below: n.top >= nm.bottom - 1, clear: n.right <= c.left, vw: innerWidth, over: document.documentElement.scrollWidth > innerWidth}; });
+      check(lay.below && lay.clear && !lay.over, 'Choose exercises: note sits under the name and clear of the checkbox at ' + lay.vw + ' px (' + JSON.stringify(lay) + ')');
+      await closeSheet(pk);
+
+      // no active plan: nothing is marked and the list keeps its normal order
+      await seedPlans(pk, [OLD, PLAN], null);
+      await pk.evaluate(() => document.querySelector('.seg [data-act="trackKind"][data-v="workouts"]').click());
+      await pk.waitForSelector('[data-act="openDayPicker"]');
+      await pk.evaluate(() => document.querySelector('[data-act="openDayPicker"]').click());
+      await pk.waitForSelector('.sheet [data-act="trackDay"]');
+      rows = await readRows(pk, 'trackDay');
+      check(rows.map(r => r.name).join('|') === 'Upper|Lower|Push|Pull|Legs' && rows.every(r => !r.note), 'Choose workouts: with no active plan nothing is marked and the order is unchanged (' + rows.map(r => r.name).join('|') + ')');
+      await closeSheet(pk);
+      await pk.close();
+    }
+
     // Android wrapper: the KeepAwake plugin is used (FLAG_KEEP_SCREEN_ON) and the Wake Lock API is left alone
     const pn = await browser.newPage();
     await pn.evaluateOnNewDocument(() => { /* swe/sign-in: existing tests act as a signed-in user (sign-in is required now); test/signin.mjs covers the signed-out gate */

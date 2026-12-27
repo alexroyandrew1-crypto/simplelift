@@ -1026,6 +1026,7 @@ I18N.add('ko',{
 "sx.needName": "먼저 운동을 입력하거나 선택하세요.",
 "sx.added": "{name}을(를) 이번 운동에 추가했습니다",
 "sx.addedPlan": "{name}을(를) 이번 운동과 플랜에 추가했습니다",
+"h.activeInPlan": "사용 중인 플랜에 포함",
 "__ex": {
 "Barbell Bench Press": "바벨 벤치프레스",
 "Incline Barbell Bench Press": "인클라인 바벨 벤치프레스",

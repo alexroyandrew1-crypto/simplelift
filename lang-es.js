@@ -1047,6 +1047,7 @@ I18N.add('es',{
 "sx.needName": "Escribe o elige primero un ejercicio.",
 "sx.added": "{name} añadido a este entrenamiento",
 "sx.addedPlan": "{name} añadido a este entrenamiento y a tu plan",
+"h.activeInPlan": "En el plan activo",
 "__ex": {
 "Barbell Bench Press": "Press de banca con barra",
 "Incline Barbell Bench Press": "Press de banca inclinado con barra",

@@ -1089,6 +1089,7 @@ I18N.add('ru',{
 "sx.needName": "Сначала введите или выберите упражнение.",
 "sx.added": "{name} добавлено в эту тренировку",
 "sx.addedPlan": "{name} добавлено в эту тренировку и в ваш план",
+"h.activeInPlan": "В активном плане",
 "__ex": {
 "Barbell Bench Press": "Жим штанги лёжа",
 "Incline Barbell Bench Press": "Жим штанги на наклонной скамье",

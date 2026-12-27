@@ -1047,6 +1047,7 @@ I18N.add('pt',{
 "sx.needName": "Digite ou escolha um exercício primeiro.",
 "sx.added": "{name} adicionado a este treino",
 "sx.addedPlan": "{name} adicionado a este treino e ao seu plano",
+"h.activeInPlan": "No plano ativo",
 "__ex": {
 "Barbell Bench Press": "Supino reto com barra",
 "Incline Barbell Bench Press": "Supino inclinado com barra",

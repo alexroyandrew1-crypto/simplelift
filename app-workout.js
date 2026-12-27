@@ -107,6 +107,11 @@ function todayHTML(plan){
 function uniqueNames(list){const out=[];list.forEach(n=>{const s=String(n||'').trim();if(!s)return;if(!out.some(x=>x.toLowerCase()===s.toLowerCase()))out.push(s)});return out}
 function planDayNames(){const names=[];(db().plans||[]).forEach(p=>(p.days||[]).forEach(d=>{if(!d.rest)names.push(d.name)}));return uniqueNames(names)}
 function planExerciseNames(){const names=[];(db().plans||[]).forEach(p=>(p.days||[]).forEach(d=>(d.exercises||[]).forEach(e=>names.push(e.name))));return uniqueNames(names)}
+// v52: Progress pickers put the active plan's workouts/exercises first, marked "Active in plan".
+function activePlanDayNames(){const p=Store.activePlan();if(!p)return[];return uniqueNames((p.days||[]).filter(d=>!d.rest).map(d=>d.name))}
+function activePlanExerciseNames(){const p=Store.activePlan();if(!p)return[];const names=[];(p.days||[]).forEach(d=>{if(!d.rest)(d.exercises||[]).forEach(e=>names.push(e.name))});return uniqueNames(names)}
+function inActivePlan(n,active){const k=String(n||'').trim().toLowerCase();return active.some(a=>a.toLowerCase()===k)}
+function activePlanFirst(all,active){if(!active.length)return all;const top=[];active.forEach(a=>{const hit=all.find(n=>n.toLowerCase()===a.toLowerCase());if(hit&&!top.includes(hit))top.push(hit)});return top.concat(all.filter(n=>!inActivePlan(n,active)))} // active items in plan order, the rest keep their order
 function trackPrefs(){const s=db().settings&&db().settings.track;return{days:s&&Array.isArray(s.days)?s.days.slice():[],exercises:s&&Array.isArray(s.exercises)?s.exercises.slice():[]}}
 function saveTrack(next){db().settings.track={days:next.days.slice(),exercises:next.exercises.slice()};Store.save()}
 function exSeries(name){const key=String(name||'').toLowerCase(),rows=[];

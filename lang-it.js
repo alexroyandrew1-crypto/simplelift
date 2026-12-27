@@ -1047,6 +1047,7 @@ I18N.add('it',{
 "sx.needName": "Prima scrivi o scegli un esercizio.",
 "sx.added": "{name} aggiunto a questo allenamento",
 "sx.addedPlan": "{name} aggiunto a questo allenamento e al tuo piano",
+"h.activeInPlan": "Nel piano attivo",
 "__ex": {
 "Barbell Bench Press": "Panca piana con bilanciere",
 "Incline Barbell Bench Press": "Panca inclinata con bilanciere",

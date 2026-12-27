@@ -1026,6 +1026,7 @@ I18N.add('zh',{
 "sx.needName": "请先输入或选择一个动作。",
 "sx.added": "已将{name}添加到本次训练",
 "sx.addedPlan": "已将{name}添加到本次训练和你的计划",
+"h.activeInPlan": "当前计划中",
 "__ex": {
 "Barbell Bench Press": "杠铃平板卧推",
 "Incline Barbell Bench Press": "杠铃上斜卧推",

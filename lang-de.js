@@ -1047,6 +1047,7 @@ I18N.add('de',{
 "sx.needName": "Gib zuerst eine Übung ein oder wähle eine aus.",
 "sx.added": "{name} zu diesem Training hinzugefügt",
 "sx.addedPlan": "{name} zu diesem Training und deinem Plan hinzugefügt",
+"h.activeInPlan": "Im aktiven Plan",
 "__ex": {
 "Barbell Bench Press": "Bankdrücken mit der Langhantel",
 "Incline Barbell Bench Press": "Schrägbankdrücken mit der Langhantel",

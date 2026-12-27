@@ -1047,6 +1047,7 @@ I18N.add('hi',{
 "sx.needName": "पहले कोई व्यायाम लिखें या चुनें।",
 "sx.added": "{name} इस वर्कआउट में जोड़ा गया",
 "sx.addedPlan": "{name} इस वर्कआउट और आपके प्लान में जोड़ा गया",
+"h.activeInPlan": "सक्रिय प्लान में",
 "__ex": {
 "Barbell Bench Press": "बारबेल बेंच प्रेस",
 "Incline Barbell Bench Press": "इंक्लाइन बारबेल बेंच प्रेस",

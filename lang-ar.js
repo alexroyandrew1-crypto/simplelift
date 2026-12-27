@@ -1131,6 +1131,7 @@ I18N.add('ar',{
 "sx.needName": "اكتب تمرينًا أو اختره أولًا.",
 "sx.added": "تمت إضافة {name} إلى هذا التمرين",
 "sx.addedPlan": "تمت إضافة {name} إلى هذا التمرين وخطتك",
+"h.activeInPlan": "في الخطة النشطة",
 "__ex": {
 "Barbell Bench Press": "ضغط البنش بالبار",
 "Incline Barbell Bench Press": "ضغط البنش المائل بالبار",

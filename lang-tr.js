@@ -1047,6 +1047,7 @@ I18N.add('tr',{
 "sx.needName": "Önce bir egzersiz yazın veya seçin.",
 "sx.added": "{name} bu antrenmana eklendi",
 "sx.addedPlan": "{name} bu antrenmana ve planınıza eklendi",
+"h.activeInPlan": "Aktif programda",
 "__ex": {
 "Barbell Bench Press": "Barbell bench press",
 "Incline Barbell Bench Press": "Eğimli barbell bench press",
