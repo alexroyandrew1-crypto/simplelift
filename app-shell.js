@@ -29,6 +29,8 @@ function convertAllUnits(from,to){if(from===to)return;
   if(typeof draft!=='undefined'&&draft&&clone.draft){Object.keys(draft).forEach(k=>delete draft[k]);Object.assign(draft,clone.draft)}}
 const fmtDate=t=>new Date(t).toLocaleDateString(I18N.locale(),{weekday:'short',month:'short',day:'numeric'});
 const tA=(k,v)=>esc(t(k,v)); // translated text for HTML attributes
+// Animated SVG icon: arm curling a dumbbell (used across all AI loading states)
+function aiCurlIcon(sz){const c='ai-curl'+(sz?' ai-curl-'+sz:'');return '<svg class="'+c+'" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M9 10 C7 19 8 29 14 38" stroke="currentColor" stroke-width="6.8" stroke-linecap="round"/><path class="curl-bicep" d="M12.5 19 Q19.5 19 18 29" stroke="currentColor" stroke-width="3.8" stroke-linecap="round"/><g class="curl-arm"><path d="M14 38 L32 28" stroke="currentColor" stroke-width="5.2" stroke-linecap="round"/><circle cx="35.5" cy="26" r="8.2" stroke="currentColor" stroke-width="3.6"/><circle cx="35.5" cy="26" r="2.2" fill="currentColor"/></g></svg>'}
 // v42: a short optional note on a set (e.g. "switched to dumbbell bench"). Plain text, one line, at most 140 characters.
 // Always shown through esc(); the watches and the SL1 / live snapshot formats never carry it.
 const SET_NOTE_MAX=140;

@@ -85,7 +85,7 @@ ai(){
     const qB=`<button class="big ${locked?'acc':'ghost'}" data-act="aiQuick">⚡ ${t('wiz.quick')}<small>${t('wiz.instant')}</small></button>`;
     const pre=aiPrecheck()==='offline'?`<div class="card note">${esc(t('wiz.why.offline'))}</div>`:'';
     return head+`<h2>${t('wiz.ready')}</h2><div class="card recap"><div class="mut">${t('wiz.yourPlan')}</div><b>${esc(aiGoalLine(ai.a))}</b><ul class="recap-list">${aiRecap(ai.a).map(([k,v])=>`<li><span>${esc(k)}</span><b>${esc(v)}</b></li>`).join('')}</ul></div>
-    ${busy?`<div class="card center busy"><div class="spin"></div><b>${t('wiz.building')}</b><div class="mut mt1">${t('wiz.takes')}</div><button class="btn full" data-act="aiCancel">${t('cancel')}</button></div>`
+    ${busy?`<div class="card center busy"><div class="ai-curl-wrap">${aiCurlIcon('lg')}</div><b>${t('wiz.building')}</b><div class="mut mt1">${t('wiz.takes')}</div><button class="btn full" data-act="aiCancel">${t('cancel')}</button></div>`
     :`${pre}${ai.msg?`<div class="card note">${esc(ai.msg)}</div>`:''}${locked?qB+aiB:aiB+qB}<div class="wiz-back"><button class="btn full" data-act="aiPrev">${t('back')}</button></div>`}`}
   if(S[ai.step].extras){ // one optional screen: focus, injuries, rep style, alternates
     const grp=x=>{const raw=ai.a[x.key],val=x.multi?(Array.isArray(raw)?raw:raw?[raw]:[]):raw,on=v=>x.multi?val.includes(v):val==v,hint=x.hint?t('qh.'+x.key):'';
@@ -172,7 +172,7 @@ paste(){
   <input type="file" id="picFile" accept="image/*" multiple hidden><input type="file" id="camFile" accept="image/*" capture="environment" hidden>
   <div id="picTray">${trayHTML()}</div>
   ${note}
-  <div id="ocrBox" class="card" hidden aria-live="polite"><div class="between"><b id="ocrMsg">${t('p.reading')}</b><span id="ocrPct" class="mut"></span></div><div class="progress"><i id="ocrBar" style="width:0"></i></div><div class="mut" id="ocrSub">${t('p.onPhone')}</div><button class="btn full" id="ocrCancel" data-act="ocrCancel" hidden>${t('cancel')}</button></div>
+  <div id="ocrBox" class="card" hidden aria-live="polite"><div class="between"><span class="ai-ocr-h"><span id="ocrCurl" hidden>${aiCurlIcon('sm')}</span><b id="ocrMsg">${t('p.reading')}</b></span><span id="ocrPct" class="mut"></span></div><div class="progress"><i id="ocrBar" style="width:0"></i></div><div class="mut" id="ocrSub">${t('p.onPhone')}</div><button class="btn full" id="ocrCancel" data-act="ocrCancel" hidden>${t('cancel')}</button></div>
   <label for="pasteText">${t('p.text')}</label>
   <textarea id="pasteText" rows="14" placeholder="${tA('p.ph').replace(/\n/g,'&#10;')}">${esc(route.p.text||'')}</textarea>${(route.p.text||'').trim()?`<div class="right"><button class="linkbtn" data-act="flowRestart" data-f="paste">↺ ${t('wiz.startOver')}</button></div>`:''}
   <div class="mut mt2">${t('p.tip')}</div>

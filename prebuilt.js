@@ -133,9 +133,12 @@ const PB = (() => {
 
   function aiBox() {
     const A = S.ai, left = aiLeft();
-    let h = '<div class="card pb-ai"><div class="between"><b>✨ ' + esc(tt('pb.ai.title', null, 'Edit with AI')) + '</b><span class="pb-tag">' + esc(tt('pb.ai.left', { n: left, cap: AI_EDIT_DAILY_CAP }, left + ' of ' + AI_EDIT_DAILY_CAP + ' AI edits left today')) + '</span></div>' +
+    const curl = typeof aiCurlIcon === 'function' ? aiCurlIcon('sm') : '…';
+    const curlMd = typeof aiCurlIcon === 'function' ? aiCurlIcon('md') : '';
+    let h = '<div class="card pb-ai"><div class="between pb-ai-head"><b class="pb-ai-title">✨ ' + esc(tt('pb.ai.title', null, 'Edit with AI')) + '</b><span class="pb-tag pb-ai-cap">' + esc(tt('pb.ai.left', { n: left, cap: AI_EDIT_DAILY_CAP }, left + ' of ' + AI_EDIT_DAILY_CAP + ' AI edits left today')) + '</span></div>' +
       '<div class="pb-ai-row"><input id="pbAiText" type="text" maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="' + esc(tt('pb.ai.ph', null, 'e.g. swap squats for leg press')) + '" value="' + esc(S.aiText) + '"' + (S.busy || left <= 0 ? ' disabled' : '') + '>' +
-      '<button type="button" class="pb-send" data-act="pbAiSend" aria-label="' + esc(tt('pb.ai.send', null, 'Send')) + '"' + (S.busy || left <= 0 ? ' disabled' : '') + '>' + (S.busy ? '…' : '➤') + '</button></div>';
+      '<button type="button" class="pb-send' + (S.busy ? ' busy' : '') + '" data-act="pbAiSend" aria-label="' + esc(tt('pb.ai.send', null, 'Send')) + '"' + (S.busy || left <= 0 ? ' disabled' : '') + '>' + (S.busy ? curl : '➤') + '</button></div>' +
+      (S.busy ? '<div class="ai-working" role="status" aria-live="polite">' + curlMd + '<span>' + esc(tt('pb.ai.working', null, 'Updating your plan…')) + '</span></div>' : '');
     if (left <= 0) h += '<div class="mut mt2">' + esc(tt('pb.ai.capHit', null, 'No AI edits left today. You can still edit the plan by hand.')) + '</div>';
     if (S.err) h += '<div class="warn-txt mt2" role="alert">' + esc(S.err) + '</div>';
     if (A) {

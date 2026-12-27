@@ -1,6 +1,7 @@
 // Simple Lift UI strings: tr. Missing keys fall back to English (i18n.js).
 I18N.add('tr',{
 "working": "İşleniyor…",
+"pb.ai.working": "Planın güncelleniyor…",
 "err.generic": "Bir şeyler ters gitti.",
 "cancel": "İptal",
 "set.rate": "Simple Lift'i puanla",

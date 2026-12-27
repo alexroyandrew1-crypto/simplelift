@@ -1,6 +1,7 @@
 // Simple Lift UI strings: it. Missing keys fall back to English (i18n.js).
 I18N.add('it',{
 "working": "Elaborazione…",
+"pb.ai.working": "Aggiornamento del piano…",
 "err.generic": "Qualcosa è andato storto.",
 "cancel": "Annulla",
 "set.rate": "Valuta Simple Lift",

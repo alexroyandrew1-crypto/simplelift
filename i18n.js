@@ -21,6 +21,7 @@ const K={pick:'simplelift_lang',geo:'simplelift_geo',toast:'simplelift_lang_toas
 const GEO_TIMEOUT=4000;
 const D={en:{
 "working": "Working…",
+"pb.ai.working": "Updating your plan…",
 "err.generic": "Something went wrong.",
 "cancel": "Cancel",
 "set.rate": "Rate Simple Lift",

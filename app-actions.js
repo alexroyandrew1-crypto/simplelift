@@ -121,7 +121,7 @@ const ACT={
    const keep={_new:draft._new,_issues:draft._issues,_ai:draft._ai};draft=Object.assign(r.plan,keep);draft._cr={changes:r.changes,notUnderstood:r.notUnderstood};render();
    setTimeout(()=>document.querySelector('#crText')?.closest('details').scrollIntoView({block:'start'}),30)},
  parse:async b=>{const t=$('#pasteText').value;if(!t.trim()){toast(window.t('p.first'));return}route.p.text=t;
-   b.disabled=true;const r=await parseTextPlan(t);b.disabled=false;if(!r.plan.days.length){info(window.t('p.noneTitle'),window.t('p.noneMsg'));return}
+   const prev=b.innerHTML;b.disabled=true;b.innerHTML=aiCurlIcon('sm')+' <span>'+esc(window.t('working'))+'</span>';const r=await parseTextPlan(t);b.disabled=false;b.innerHTML=prev;if(!r.plan.days.length){info(window.t('p.noneTitle'),window.t('p.noneMsg'));return}
    openDraft(r.plan);draft._new=1;draft._ai=lastAI;draft._issues=issuesOf(r);draft._flow='paste';go('editor')},
  ai:()=>{const f=flowGet();ai=f.ai&&f.ai.a?{step:Math.min(+f.ai.step||0,AI_STEPS.length),a:f.ai.a}:freshAI();go('ai')},
  flowRestart:async b=>{const isAI=b.dataset.f==='ai';if(!await ask(t('wiz.startOver'),t('wiz.startOverMsg'),t('wiz.startOver'),'bad',t('cancel')))return;

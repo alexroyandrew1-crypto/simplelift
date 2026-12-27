@@ -1,6 +1,7 @@
 // Simple Lift UI strings: hi. Missing keys fall back to English (i18n.js).
 I18N.add('hi',{
 "working": "प्रोसेस हो रहा है…",
+"pb.ai.working": "आपका प्लान अपडेट हो रहा है…",
 "err.generic": "कुछ गड़बड़ हो गई।",
 "cancel": "रद्द करें",
 "set.rate": "Simple Lift को रेट करें",

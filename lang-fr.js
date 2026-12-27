@@ -1,6 +1,7 @@
 // Simple Lift UI strings: fr. Missing keys fall back to English (i18n.js).
 I18N.add('fr',{
 "working": "En cours…",
+"pb.ai.working": "Mise à jour de votre programme…",
 "err.generic": "Une erreur s'est produite.",
 "cancel": "Annuler",
 "set.rate": "Noter Simple Lift",

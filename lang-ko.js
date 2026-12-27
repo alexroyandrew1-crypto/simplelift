@@ -1,6 +1,7 @@
 // Simple Lift UI strings: ko. Missing keys fall back to English (i18n.js).
 I18N.add('ko',{
 "working": "처리 중…",
+"pb.ai.working": "플랜을 업데이트하는 중…",
 "err.generic": "문제가 발생했어요.",
 "cancel": "취소",
 "set.rate": "Simple Lift 평가하기",

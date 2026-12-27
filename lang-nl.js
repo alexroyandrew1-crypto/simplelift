@@ -1,6 +1,7 @@
 // Simple Lift UI strings: nl. Missing keys fall back to English (i18n.js).
 I18N.add('nl',{
 "working": "Bezig…",
+"pb.ai.working": "Je schema wordt bijgewerkt…",
 "err.generic": "Er ging iets mis.",
 "cancel": "Annuleren",
 "set.rate": "Simple Lift beoordelen",

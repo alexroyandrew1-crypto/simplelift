@@ -1,6 +1,7 @@
 // Simple Lift UI strings: ja. Missing keys fall back to English (i18n.js).
 I18N.add('ja',{
 "working": "処理中…",
+"pb.ai.working": "プランを更新しています…",
 "err.generic": "問題が発生しました。",
 "cancel": "キャンセル",
 "set.rate": "Simple Lift を評価",

@@ -1,6 +1,7 @@
 // Simple Lift UI strings: zh. Missing keys fall back to English (i18n.js).
 I18N.add('zh',{
 "working": "处理中…",
+"pb.ai.working": "正在更新你的计划…",
 "err.generic": "出了点问题。",
 "cancel": "取消",
 "set.rate": "为 Simple Lift 评分",

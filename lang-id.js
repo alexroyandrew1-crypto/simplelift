@@ -1,6 +1,7 @@
 // Simple Lift UI strings: id. Missing keys fall back to English (i18n.js).
 I18N.add('id',{
 "working": "Memproses…",
+"pb.ai.working": "Memperbarui rencanamu…",
 "err.generic": "Terjadi kesalahan.",
 "cancel": "Batal",
 "set.rate": "Beri rating Simple Lift",
