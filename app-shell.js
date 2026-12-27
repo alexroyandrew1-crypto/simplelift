@@ -119,6 +119,11 @@ const tw=(k,v)=>t(WATCH_ENABLED?k:k+'.nw',v);
 const WATCH_VIEWS=['watch','pair','watchSettings'];
 const TITLES={legal:'lg.legal',home:'tab.today',plans:'tab.plans',day:'title.editDay',ai:'title.newPlan',paste:'title.paste',watch:'title.watch',account:'title.account',pair:'title.pair',chooser:'title.newPlan',session:'title.workout',history:'tab.history',hist:'title.workout',settings:'tab.settings',watchSettings:'title.watchSettings'};
 const ROOT={legal:'settings',home:'home',session:'home',plans:'plans',editor:'plans',day:'plans',chooser:'plans',ai:'plans',paste:'plans',history:'history',hist:'history',settings:'settings',account:'settings',pair:'settings',watch:'settings',watchSettings:'settings'};
+// Which screen is showing: the view, plus the Settings section / legal document, which are separate screens.
+function screenKey(v){const p=route.p||{};return v==='settings'?'settings:'+(p.sec||''):v==='legal'?'legal:'+(p.doc||''):v}
+function stripScrolls(m){const out=[];m.querySelectorAll('*').forEach(el=>{if(el.scrollLeft||el.scrollTop)out.push([childPath(el,m),el.scrollLeft,el.scrollTop])});return out}
+function childPath(el,root){const p=[];while(el&&el!==root){const par=el.parentNode;p.push([...par.children].indexOf(el));el=par}return p.reverse().join('.')}
+function restoreStripScrolls(m,keep){for(const [path,x,y] of keep){let el=m;for(const i of path.split('.')){el=el&&el.children[+i]}if(el){if(x)el.scrollLeft=x;if(y)el.scrollTop=y}}}
 function render(){
   if(window.SL_WEB_LOCK){if(window.WebLock)WebLock.paint();return} // website/PWA: branded Google Play page instead of the app
   if(!WATCH_ENABLED&&(WATCH_VIEWS.includes(route.v)||(route.v==='settings'&&route.p.sec==='devices'))){route={v:'settings',p:{}};stack=[]}
@@ -132,8 +137,20 @@ function render(){
   $('#back').style.visibility=stack.length?'visible':'hidden';
   const root=v==='watch'&&db().active?'home':ROOT[v];
   document.querySelectorAll('#tabs button').forEach(b=>{const on=b.dataset.tab===root;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
-  const m=$('#view');m.style.animation='none';m.offsetHeight;m.style.animation='';
-  m.innerHTML=VIEWS[v](route.p);
+  const m=$('#view');
+  // v52: the fade-in is for opening a screen. Re-drawing the same screen (a settings toggle, a privacy switch,
+  // a filter pill) must not replay it, or the whole page flashes. Keep scroll positions of inner strips too.
+  const scr=screenKey(v),same=render.scr===scr&&m.childNodes.length>0;render.scr=scr;
+  if(same){
+    m.style.animation='none';
+    const y=window.scrollY,keep=stripScrolls(m);
+    m.innerHTML=VIEWS[v](route.p);
+    restoreStripScrolls(m,keep);
+    if(window.scrollY!==y)scrollTo(0,y);
+  }else{
+    m.style.animation='none';m.offsetHeight;m.style.animation='';
+    m.innerHTML=VIEWS[v](route.p);
+  }
   resumeRest();renderGate();saveFlow();armBack();updateNet();
   if(typeof cdAfterRender==='function')cdAfterRender(); // v48: cardio stopwatch clock
   if(typeof KeepAwake!=='undefined')KeepAwake.sync(); // v45: screen stays on while a workout is open
