@@ -160,6 +160,7 @@ function liftExperience(){const x=db().settings&&db().settings.experience;if(x==
 function suggest(e){const l=Store.lastFor(e.name,e.oldId,!!e._exact),start=e.weight===''||e.weight==null?'':+e.weight;
   return{w:start,last:l&&l.sets.length?l:null,wAt:()=>start}}
 const createOpts=()=>`<button class="big pb-entry" data-act="pbOpenFlow">📚 ${PB.tt('pb.card','Pre-built plans')}<span class="pb-new">${PB.tt('pb.new','NEW')}</span><small>${PB.tt('pb.cardH','Answer 5 quick questions to find one of 100+ ready-made weekly plans')}</small></button>
+  <button class="big pc-entry" data-act="planChat">💬 ${t('pc.title')}<small>${t('pc.hint')}</small></button>
   <button class="big" data-act="ai">🧭 ${t('co.guided')}<small>${t('co.guidedHint')}</small></button>
   <button class="big" data-act="newPlan">✎ ${t('co.own')}<small>${t('co.ownHint')}</small></button>
   <button class="big" data-act="paste">📷 ${t('co.copy')}<small>${t('co.copyHint')}</small></button>`;
@@ -181,10 +182,10 @@ function clearTray(){picTray.forEach(p=>URL.revokeObjectURL(p.url));picTray=[];r
 async function runOCR(files){files=Array.isArray(files)?files:[files];const n=files.length;const box=$('#ocrBox');box.hidden=false;const set=(p,m)=>{$('#ocrBar').style.width=Math.round(p*100)+'%';$('#ocrPct').textContent=Math.round(p*100)+'%';$('#ocrMsg').textContent=m+'…'};
   let note='';
   if(aiPrecheck()===''){
-    const ctl=picCtl=new AbortController();$('#ocrCancel').hidden=false;if($('#ocrCurl'))$('#ocrCurl').hidden=false;$('#ocrSub').textContent=t('p.sending');
+    const ctl=picCtl=new AbortController();$('#ocrCancel').hidden=false;box.classList.add('ai-reading');if($('#ocrDots'))$('#ocrDots').hidden=false;$('#ocrSub').textContent=t('p.sending');
     $('#ocrBar').style.width='35%';$('#ocrBar').classList.add('pulse');$('#ocrPct').textContent='';$('#ocrMsg').textContent=t('p.readingAI');
     let r=null;try{const imgs=[];for(const f of files)imgs.push(await imageToJpeg(f));r=await parseImagePlan(imgs,ctl.signal)}catch(e){lastAI={ai:false,note:photoNote('')}}
-    if(picCtl===ctl)picCtl=null;const b=$('#ocrBox');if(!b||route.v!=='paste')return;$('#ocrCancel').hidden=true;if($('#ocrCurl'))$('#ocrCurl').hidden=true;$('#ocrBar').classList.remove('pulse');
+    if(picCtl===ctl)picCtl=null;const b=$('#ocrBox');if(!b||route.v!=='paste')return;$('#ocrCancel').hidden=true;b.classList.remove('ai-reading');if($('#ocrDots'))$('#ocrDots').hidden=true;$('#ocrBar').classList.remove('pulse');
     if(r){openDraft(r.plan);draft._new=1;draft._ai=Object.assign({},lastAI,{photo:true});draft._issues=issuesOf(r);draft._flow='paste';go('editor');toast(t('p.readOK'));return}
     if(ctl.signal.aborted||(lastAI&&lastAI.cancelled)){b.hidden=true;toast(t('cancelled'));return}
     note=(lastAI&&lastAI.note)||photoNote('');$('#ocrSub').textContent=t('p.onPhone')}

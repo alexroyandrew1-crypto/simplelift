@@ -40,8 +40,9 @@ async function aiRequest(path,body,signal){
     if(ctl&&signal){if(signal.aborted)ctl.abort();else signal.addEventListener('abort',()=>ctl.abort())}
     const r=await fetch(API_URL.replace(/\/+$/,'')+path,{method:'POST',signal:ctl&&ctl.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+a.token},body:JSON.stringify(Object.assign({},body,{lang:typeof I18N==='object'?I18N.lang():'en'}))}).finally(()=>t&&clearTimeout(t));
     const j=await r.json().catch(()=>({}));
+    if(r.ok&&j&&path==='/ai/plan-chat'&&body.action==='chat'&&typeof j.reply==='string'&&j.reply.trim()){lastAI=aiNote(j.remaining,null);return{ok:true,j}}
     if(r.ok&&j&&j.plan&&Array.isArray(j.plan.days)){lastAI=aiNote(j.remaining,null);return{ok:true,j}}
-    if(j.error==='not_paid'&&Sync.set)Sync.set({plan:'free'});lastAI=aiNote(j.remaining,r.status===429&&j.error==='limit'?'limit':j.error==='not_paid'?'paid':j.error==='unverified'?'verify':r.status===401?'signin':j.error==='ai_unavailable'?'':'bad');return{ok:false}
+    if(j.error==='not_paid'&&Sync.set)Sync.set({plan:'free'});lastAI=aiNote(j.remaining,r.status===429&&j.error==='limit'?'limit':j.error==='not_paid'?'paid':j.error==='unverified'?'verify':r.status===401?'signin':j.error==='ai_unavailable'?'':'bad');return path==='/ai/plan-chat'?{ok:false,j}:{ok:false}
   }catch(e){lastAI=aiNote(null,typeof navigator!=='undefined'&&navigator.onLine===false?'offline':'bad');return{ok:false}}}
 // Server plan (already validated + clamped there) -> exact Store plan shape. Library names are used when they match; missing rest -> library default.
 function aiToPlan(p,extra){

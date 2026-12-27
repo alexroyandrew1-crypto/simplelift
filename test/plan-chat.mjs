@@ -1,0 +1,267 @@
+// Chat with AI: New plan -> conversation -> Build plan -> preview -> start.
+import {createRequire} from 'module';
+import http from 'http';
+import fs from 'fs';
+import path from 'path';
+import os from 'os';
+import {fileURLToPath} from 'url';
+import {chromePath} from './browser-env.mjs';
+
+const require = createRequire(import.meta.url);
+const puppeteer = require('puppeteer-core');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const SHOTS = process.env.PLAN_CHAT_SHOTS || '';
+const types = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.json':'application/json'};
+const server = http.createServer((req,res)=>{
+  let u=decodeURIComponent(req.url.split('?')[0]); if(u==='/')u='/index.html';
+  const f=path.join(ROOT,u);
+  if(!f.startsWith(ROOT)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){res.writeHead(404);res.end();return;}
+  res.writeHead(200,{'Content-Type':types[path.extname(f)]||'application/octet-stream','Cache-Control':'no-store'});
+  fs.createReadStream(f).pipe(res);
+});
+let failed=0;
+const check=(c,m)=>{if(!c){failed++;console.error('FAIL:',m);}else console.log('ok:',m);};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const ex=(name,sets=3,repMin=8,repMax=12,rest=90)=>({name,sets,repMin,repMax,rest,note:''});
+const rest=name=>({name,rest:true,estMinutes:0,exercises:[]});
+const plan={name:'3-Day Full Body',notes:'Full-body sessions with rest days in between.',days:[
+ {name:'Mon · Full Body A',rest:false,estMinutes:45,exercises:[ex('Goblet Squat'),ex('Dumbbell Bench Press'),ex('Dumbbell Row'),ex('Goblet Squat')]},
+ rest('Tue · Rest'),
+ {name:'Wed · Full Body B',rest:false,estMinutes:45,exercises:[ex('Dumbbell Romanian Deadlift'),ex('Dumbbell Shoulder Press'),ex('Plank',3,30,30,60)]},
+ rest('Thu · Rest'),
+ {name:'Fri · Full Body C',rest:false,estMinutes:45,exercises:[ex('Dumbbell Lunge'),ex('Dumbbell Bench Press'),ex('Dumbbell Curl')]},
+ rest('Sat · Rest'),rest('Sun · Rest')]};
+
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const browser=await puppeteer.launch({executablePath:chromePath(),headless:'new',userDataDir:fs.mkdtempSync(path.join(os.tmpdir(),'sl-planchat-')),args:['--no-sandbox','--disable-dev-shm-usage','--disable-gpu']});
+try{
+ const page=await browser.newPage();
+ const errors=[];
+ page.on('pageerror',e=>errors.push(String(e)));
+ await page.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});
+ await page.evaluateOnNewDocument((plan)=>{
+   window.__calls=[];window.__hold=false;window.__fail=false;window.__release=null;
+   window.__quota={chat:{remaining:25,limit:25},build:{remaining:5,limit:5},resetsAt:new Date(Date.now()+864e5).toISOString()};
+   window.fetch=async(url,opts={})=>{
+     const u=String(url);
+     if(u.endsWith('/ai/plan-chat')&&(!opts.method||opts.method==='GET'))return new Response(JSON.stringify({quota:window.__quota}),{status:200});
+     if(u.endsWith('/ai/plan-chat')||u.endsWith('/ai/plan')||u.endsWith('/ai/parse')){
+       const b=JSON.parse(opts.body||'{}');window.__calls.push({u,b});
+       if(window.__hold)await new Promise(r=>{window.__release=r;});
+       if(window.__fail){window.__fail=false;return new Response(JSON.stringify({error:'ai_failed'}),{status:502});}
+       let j;
+       if(u.endsWith('/ai/parse'))j={plan,unparsed:[],remaining:10};
+       else if(u.endsWith('/ai/plan')){
+         const p=JSON.parse(JSON.stringify(plan));p.days[0].exercises[0].name='Leg Press';j={plan:p,remaining:10};
+       }else if(b.action==='build')j={plan,remaining:10};
+       else{
+         const users=b.messages.filter(m=>m.role==='user').length;
+         j=users===1?{reply:'Great goal! How many days a week can you train, and what equipment do you have?',ready:false}
+           :{reply:'Sounds good: build muscle, 3 days a week, dumbbells only, 45 minutes per session. Tap Build plan whenever you are ready.',ready:true};
+       }
+       if(u.endsWith('/ai/plan-chat')){window.__quota[b.action].remaining--;j.quota=window.__quota;}
+       return new Response(JSON.stringify(j),{status:200,headers:{'Content-Type':'application/json'}});
+     }
+     return new Response('{}',{status:200});
+   };
+   window.Capacitor={isNativePlatform:()=>true,getPlatform:()=> 'android',Plugins:{PlayBilling:{restore:async()=>({code:0,purchases:[{purchaseToken:'t',productId:'simplelift_pro',acknowledged:true,autoRenewing:true,purchaseState:1}]}),getProducts:async()=>({code:0,products:[]}),acknowledge:async()=>({code:0}),addListener:()=>({remove(){}})}}};
+ },plan);
+ const port=server.address().port;
+ await page.goto('http://127.0.0.1:'+port+'/?dev=1',{waitUntil:'domcontentloaded'});
+ await page.evaluate(()=>{
+   localStorage.clear();
+   localStorage.setItem('simplelift_terms',JSON.stringify({v:LEGAL.v,at:new Date().toISOString()}));
+   localStorage.setItem('simplelift_auth',JSON.stringify({token:'a'.repeat(64),email:'user@example.com',verified:true,plan:'paid'}));
+   localStorage.setItem('simplelift_owner','user@example.com');
+   localStorage.setItem('simplelift_lang','en');localStorage.setItem('simplelift_lang_toast','en');
+   localStorage.setItem('simplelift_v1',JSON.stringify({version:1,settings:{units:'lb',unitsChosen:true},plans:[],activePlanId:null,history:[],active:null,updatedAt:1}));
+ });
+ await page.reload({waitUntil:'domcontentloaded'});await sleep(600);
+ const shot=async name=>{if(SHOTS){fs.mkdirSync(SHOTS,{recursive:true});await sleep(350);await page.screenshot({path:path.join(SHOTS,name)});}};
+ const route=()=>page.evaluate(()=>route.v);
+ const idle=()=>page.waitForFunction(()=>!pcState().busy,{timeout:5000});
+ const send=async(text,enter=false)=>{await page.type('#pcInput',text);if(enter)await page.keyboard.press('Enter');else await page.click('.pc-send');};
+
+ await page.evaluate(()=>{stack=[{v:'plans',p:{}}];go('chooser',{},false);});
+ check(await page.$eval('[data-act="planChat"]',e=>e.innerText.includes('Chat with AI')&&e.innerText.includes('Chat with an AI bot to design a plan')),'New plan shows Chat with AI card');
+ await shot('t5-01-new-plan-with-chat.png');
+ await page.click('[data-act="planChat"]');
+ check(await route()==='planChat','card opens chat');
+ await page.waitForFunction(()=>document.getElementById('pcQuota')&&document.getElementById('pcQuota').innerText.includes('25 of 25'));
+ check(await page.$eval('#pcQuota',e=>e.innerText.includes('25 of 25 messages left today')&&e.innerText.includes('5 of 5 plan builds left today')),'chat opens with daily remaining counts');
+ check(await page.$$eval('.pc-ai',e=>e.length===1&&e[0].innerText.includes('Hi!')),'opening coach message');
+ check(!await page.$('.pc-build'),'no Build plan before any message');
+
+ await page.click('.pc-send');
+ check(await page.evaluate(()=>window.__calls.length===0),'empty message is not sent');
+
+ await page.evaluate(()=>{window.__hold=true;});
+ await send('I want to build muscle.',true);
+ await page.waitForSelector('.pc-loading');
+ check(await page.$eval('.pc-loading',e=>e.querySelectorAll('.ai-dots i').length===3&&getComputedStyle(e.querySelector('.ai-dots i')).animationName==='sl-ai-dot'),'reply shows three bouncing dots');
+ check(await page.$eval('.pc-build',e=>e.disabled),'Build plan disabled while waiting');
+ await page.evaluate(()=>{window.__hold=false;window.__release();});await idle();
+ check(await page.evaluate(()=>!pcState().ready&&!!document.querySelector('.pc-build')),'Build plan available early after one user message');
+
+ await send('3 days a week, dumbbells only, 45 minutes.');await idle();
+ check(await page.evaluate(()=>pcState().ready),'AI marks conversation ready');
+ const layout=await page.evaluate(()=>{
+   const log=document.getElementById('pcLog').getBoundingClientRect();
+   const u=document.querySelector('.pc-user').getBoundingClientRect(),a=document.querySelector('.pc-ai').getBoundingClientRect();
+   const c=document.querySelector('.pc-compose').getBoundingClientRect(),n=document.getElementById('tabs').getBoundingClientRect();
+   return {right:u.right>a.right&&u.left>a.left,composer:c.bottom<=n.top+2&&c.bottom>0,overflow:document.documentElement.scrollWidth<=innerWidth,log:log.height};
+ });
+ check(layout.right,'user messages right, AI messages left');
+ check(layout.composer&&layout.overflow&&layout.log>100,'composer sits above navigation without horizontal overflow: '+JSON.stringify(layout));
+ check(await page.evaluate(()=>window.scrollY===0&&document.querySelector('.pc-top').getBoundingClientRect().top>=document.getElementById('top').getBoundingClientRect().bottom),'chat header stays below the app header');
+ check(await page.$eval('#pcQuota',e=>e.innerText.includes('23 of 25 messages left today')),'remaining message count updates after sending');
+ await shot('t5-02-ai-plan-chat.png');
+
+
+ await page.click('[data-act="aiReport"][data-kind="planChat"]');
+ check(!!await page.$('#aiReportSheet'),'Report AI opens existing report sheet');
+ check(await page.evaluate(()=>{const s=AIReport.snapshot('planChat');return String(s.output).includes('Sounds good')&&String(s.input).includes('build muscle');}),'report includes conversation');
+ await page.click('#airCancel');
+
+ await page.type('#pcInput','draft text');
+ await page.evaluate(()=>render());
+ check(await page.$eval('#pcInput',e=>e.value==='draft text'),'unsent text survives re-render');
+ await page.evaluate(()=>{document.getElementById('pcInput').value='';pcState().text='';window.__fail=true;});
+ await send('Add some core work.');await idle();
+ check(await page.evaluate(()=>!!document.querySelector('.pc-error')&&document.getElementById('pcInput').value==='Add some core work.'),'failed message is restored with an error');
+ await page.evaluate(()=>{document.getElementById('pcInput').value='';pcState().text='';});
+
+ await page.evaluate(()=>{window.__hold=true;});
+ await page.click('.pc-build');
+ await page.waitForSelector('.pc-build.busy');
+ check(await page.$eval('.pc-build',e=>e.querySelectorAll('.ai-dots i').length===3&&!document.querySelector('.pc-loading')),'Build plan button shows three bouncing dots');
+ await page.evaluate(()=>{window.__hold=false;window.__release();});await idle();
+ check(await route()==='planChatPreview','Build plan opens plan preview');
+ check(await page.$eval('#title',e=>e.textContent==='Plan preview'),'preview title');
+ const built=await page.evaluate(()=>({call:window.__calls.filter(c=>c.b.action==='build').pop().b,p:pcState().plan}));
+ check(built.call.messages.filter(m=>m.role==='user').length===2,'build sends the conversation');
+ check(built.p.days.length===7&&built.p.days[0].exercises.length===3&&built.p.days[0].exercises.every(e=>e.id&&e.weight===''),'preview plan is converted and deduplicated');
+ await shot('t5-04-ai-plan-chat-preview.png');
+
+ await page.click('[data-act="pcDay"][data-i="1"]');
+ check(await page.evaluate(()=>document.getElementById('view').innerText.includes('Rest day')),'preview switches days');
+ await page.click('[data-act="pcDay"][data-i="0"]');
+ await page.type('#pcEditInput','swap squats for leg press');
+ await page.evaluate(()=>{window.__hold=true;});
+ await page.click('[data-act="pcEdit"]');
+ check(await page.evaluate(()=>document.querySelectorAll('.pb-ai .ai-busy .ai-dots i').length===3&&!document.querySelector('.ai-working')),'chat preview AI edit shows dots inside its button');
+ await page.evaluate(()=>{window.__hold=false;window.__release();});await idle();
+ check(!!await page.$('[data-act="pcEditApply"]'),'Edit with AI shows proposed changes');
+ await page.click('[data-act="pcEditApply"]');
+ check(await page.evaluate(()=>pcState().plan.days[0].exercises[0].name==='Leg Press'),'AI edit applied');
+
+ await page.$eval('[data-act="pcHand"]',e=>e.scrollIntoView({block:'center'}));
+ await page.click('[data-act="pcHand"]');
+ check(await route()==='editor','manual editing opens editor');
+
+ await page.evaluate(()=>back());
+ check(await route()==='planChatPreview','back from unchanged editor returns to preview');
+
+ await page.click('[data-act="pcStart"]');
+ check(await page.evaluate(()=>route.v==='home'&&Store.activePlan()&&Store.activePlan().name==='3-Day Full Body'),'Start this plan saves and activates plan');
+ check(await page.evaluate(()=>pcState().messages.length===0),'chat cleared after starting plan');
+
+ // Escaping, Arabic layout, and translations.
+ await page.evaluate(()=>{go('chooser');ACT.planChat();});
+ await send('<img src=x onerror=alert(1)>');await idle();
+ check(await page.evaluate(()=>!document.querySelector('.pc-msg img')&&document.querySelector('.pc-user').textContent.includes('<img')),'message text is escaped');
+
+ const keys=await page.evaluate(()=>Object.keys(I18N.dict('en')).filter(k=>k.startsWith('pc.')));
+ const langs=fs.readdirSync(ROOT).filter(f=>/^lang-[a-z]+\.js$/.test(f)).map(f=>f.slice(5,7));
+ let missing=[];
+ for(const l of langs){
+   const src=fs.readFileSync(path.join(ROOT,'lang-'+l+'.js'),'utf8');
+   for(const k of keys)if(!src.includes(JSON.stringify(k)+':'))missing.push(l+':'+k);
+ }
+ check(keys.length>0&&langs.length===15&&missing.length===0,'all chat strings translated in 15 other languages '+missing.join(','));
+ await page.setViewport({width:360,height:740,deviceScaleFactor:2,isMobile:true,hasTouch:true});
+ await page.evaluate(async()=>{await I18N.load('ar');await I18N.use('ar');render();});
+ await sleep(200);
+ check(await page.evaluate(()=>document.documentElement.dir==='rtl'&&document.documentElement.scrollWidth<=innerWidth&&document.querySelector('.pc-build').textContent===t('pc.build')),'Arabic chat renders RTL at 360 px');
+ // Daily limits in the chat UI.
+ await page.evaluate(async()=>{await I18N.load('en');await I18N.use('en');});
+ await page.evaluate(()=>{
+   window.__quota.chat.remaining=1;window.__quota.build.remaining=0;
+   pcState().quota=JSON.parse(JSON.stringify(window.__quota));render();
+ });
+ check(await page.evaluate(()=>document.querySelector('.pc-build').disabled&&document.getElementById('pcQuota').innerText.includes("You've used all 5 plan builds")),'build limit disables building and explains why');
+ await page.evaluate(()=>{window.__quota.build.remaining=2;pcState().quota=JSON.parse(JSON.stringify(window.__quota));render();});
+ await send('One more question.');await idle();
+ check(await page.evaluate(()=>document.querySelector('.pc-send').disabled&&!document.querySelector('.pc-build').disabled&&document.getElementById('pcQuota').innerText.includes("You've used all 25 chat messages")),'message limit disables sending but still allows building');
+ const beforeLimit=await page.evaluate(()=>window.__calls.length);
+ await send('Another message.',true);
+ check(await page.evaluate(()=>window.__calls.length)===beforeLimit,'Enter does not send after the message limit');
+
+ // Other AI flows use the same dots.
+ await page.evaluate(async()=>{await I18N.load('en');await I18N.use('en');});
+ await page.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});
+ await page.evaluate(()=>{
+   const m=Prebuilt.search(Prebuilt.normAnswers({})).plans[0];
+   PB.S.id=m.id;PB.S.week=1;PB.S.day=0;PB.S.aiText='make it 3 days upper/lower with 90s rest';
+   PB.S.busy=false;PB.S.err='';PB.S.ai=null;PB.S.undo=null;
+   stack=[];go('pbPlan',{},false);
+   window.__hold=true;
+   pbAiSend();
+   document.querySelector('.pb-ai').scrollIntoView({block:'center'});
+ });
+ await page.waitForSelector('.pb-send.busy .ai-dots');
+ check(await page.evaluate(()=>{
+   const box=document.querySelector('.pb-ai'),h=box.querySelector('.pb-ai-title');
+   return box.querySelectorAll('.pb-send .ai-dots i').length===3&&!box.querySelector('.ai-working')&&h.getBoundingClientRect().height<30;
+ }),'Edit with AI shows dots only inside submit button and keeps single-line header');
+ if(SHOTS){
+   await page.evaluate(()=>{
+     document.querySelector('.pb-ai').scrollIntoView({block:'center'});
+     const toastEl=document.getElementById('toast');if(toastEl){toastEl.className='';toastEl.textContent='';}
+     document.querySelectorAll('.ai-dots i').forEach((el,i)=>{const a=el.getAnimations()[0];if(a){a.pause();a.currentTime=[300,150,0][i]+150*i;}});
+   });
+ }
+ await shot('t5-03-edit-ai-dots.png');
+ await page.evaluate(()=>{window.__hold=false;window.__release();});
+ await page.waitForFunction(()=>!PB.S.busy);
+
+ await page.evaluate(()=>{ai=freshAI();ai.step=AI_STEPS.length;ai.busy=true;go('ai');});
+ check(await page.evaluate(()=>document.querySelectorAll('.busy .ai-dots i').length===3),'guided plan builder shows three dots');
+ await page.evaluate(()=>{ai.busy=false;ai=null;});
+
+ await page.evaluate(()=>{go('paste');document.getElementById('pasteText').value='Bench press 3x8';window.__hold=true;ACT.parse(document.querySelector('[data-act="parse"]'));});
+ await page.waitForSelector('[data-act="parse"] .ai-dots');
+ check(await page.evaluate(()=>document.querySelectorAll('[data-act="parse"] .ai-dots i').length===3),'text parser shows three dots');
+ await page.evaluate(()=>{window.__hold=false;window.__release();});
+ await page.waitForFunction(()=>route.v==='editor');
+
+ await page.evaluate(()=>{
+   go('paste');window.__hold=true;
+   window.__origJpeg=imageToJpeg;
+   imageToJpeg=async()=> 'data:image/jpeg;base64,AA==';
+   const f=window.fetch;
+   window.fetch=async(url,opts)=>{
+     if(String(url).endsWith('/ai/parse-image')){
+       await new Promise(r=>{window.__release=r;});
+       return new Response(JSON.stringify({error:'ai_failed'}),{status:502});
+     }
+     return f(url,opts);
+   };
+   runOCR([new File(['x'],'x.jpg',{type:'image/jpeg'})]);
+ });
+ await page.waitForFunction(()=>typeof window.__release==='function'&&document.querySelector('#ocrBox.ai-reading'));
+ check(await page.evaluate(()=>{
+   const d=document.getElementById('ocrDots');
+   return !d.hidden&&d.querySelectorAll('.ai-dots i').length===3&&getComputedStyle(document.querySelector('#ocrBox .progress')).display==='none';
+ }),'photo AI import shows three dots without a progress bar');
+
+ await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'reduce'}]);
+ check(await page.evaluate(()=>getComputedStyle(document.querySelector('#ocrDots .ai-dots i')).animationName==='none'),'reduced motion disables dot animation');
+ await page.evaluate(()=>{picCtl.abort();window.__hold=false;window.__release();imageToJpeg=window.__origJpeg;});
+ await sleep(200);
+
+ check(errors.length===0,'no page errors '+errors.join(' | '));
+}finally{
+ await browser.close();server.close();
+}
+process.exit(failed?1:0);

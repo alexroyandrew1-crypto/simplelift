@@ -11,12 +11,13 @@ const passesFor = env => Math.max(1, Math.min(3, +(env.PBKDF2_PASSES || 2))); //
 const CODE_LIFE = 10 * 6e4;             // email codes: 10 minutes
 const CODE_TRIES = 5;                    // wrong guesses before a code is burned
 // Per IP unless rateLimit is given a key. There is no global pairing cap: one caller must not be able to block pairing for everyone.
-const LIMITS = { aiReport: [10, 3600], planshare: [30, 3600], planshareGet: [300, 3600], mail1: [1, 60], mailH: [5, 3600], verify: [20, 900], reset: [20, 900], forgot: [10, 3600], register: [5, 3600], login: [10, 900], loginEmail: [10, 900], claim: [20, 900], claimAcct: [20, 900], pairreq: [10, 900], pairreqDev: [10, 900], delacct: [10, 900], google: [20, 900], authcfg: [120, 900], friendsRead: [240, 900], friendsWrite: [120, 900], friendReq: [20, 3600], friendReport: [10, 86400] }; // [max, windowSec]
+const LIMITS = { planChat: [30, 600], aiReport: [10, 3600], planshare: [30, 3600], planshareGet: [300, 3600], mail1: [1, 60], mailH: [5, 3600], verify: [20, 900], reset: [20, 900], forgot: [10, 3600], register: [5, 3600], login: [10, 900], loginEmail: [10, 900], claim: [20, 900], claimAcct: [20, 900], pairreq: [10, 900], pairreqDev: [10, 900], delacct: [10, 900], google: [20, 900], authcfg: [120, 900], friendsRead: [240, 900], friendsWrite: [120, 900], friendReq: [20, 3600], friendReport: [10, 86400] }; // [max, windowSec]
 const PAIR_FAIL_MAX = CODE_TRIES; // wrong pairing guesses per account and per code before that code is burned
 const PAIR_FAIL_WIN = 900;
 
 import { AI_MAX_TEXT, AI_MAX_TOKENS, AI_TIMEOUT_MS, SCHEMA, normPlan, normAnswers, normEdit, messages, costMicros, worstMicros, worstImageMicros, capMicros, AI_MAX_IMAGE_BODY, AI_MAX_IMAGE_BYTES, AI_MAX_IMAGES, IMAGE_MIMES, utcDay, resetsAt, aiLang } from './ai.js';
 import { HttpError } from './errors.js';
+import { normChat, chatMessages, checkChat, chatPlan, CHAT_SCHEMA } from './plan-chat.js';
 import { workersAiOn, providerMode, cfRun, coercePlan, parseJsonLoose, checkPlanShape, neuronsFor, neuronsToMicros, estimateUsage, isNeuronLimitError, cfDailyNeuronLimit, cfModel } from './workers-ai.js';
 import { googleVerify } from './play-billing.js';
 import { createShare, readShare, sharePage, assetLinks } from './plan-share.js';
@@ -277,13 +278,36 @@ function checkImage(img, mime) {
   return 'data:' + t + ';base64,' + b64;
 }
 
+// Separate daily allowances for Chat with AI. UTC days, like the other AI limits.
+const PLAN_CHAT_LIMITS = { chat: 25, build: 5 };
+const planChatKey = (id, action) => 'plan-chat:' + action + ':' + id;
+async function planChatQuota(env, id) {
+  const day = utcDay();
+  const rows = await env.DB.prepare('SELECT user_id,count FROM ai_usage WHERE day=? AND user_id IN (?,?)')
+    .bind(day, planChatKey(id, 'chat'), planChatKey(id, 'build')).all();
+  const used = k => +((rows.results || []).find(r => r.user_id === k) || {}).count || 0;
+  const q = { resetsAt: resetsAt() };
+  for (const action of ['chat', 'build']) {
+    const limit = PLAN_CHAT_LIMITS[action];
+    q[action] = { remaining: Math.max(0, limit - used(planChatKey(id, action))), limit };
+  }
+  return q;
+}
+
 async function aiCall(req, env, kind) {
   const a = await auth(req, env, 'web'); await requireVerified(env, a.userId);
   const pu = await env.DB.prepare('SELECT plan FROM users WHERE id=?').bind(a.userId).first();
   if (!pu || pu.plan !== 'paid') throw new HttpError(403, 'AI building is a paid extra; the built-in builder is free.', 'not_paid');
   const b = await body(req, kind === 'image' ? AI_MAX_IMAGE_BODY : 65536);
   let input;
-  if (kind === 'plan') { input = normAnswers(b.answers); const ed = normEdit(b.edit); if (ed) input.edit = ed; }
+  if (kind === 'plan-chat') {
+    if (!b || typeof b !== 'object' || Array.isArray(b) || (b.action !== 'chat' && b.action !== 'build')) throw new HttpError(400, 'Invalid action', 'bad_action');
+    input = normChat(b.messages);
+    if (!input) throw new HttpError(400, 'No messages', 'bad_messages');
+    await rateLimit(env, req, 'planChat', 'u:' + a.userId);
+    kind = b.action === 'chat' ? 'chat' : 'chat-build';
+  }
+  else if (kind === 'plan') { input = normAnswers(b.answers); const ed = normEdit(b.edit); if (ed) input.edit = ed; }
   else if (kind === 'image') {
     // one picture ({image}) or several ({images:[...]}, max AI_MAX_IMAGES); each is checked on its own
     if (Array.isArray(b.images)) {
@@ -305,16 +329,36 @@ async function aiCall(req, env, kind) {
   const day = utcDay(), lim = intVar(env.AI_DAILY_LIMIT, 5), glim = intVar(env.AI_GLOBAL_DAILY_LIMIT, 300);
   const inc = k => env.DB.prepare('INSERT INTO ai_usage(user_id,day,count) VALUES(?,?,1) ON CONFLICT(user_id,day) DO UPDATE SET count=count+1 RETURNING count').bind(k, day).first();
   const limit = () => new HttpError(429, 'Daily AI limit reached', 'limit', { remaining: 0, resetsAt: resetsAt() });
-  const u = await inc(a.userId);
-  if (u.count > lim) throw limit();
+  const chatAction = kind === 'chat' ? 'chat' : kind === 'chat-build' ? 'build' : null;
+  const usageKey = chatAction ? planChatKey(a.userId, chatAction) : a.userId;
+  const userLim = chatAction ? PLAN_CHAT_LIMITS[chatAction] : lim;
+  let u;
+  if (chatAction) {
+    u = await env.DB.prepare('INSERT INTO ai_usage(user_id,day,count) VALUES(?,?,1) ON CONFLICT(user_id,day) DO UPDATE SET count=count+1 WHERE count<? RETURNING count')
+      .bind(usageKey, day, userLim).first();
+    if (!u) throw new HttpError(429, chatAction === 'chat' ? 'Daily chat message limit reached' : 'Daily plan build limit reached', 'limit',
+      { remaining: 0, limitType: chatAction, resetsAt: resetsAt(), quota: await planChatQuota(env, a.userId) });
+  } else {
+    u = await inc(usageKey);
+    if (u.count > userLim) throw limit();
+  }
   const g = await inc('*global*');
-  if (g.count > glim) { await env.DB.prepare('UPDATE ai_usage SET count=count-1 WHERE user_id=? AND day=?').bind(a.userId, day).run(); throw limit(); }
-  const remaining = Math.max(0, lim - u.count);
-  const msgs = messages(kind, input, aiLang(b.lang)), schema = SCHEMA[kind === 'plan' ? 'plan' : 'parse'];
+  if (g.count > glim) {
+    await env.DB.prepare('UPDATE ai_usage SET count=count-1 WHERE user_id=? AND day=?').bind(usageKey, day).run();
+    if (chatAction) throw new HttpError(429, 'Daily AI limit reached', 'limit', { remaining: 0, limitType: 'global', resetsAt: resetsAt(), quota: await planChatQuota(env, a.userId) });
+    throw limit();
+  }
+  const remaining = Math.max(0, userLim - u.count);
+  const quota = chatAction ? await planChatQuota(env, a.userId) : null;
+  const isChat = kind === 'chat' || kind === 'chat-build';
+  const msgs = isChat ? chatMessages(kind, input, aiLang(b.lang)) : messages(kind, input, aiLang(b.lang));
+  const schema = kind === 'chat' ? CHAT_SCHEMA : SCHEMA[kind === 'plan' || kind === 'chat-build' ? 'plan' : 'parse'];
   const finish = (parsed, model, provider) => {
-    const out = normPlan(parsed);
+    if (kind === 'chat') return { ...checkChat(parsed), remaining, quota };
+    const out = kind === 'chat-build' ? chatPlan(parsed) : normPlan(parsed);
     const res = { plan: out, ai: true, model, provider, remaining };
-    if (kind !== 'plan') { const un = parsed && parsed.unparsed; res.unparsed = (Array.isArray(un) ? un : []).filter(x => typeof x === 'string').slice(0, 30).map(x => x.slice(0, 200)); }
+    if (chatAction) res.quota = quota;
+    if (kind !== 'plan' && kind !== 'chat-build') { const un = parsed && parsed.unparsed; res.unparsed = (Array.isArray(un) ? un : []).filter(x => typeof x === 'string').slice(0, 30).map(x => x.slice(0, 200)); }
     return res;
   };
 
@@ -338,7 +382,7 @@ async function aiCall(req, env, kind) {
         const usage = got.usage || estimateUsage(msgs, got.content, kind === 'image' ? input.length : 0);
         const neurons = neuronsFor(usage, env, got.model);
         let parsed = null;
-        try { parsed = checkPlanShape(coercePlan(parseJsonLoose(got.content))); normPlan(parsed); } catch { parsed = null; }
+        try { if (kind === 'chat') parsed = checkChat(parseJsonLoose(got.content)); else if (kind === 'chat-build') { parsed = parseJsonLoose(got.content); chatPlan(parsed); } else { parsed = checkPlanShape(coercePlan(parseJsonLoose(got.content))); normPlan(parsed); } } catch { parsed = null; }
         await cfRecord(env, day, neurons, 1, neuronsToMicros(neurons), !parsed && attempt === 1 && grok ? 1 : 0);
         if (parsed) return finish(parsed, got.model, 'workers-ai');
         invalid = true;
@@ -359,7 +403,7 @@ async function aiCall(req, env, kind) {
     r = await f(env.XAI_URL || 'https://api.x.ai/v1/chat/completions', { method: 'POST', signal: AbortSignal.timeout(AI_TIMEOUT_MS),
       headers: { Authorization: 'Bearer ' + env.XAI_API_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({ model, max_tokens: AI_MAX_TOKENS, temperature: 0.4, messages: msgs,
-        response_format: { type: 'json_schema', json_schema: { name: kind === 'plan' ? 'simple_lift_plan' : 'simple_lift_parse', strict: true, schema } } }) });
+        response_format: { type: 'json_schema', json_schema: { name: kind === 'chat' ? 'simple_lift_chat' : kind === 'plan' || kind === 'chat-build' ? 'simple_lift_plan' : 'simple_lift_parse', strict: true, schema } } }) });
     j = await r.json().catch(() => null);
   } catch (e) { console.error('ai fetch failed: ' + (e && e.name)); throw new HttpError(502, 'AI request failed', 'ai_failed', { remaining }); }
   // record spend for every billed response (even if the content is unusable)
@@ -462,6 +506,11 @@ const routes = {
   },
   'GET /admin/ai-status': async (req, env) => { await requireAdmin(req, env); return aiStatus(env); },
   'POST /ai/plan': (req, env) => aiCall(req, env, 'plan'),
+  'POST /ai/plan-chat': (req, env) => aiCall(req, env, 'plan-chat'),
+  'GET /ai/plan-chat': async (req, env) => {
+    const a = await auth(req, env, 'web'); await requireVerified(env, a.userId);
+    return { quota: await planChatQuota(env, a.userId) };
+  },
   'POST /ai/parse': (req, env) => aiCall(req, env, 'parse'),
   'POST /ai/parse-image': (req, env) => aiCall(req, env, 'image'),
   'GET /ai/budget': async (req, env) => {
@@ -606,6 +655,7 @@ const routes = {
     await deleteIfPresent(env, 'DELETE FROM live_session WHERE user_id=?', id);
     await deleteIfPresent(env, 'DELETE FROM watch_settings WHERE user_id=?', id);
     await deleteFriendsData(env, id); // Friends: profile, links, blocks, events, fist bumps, reports by this user
+    await env.DB.prepare('DELETE FROM ai_usage WHERE user_id IN (?,?)').bind(planChatKey(id, 'chat'), planChatKey(id, 'build')).run();
     await env.DB.batch(['tokens', 'data', 'pairs', 'results', 'codes', 'ai_usage', 'admin_log', 'users'].map(t =>
       env.DB.prepare(t === 'users' ? 'DELETE FROM users WHERE id=?' : `DELETE FROM ${t} WHERE user_id=?`).bind(id)));
     return { ok: true, deleted: true };

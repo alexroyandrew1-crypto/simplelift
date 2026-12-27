@@ -63,6 +63,6 @@ r = await W.fetch(new Request('https://api/plans/share/' + id), env); ok(r.statu
 const AI = await import(pathToFileURL(path.join(b, 'ai.js')).href);
 const ed = AI.normEdit({ instruction: 'swap squats for leg press', plan: { name: 'P', days: [{ name: 'A', exercises: [{ name: 'Squat', sets: 3, repMin: 8, repMax: 12, weight: 100 }] }] } });
 ok(ed && !JSON.stringify(ed).includes('weight'), 'normEdit keeps instruction and plan, drops weights');
-const m = AI.messages('plan', { edit: ed }); ok(/edit an existing/i.test(m[0].content) && m[1].content.includes('leg press'), 'edit prompt used when edit is present');
+const m = AI.messages('plan', { edit: ed }); ok(/updating an existing/i.test(m[0].content) && m[1].content.includes('leg press'), 'edit prompt used when edit is present');
 ok(AI.normEdit({ instruction: '' }) === null && AI.normEdit(undefined) === null, 'no edit -> normal plan generation');
 console.log(`${n} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

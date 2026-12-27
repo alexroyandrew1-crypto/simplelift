@@ -65,7 +65,7 @@ console.log('Workers AI primary');
   ok(cfSeen[0].req.messages[0].content.includes('"unparsed"'), 'parse schema used for pasted text');
 
   reset(); cfQueue = [good]; r = await call('/ai/plan', t, { edit: { instruction: 'swap squats for leg press', plan } });
-  ok(r.s === 200 && r.j.provider === 'workers-ai' && /edit an existing/.test(cfSeen[0].req.messages[0].content) && /leg press/.test(cfSeen[0].req.messages[1].content), 'edit with AI goes to Workers AI with the edit prompt');
+  ok(r.s === 200 && r.j.provider === 'workers-ai' && /updating an existing/.test(cfSeen[0].req.messages[0].content) && /leg press/.test(cfSeen[0].req.messages[1].content), 'edit with AI goes to Workers AI with the edit prompt');
 
   reset(); cfQueue = [{ choices: [{ message: { content: '```json\n' + JSON.stringify(plan) + '\n```' } }], usage }];
   const png = 'data:image/png;base64,' + Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(200)]).toString('base64');

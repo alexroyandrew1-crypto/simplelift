@@ -85,7 +85,7 @@ ai(){
     const qB=`<button class="big ${locked?'acc':'ghost'}" data-act="aiQuick">⚡ ${t('wiz.quick')}<small>${t('wiz.instant')}</small></button>`;
     const pre=aiPrecheck()==='offline'?`<div class="card note">${esc(t('wiz.why.offline'))}</div>`:'';
     return head+`<h2>${t('wiz.ready')}</h2><div class="card recap"><div class="mut">${t('wiz.yourPlan')}</div><b>${esc(aiGoalLine(ai.a))}</b><ul class="recap-list">${aiRecap(ai.a).map(([k,v])=>`<li><span>${esc(k)}</span><b>${esc(v)}</b></li>`).join('')}</ul></div>
-    ${busy?`<div class="card center busy"><div class="ai-curl-wrap">${aiCurlIcon('lg')}</div><b>${t('wiz.building')}</b><div class="mut mt1">${t('wiz.takes')}</div><button class="btn full" data-act="aiCancel">${t('cancel')}</button></div>`
+    ${busy?`<div class="card center busy"><div class="ai-dots-wrap">${aiDots('lg')}</div><b>${t('wiz.building')}</b><div class="mut mt1">${t('wiz.takes')}</div><button class="btn full" data-act="aiCancel">${t('cancel')}</button></div>`
     :`${pre}${ai.msg?`<div class="card note">${esc(ai.msg)}</div>`:''}${locked?qB+aiB:aiB+qB}<div class="wiz-back"><button class="btn full" data-act="aiPrev">${t('back')}</button></div>`}`}
   if(S[ai.step].extras){ // one optional screen: focus, injuries, rep style, alternates
     const grp=x=>{const raw=ai.a[x.key],val=x.multi?(Array.isArray(raw)?raw:raw?[raw]:[]):raw,on=v=>x.multi?val.includes(v):val==v,hint=x.hint?t('qh.'+x.key):'';
@@ -172,7 +172,7 @@ paste(){
   <input type="file" id="picFile" accept="image/*" multiple hidden><input type="file" id="camFile" accept="image/*" capture="environment" hidden>
   <div id="picTray">${trayHTML()}</div>
   ${note}
-  <div id="ocrBox" class="card" hidden aria-live="polite"><div class="between"><span class="ai-ocr-h"><span id="ocrCurl" hidden>${aiCurlIcon('sm')}</span><b id="ocrMsg">${t('p.reading')}</b></span><span id="ocrPct" class="mut"></span></div><div class="progress"><i id="ocrBar" style="width:0"></i></div><div class="mut" id="ocrSub">${t('p.onPhone')}</div><button class="btn full" id="ocrCancel" data-act="ocrCancel" hidden>${t('cancel')}</button></div>
+  <div id="ocrBox" class="card" hidden aria-live="polite"><div class="between"><span class="ai-ocr-h"><span id="ocrDots" hidden>${aiDots('sm')}</span><b id="ocrMsg">${t('p.reading')}</b></span><span id="ocrPct" class="mut"></span></div><div class="progress"><i id="ocrBar" style="width:0"></i></div><div class="mut" id="ocrSub">${t('p.onPhone')}</div><button class="btn full" id="ocrCancel" data-act="ocrCancel" hidden>${t('cancel')}</button></div>
   <label for="pasteText">${t('p.text')}</label>
   <textarea id="pasteText" rows="14" placeholder="${tA('p.ph').replace(/\n/g,'&#10;')}">${esc(route.p.text||'')}</textarea>${(route.p.text||'').trim()?`<div class="right"><button class="linkbtn" data-act="flowRestart" data-f="paste">↺ ${t('wiz.startOver')}</button></div>`:''}
   <div class="mut mt2">${t('p.tip')}</div>
@@ -279,3 +279,52 @@ watchSettings(){
   return watchSettingsForm();
 }};
 
+
+/* ---------- Chat with AI: conversational plan creation and preview ---------- */
+VIEWS.planChat=()=>{
+ const c=pcState(),pre=aiPrecheck(),hasUser=c.messages.some(m=>m.role==='user');
+ const loading=c.busy==='chat'?'<div class="pc-msg pc-ai pc-loading" role="status" aria-label="'+tA('pc.thinking')+'">'+aiDots('sm')+'</div>':'';
+ return '<div class="pc">'+
+  '<div class="pc-top"><span class="pc-coach"><span class="pc-dot" aria-hidden="true"></span>'+esc(t('pc.coach'))+'</span><span class="pc-tools">'+(c.messages.length?'<button type="button" class="linkbtn pc-subtle" data-act="pcReset">'+esc(t('wiz.startOver'))+'</button>':'')+AIReport.btn('planChat')+'</span></div>'+
+  '<div class="pc-log" id="pcLog" role="log" aria-live="polite" aria-label="'+tA('pc.title')+'">'+
+   '<div class="pc-msg pc-ai" dir="auto">'+esc(t('pc.welcome'))+'</div>'+
+   c.messages.map(m=>'<div class="pc-msg '+(m.role==='user'?'pc-user':'pc-ai')+'" dir="auto">'+esc(m.content)+'</div>').join('')+
+   loading+
+   (c.error?'<div class="pc-error warn-txt" role="alert">'+esc(c.error)+'</div>':'')+
+   (!c.error&&pre?'<div class="pc-error warn-txt">'+esc(pcError(pre))+'</div>':'')+
+  '</div>'+
+  '<div class="pc-bottom">'+'<div class="pc-quota" id="pcQuota">'+pcQuotaHTML(c)+'</div>'+
+   (c.plan&&!c.busy&&c.planCurrent?'<button type="button" class="btn full pc-view" data-act="pcView">'+esc(t('pb.preview'))+'</button>':'')+
+   (c.ready||hasUser?'<button type="button" class="btn acc full pc-build'+(c.busy==='build'?' busy':'')+'" data-act="pcBuild"'+(c.busy||(pcQuota(c)&&pcQuota(c).build.remaining<=0)?' disabled':'')+(c.busy==='build'?' aria-busy="true" aria-label="'+tA('wiz.building')+'">'+aiDots('sm'):'>'+esc(t('pc.build')))+'</button>':'')+
+   '<form class="pc-compose" id="pcForm" autocomplete="off">'+
+    '<input id="pcInput" type="text" maxlength="1500" autocomplete="off" enterkeyhint="send" dir="auto" aria-label="'+tA('pc.placeholder')+'" placeholder="'+tA('pc.placeholder')+'" value="'+esc(c.text)+'">'+
+    '<button type="submit" class="btn acc pc-send"'+(c.busy||(pcQuota(c)&&pcQuota(c).chat.remaining<=0)?' disabled':'')+'>'+esc(t('pc.send'))+'</button>'+
+   '</form>'+
+  '</div>'+
+ '</div>';
+};
+VIEWS.planChatPreview=()=>{
+ const c=pcState(),p=c.plan;
+ if(!p)return '<div class="card"><button type="button" class="btn full" data-act="back">'+esc(t('pc.title'))+'</button></div>';
+ if(!p.days[c.day])c.day=Math.max(0,p.days.findIndex(d=>!d.rest));
+ const d=p.days[c.day],A=c.edit;
+ const tabs=p.days.map((x,j)=>'<button type="button" class="daytab'+(j===c.day?' on':'')+(x.rest?' rest':'')+'" data-act="pcDay" data-i="'+j+'" role="tab" aria-selected="'+(j===c.day)+'">'+esc(x.name)+'</button>').join('');
+ const list=d.rest?'<div class="card center"><div class="mut">'+esc(t('day.rest'))+'</div></div>':
+  '<div class="card pb-ex">'+d.exercises.map(e=>'<div class="between lrow"><span>'+esc(I18N.exName(e.name))+(e.note?'<small class="pc-note">'+esc(e.note)+'</small>':'')+'</span><span class="right mut">'+e.sets+' × '+repTxt(e)+'<small class="pc-note">'+esc(t('rest'))+' '+esc(restTxt(e.rest||0))+'</small></span></div>').join('')+'</div>';
+ let edit;
+ if(c.busy==='edit')edit='<div class="pb-ai-row"><input id="pcEditInput" type="text" value="'+esc(c.editText)+'" aria-label="'+tA('pc.edit')+'" disabled><button type="button" class="btn acc ai-busy" disabled aria-busy="true" aria-label="'+tA('working')+'">'+aiDots('sm')+'</button></div>';
+ else if(A)edit='<div class="pb-prev"><div class="between"><b class="acc-txt">'+esc(t('pc.editPreview'))+'</b>'+AIReport.btn('planChatEdit')+'</div>'+
+   (A.note?'<div class="mut">'+esc(A.note)+'</div>':'')+
+   (A.lines.length?'<ul class="pb-diff-list">'+A.lines.map(l=>'<li>'+l+'</li>').join('')+'</ul>':'<div class="mut">'+esc(t('pc.noChange'))+'</div>')+
+   '<div class="pb-nav"><button type="button" class="btn acc" data-act="pcEditApply">'+esc(t('cr.apply'))+'</button><button type="button" class="btn" data-act="pcEditDiscard">'+esc(t('cancel'))+'</button></div></div>';
+ else edit='<div class="pb-ai-row"><input id="pcEditInput" type="text" maxlength="300" autocomplete="off" enterkeyhint="send" aria-label="'+tA('pc.edit')+'" placeholder="'+tA('pc.editPh')+'" value="'+esc(c.editText)+'"><button type="button" class="btn acc" data-act="pcEdit">'+esc(t('pc.send'))+'</button></div>';
+ return '<div class="pb"><div class="between"><div class="acc-txt pb-kicker">💬 '+esc(t('pc.title'))+'</div>'+AIReport.btn('planChatPreview')+'</div>'+
+  '<h2 class="pb-h" dir="auto">'+esc(p.name)+'</h2>'+
+  (p.notes?'<div class="mut pc-plan-notes" dir="auto">'+esc(p.notes)+'</div>':'')+
+  '<div class="daytabs pb-days mt3" role="tablist">'+tabs+'</div>'+list+
+  '<div class="card pb-ai"><b>✨ '+esc(t('pc.edit'))+'</b>'+edit+(c.editError?'<div class="warn-txt mt2" role="alert">'+esc(c.editError)+'</div>':'')+'</div>'+
+  '<div class="pb-start"><button type="button" class="btn acc full" data-act="pcStart"'+(c.busy||A?' disabled':'')+'>'+esc(t('pc.start'))+'</button>'+
+   '<button type="button" class="linkbtn" data-act="pcHand"'+(c.busy||A?' disabled':'')+'>✎ '+esc(t('pc.hand'))+'</button></div></div>';
+};
+TITLES.planChat='pc.title';TITLES.planChatPreview='pb.preview';
+ROOT.planChat='plans';ROOT.planChatPreview='plans';

@@ -19,7 +19,7 @@ const mkUser = (id, verified, plan = 'paid', email = id + '@x.com') => { const t
   sdb.run('INSERT INTO tokens(hash,user_id,kind,created,expires) VALUES(?,?,?,?,?)', [sha(tok), id, 'web', 1, Date.now() + 1e9]); return tok; };
 let n = 0, fail = 0; const ok = (c, m) => { if (c) { n++; console.log('  ✓', m); } else { fail++; console.log('  ✗', m); } };
 const good = { name: 'Push Pull Legs', notes: 'n', unknown: 1, days: [
-  { name: 'Mon · Push', rest: false, estMinutes: 55, exercises: [{ name: 'Barbell Bench Press', sets: 99, repMin: 10, repMax: 6, rest: 9999, note: 'x', evil: '<script>' }, ...Array(20).fill({ name: 'Cable Fly', sets: 3, repMin: 12, repMax: 15, rest: 60, note: '' })] },
+  { name: 'Mon · Push', rest: false, estMinutes: 55, exercises: [{ name: 'Barbell Bench Press', sets: 99, repMin: 10, repMax: 6, rest: 9999, note: 'x', evil: '<script>' }, ...Array.from({length:20},(_,i)=>({ name: 'Cable Fly ' + (i+1), sets: 3, repMin: 12, repMax: 15, rest: 60, note: '' }))] },
   { name: 'Tue · Rest', rest: true, estMinutes: 0, exercises: [] }, ...Array(9).fill({ name: 'X', rest: false, estMinutes: 30, exercises: [{ name: 'Squat', sets: 3, repMin: 5, repMax: 5, rest: 180, note: '' }] })], unparsed: ['?? line'] };
 let reply = { content: JSON.stringify(good), usage: { prompt_tokens: 1500, completion_tokens: 2000, total_tokens: 3500 }, status: 200 }, seen = null;
 const FETCH = async (url, o) => { seen = { url, o }; if (reply.throw) throw new Error('net');
@@ -160,7 +160,7 @@ console.log('language'); { const tl = mkUser('lang1', 1), eL = { ...env, AI_DAIL
   r = await call('/ai/parse', tl, { text: 'Bench 3x5', lang: 'klingon' }, eL); ok(r.s === 200 && !/LANGUAGE/.test(JSON.parse(seen.o.body).messages[0].content), 'unknown lang -> English (no error)');
   r = await call('/ai/plan', tl, answers, eL); ok(r.s === 200 && !/LANGUAGE/.test(JSON.parse(seen.o.body).messages[0].content), 'no lang -> unchanged English prompt'); }
 console.log('normPlan dedupe'); {
-  const dp = normPlan({ name: 'P', notes: '', days: [{ name: 'Push', rest: false, estMinutes: 30, exercises: [
+  const dp = AI.normPlan({ name: 'P', notes: '', days: [{ name: 'Push', rest: false, estMinutes: 30, exercises: [
     { name: 'Leg Press', sets: 3, repMin: 8, repMax: 12, rest: 60, note: '' },
     { name: 'leg press', sets: 3, repMin: 10, repMax: 12, rest: 60, note: '' },
     { name: 'Bench Press', sets: 3, repMin: 8, repMax: 10, rest: 90, note: '' }

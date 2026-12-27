@@ -12,12 +12,26 @@ const AIReport = (() => {
   const planSnap = p => p ? { name: p.name, days: (p.days || []).map(d => ({ name: d.name, rest: !!d.rest, exercises: d.rest ? [] : (d.exercises || []).map(e => ({ name: e.name, sets: e.sets, reps: e.repMin === e.repMax ? e.repMin : e.repMin + '-' + e.repMax, note: e.note || undefined })) })) } : null;
 
   // Small inline "Report" button. kind picks which AI output is snapshotted when tapped.
-  const btn = kind => '<button type="button" class="aireport linkbtn" data-act="aiReport" data-kind="' + esc(kind) + '">' + FLAG + ' ' + esc(tt('ai.report', 'Report')) + '</button>';
+  const btn = kind => '<button type="button" class="aireport linkbtn" data-act="aiReport" data-kind="' + esc(kind) + '">' + FLAG + ' ' + esc(kind === 'planChat' ? tt('pc.report', 'Report AI') : tt('ai.report', 'Report')) + '</button>';
 
   function snapshot(kind) {
     const s = { source: 'other', input: '', output: '' };
     try {
-      if (kind === 'editor' && typeof draft !== 'undefined' && draft) {
+      if ((kind === 'planChat' || kind === 'planChatPreview' || kind === 'planChatEdit') && typeof pcState === 'function') {
+        const c = pcState();
+        s.source = kind === 'planChatEdit' ? 'ai_edit_preview' : 'ai_builder';
+        if (kind === 'planChatEdit' && c.edit) {
+          s.input = { instruction: c.edit.text, plan: planSnap({ name: c.plan.name, days: c.edit.before }) };
+          s.output = planSnap(c.edit.plan);
+        } else {
+          s.input = c.messages.filter(m => m.role === 'user').map(m => m.content).join('\n');
+          s.output = kind === 'planChatPreview' ? planSnap(c.plan) : c.messages.filter(m => m.role === 'assistant').map(m => m.content).join('\n') || tt('pc.welcome', '');
+        }
+      } else if (kind === 'editor' && typeof draft !== 'undefined' && draft && draft._planChat && typeof pcState === 'function') {
+        s.source = 'ai_builder';
+        s.input = pcState().messages.filter(m => m.role === 'user').map(m => m.content).join('\n');
+        s.output = planSnap(draft);
+      } else if (kind === 'editor' && typeof draft !== 'undefined' && draft) {
         const A = draft._ai || {};
         s.source = draft._flow === 'ai' ? 'ai_builder' : A.photo ? 'ai_photo' : 'ai_paste';
         s.output = planSnap(draft);
