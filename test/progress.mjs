@@ -102,6 +102,10 @@ async function main() {
       order: [...document.querySelectorAll('#view > *')].map(e => e.id || e.className.split(' ')[0]).filter(x => /^(pgSummary|pinCard|pgRecords|pgTrends|sec|seg)$/.test(x))}));
     check(st.title === 'Progress' && st.tab === 'Progress', 'the tab and its header say Progress');
     check(st.order.join('>') === 'pgSummary>sec>pgRecords>sec>pgTrends>sec>seg', 'order: summary, records, trends, history (' + st.order.join('>') + ')');
+    st = await page.evaluate(() => ({tabs: [...document.querySelectorAll('.seg [data-act="trackKind"]')].map(b => b.textContent.trim()), sel: (document.querySelector('.seg [data-act="trackKind"][aria-selected="true"]') || {}).dataset?.v, exPicker: !!document.querySelector('[data-act="openExPicker"]'), dayPicker: !!document.querySelector('[data-act="openDayPicker"]')}));
+    check(st.tabs.join('|') === 'Tracked exercises|Tracked workouts', 'History tabs: Tracked exercises first (left), Tracked workouts second (' + st.tabs.join('|') + ')');
+    check(st.sel === 'exercises' && st.exPicker && !st.dayPicker, 'Progress opens on Tracked exercises by default (' + st.sel + ')');
+    await page.evaluate(s => document.querySelector(s).click(), '[data-act="trackKind"][data-v="workouts"]');
     st = await page.evaluate(() => { const S = pgStats(); return {streak: S.streak, best: S.best, goal: S.goal, n: S.n, recs: S.recs.length, bench: S.recs.find(r => r.name === 'Bench Press'), plank: S.recs.some(r => r.name === 'Plank')}; });
     check(Number.isInteger(st.streak) && Number.isInteger(st.best) && st.best >= st.streak, 'day streak and best are integers, and best is at least the current streak (' + st.streak + '/' + st.best + ')');
     check(st.goal === 3 && st.n === 1, 'the weekly goal is the plan\'s training days (3, the rest day is not counted); 1 workout this week');
@@ -142,7 +146,8 @@ async function main() {
     check(await page.evaluate(() => document.querySelector('#title').textContent === 'Workout' && !!document.querySelector('[data-act="delHist"]')), 'tapping a row opens the workout with its delete button');
     await page.click('#back');
     await page.waitForSelector('#pgSummary');
-    await page.evaluate(s => document.querySelector(s).click(), '[data-act="trackKind"][data-v="exercises"]');
+    await page.click('#tabs button[data-tab="home"]'); await page.click('#tabs button[data-tab="history"]'); await page.waitForSelector('#pgSummary');
+    check(await page.evaluate(() => document.querySelector('.seg [data-act="trackKind"][aria-selected="true"]').dataset.v === 'exercises'), 'leaving and reopening Progress resets to Tracked exercises');
     check(await page.evaluate(() => !!document.querySelector('#pgSummary') && !!document.querySelector('[data-act="openExPicker"]') && !document.querySelector('#view [data-act="trackEx"]')), 'Tracked exercises uses compact picker button (no inline wall of pills)');
     await page.evaluate(s => document.querySelector(s).click(), '[data-act="openExPicker"]');
     await page.waitForSelector('[data-act="trackEx"]');
@@ -166,6 +171,7 @@ async function main() {
       exercises: names.map((n, j) => ({name: n, sets: [{w: 50 + j * 10 + (4000 - i) / 40, r: 5}, {w: 50 + j * 10, r: 8}]}))});
     const pb = await openApp(browser, {hist: big, settings: {pins: names.slice(0, 3)}});
     await pb.click('#tabs button[data-tab="history"]'); await pb.waitForSelector('#pgSummary');
+    await pb.evaluate(s => document.querySelector(s).click(), '[data-act="trackKind"][data-v="workouts"]');
     st = await pb.evaluate(() => { const t0 = performance.now(); for (let i = 0; i < 3; i++) { render(); } return {ms: (performance.now() - t0) / 3, rows: document.querySelectorAll('.hrow').length, recs: document.querySelectorAll('#pgRecords .pgrec').length, all: !!document.querySelector('[data-act="recAll"]'), more: !!document.querySelector('[data-act="histMore"]')}; });
     check(st.ms < 600, 'a log of 4000 workouts renders the Progress tab in ' + Math.round(st.ms) + ' ms');
     check(st.rows === 30 && st.more && st.recs === 5 && st.all, 'big log: 30 rows with Show more, 5 records with See all');

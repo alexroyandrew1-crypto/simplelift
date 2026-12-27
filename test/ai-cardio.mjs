@@ -305,6 +305,7 @@ async function main() {
     });
     check(r.dots[r.today] === 'g' && r.n === 1 && r.streak >= 1, 'workout + cardio on the same day is gold; weekly workouts count lifting only (n=' + r.n + ')');
     await page.click('#tabs button[data-tab="history"]'); await page.waitForSelector('#pgSummary');
+    await page.evaluate(s => document.querySelector(s).click(), '[data-act="trackKind"][data-v="workouts"]');
     r = await page.evaluate(() => ({gold: document.querySelectorAll('.pgd.gold').length, goldBg: getComputedStyle(document.querySelector('.pgd.gold b')).backgroundColor, rows: document.querySelectorAll('.hrow .tag.cardio').length}));
     check(r.gold === 1 && r.goldBg === 'rgb(245, 197, 66)' && r.rows === 2, 'Progress: gold check (#f5c542) and cardio rows in the history list');
     await page.screenshot({path: path.join(ART, 'streak-gold.png')});

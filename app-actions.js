@@ -179,7 +179,7 @@ const ACT={
  setAdd:b=>{const e=db().active.exercises[+b.dataset.j],l=e.sets[e.sets.length-1];e.sets.push({w:l.w,r:l.r,done:false,ws:l.ws==='s'?'s':'c'});Store.save();render();if(typeof Live!=='undefined')Live.push()},
  setDel:b=>{db().active.exercises[+b.dataset.j].sets.pop();Store.save();render();if(typeof Live!=='undefined')Live.push()},
  t15:b=>{const row=timerRow(b&&b.dataset&&b.dataset.j!==''&&b.dataset.j!=null?+b.dataset.j:null);if(!row)return;row.end+=15000;row.total=(+row.total||0)+15000;saveRest();renderTimer();if(typeof Live!=='undefined')Live.push()},tskip:b=>{const row=timerRow(b&&b.dataset&&b.dataset.j!==''&&b.dataset.j!=null?+b.dataset.j:null);if(!row)return;skipTimer(row);if(typeof Live!=='undefined')Live.push()},
- trackKind:b=>{route.p={kind:b.dataset.v==='exercises'?'exercises':'workouts'};render()},
+ trackKind:b=>{route.p={kind:b.dataset.v==='workouts'?'workouts':'exercises'};render()},
  openDayPicker:()=>{const days=planDayNames(),p=trackPrefs();
    const rows=days.map(n=>{const on=p.days.some(d=>d.toLowerCase()===n.toLowerCase());
      return `<button type="button" class="h-pick-row ${on?'on':''}" data-act="trackDay" data-name="${esc(n)}" aria-pressed="${on}"><span>${esc(n)}</span><span class="h-pick-chk" aria-hidden="true">${on?'✓':''}</span></button>`}).join('');

@@ -202,10 +202,10 @@ history(p){
   const h=db().history.slice().sort((a,b)=>b.date-a.date);
   if(!h.length)return`<div class="card empty"><div class="empty-ico" aria-hidden="true">📈</div><h3>${t('h.none')}</h3><div class="mut">${t('h.noneHint')}</div>
     ${Store.activePlan()?`<button class="btn acc full" data-act="goToday">${t('h.goToday')}</button>`:''}</div>${Store.activePlan()?`<button type="button" class="card plain pg-ai-card mt2" data-act="progressAi"><div class="between"><div class="grow"><h3>✨ ${t('pgai.card')}</h3><div class="mut">${t('pgai.cardHint')}</div></div><span class="chev" aria-hidden="true">›</span></div></button>`:''}`;
-  const kind=p.kind==='exercises'?'exercises':'workouts',prefs=trackPrefs();
+  const kind=p.kind==='workouts'?'workouts':'exercises',prefs=trackPrefs();
   const S=pgStats(),dash=(kind==='exercises'&&p.ex)?'':pgSummary(S)+pgRecords(S,p)+pgTrends(S,p);
   const askAiCard=(kind==='exercises'&&p.ex)?'':`<button type="button" class="card plain pg-ai-card" data-act="progressAi"><div class="between"><div class="grow"><h3>✨ ${t('pgai.card')}</h3><div class="mut">${t('pgai.cardHint')}</div></div><span class="chev" aria-hidden="true">›</span></div></button>`;
-  const seg=dash+askAiCard+`<h2 class="sec">${t('pg.hist')}</h2><div class="seg modes two" role="tablist" aria-label="${tA('pg.hist')}"><button type="button" role="tab" data-act="trackKind" data-v="workouts" aria-selected="${kind==='workouts'}" aria-pressed="${kind==='workouts'}">${t('h.trackWorkouts')}</button><button type="button" role="tab" data-act="trackKind" data-v="exercises" aria-selected="${kind==='exercises'}" aria-pressed="${kind==='exercises'}">${t('h.trackExercises')}</button></div>`;
+  const seg=dash+askAiCard+`<h2 class="sec">${t('pg.hist')}</h2><div class="seg modes two" role="tablist" aria-label="${tA('pg.hist')}"><button type="button" role="tab" data-act="trackKind" data-v="exercises" aria-selected="${kind==='exercises'}" aria-pressed="${kind==='exercises'}">${t('h.trackExercises')}</button><button type="button" role="tab" data-act="trackKind" data-v="workouts" aria-selected="${kind==='workouts'}" aria-pressed="${kind==='workouts'}">${t('h.trackWorkouts')}</button></div>`;
   if(kind==='exercises'&&p.ex)return seg+exerciseTrack(p.ex);
   if(kind==='exercises'){
     const cnt=prefs.exercises.length?t('h.selectedCount',{n:num(prefs.exercises.length)}):'';
