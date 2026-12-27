@@ -101,8 +101,9 @@ async function back(){if(route.v==='ai'&&ai&&ai.step>0){ACT.aiPrev();return}
   const toFlow=route.v==='editor'&&draft&&draft._new&&stack.length&&(/^(ai|paste)$/.test(stack[stack.length-1].v)||(!!draft._planChat&&stack[stack.length-1].v==='planChatPreview'&&snap(draft)===draftSnap));
   if(!toFlow&&(route.v==='editor'||(route.v==='day'&&route.p.direct))&&!await guard())return;if(toFlow)draftSnap=snap(draft);pop()}
 async function tab(v){if(signInNeeded()){stack=[];route={v:'signin',p:{}};afterNav();return}if(!legalOK()){toast(t('lg.ackFirst'));if(route.v!=='home'){stack=[];route={v:'home',p:{}};afterNav()}return}if((route.v==='editor'||route.v==='day')&&!await guard())return;stack=[];if(v==='home'&&db().active)v='session'; // v27: Today returns to the running workout
-  const fl=flowGet(); // v28: Plans returns to an unfinished new plan
-  if(v==='plans'&&ROOT[route.v]!=='plans'&&fl.at){stack=[{v:'plans',p:{}},{v:'chooser',p:{}}];if(fl.at==='ai'){ai=fl.ai||freshAI();route={v:'ai',p:{}}}else route={v:'paste',p:{text:fl.paste||''}};afterNav();return}
+  const fl=flowGet();
+  // v52 test7: the Plans tab always opens the Plans list; a saved legacy Guided wizard (at:'ai') never reopens from the tab.
+  if(v==='plans'&&fl.at==='ai')flowSet({ai:null,at:null});
   route={v,p:{}};afterNav()}
 $('#back').onclick=back;
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));

@@ -300,6 +300,22 @@ try{
  check(!!buildCall&&!!lastUser&&lastUser.content.includes('Chest')&&lastUser.content.includes('Arms')&&lastUser.content.includes('keep sessions to 45 min'),'Build plan sends highlighted chips and unsent text: '+JSON.stringify(lastUser));
  check(await page.evaluate(()=>pcState().selected.length===0&&pcState().text===''),'pending selection and composer are cleared after Build plan');
 
+ // v52 test7: the Plans tab always opens the Plans list, even with a saved legacy Guided wizard (STEP 1 OF 8).
+ for (const from of ['today','progress']) {
+   await page.evaluate(f=>{
+     localStorage.setItem('simplelift_flow',JSON.stringify({at:'ai',ai:{step:0,a:{injuries:'',focus:[],equipment:[]}}}));
+     stack=[];go(f==='today'?'home':'history',{},false);
+   },from);
+   await sleep(150);
+   await page.click('#tabs button[data-tab="plans"]');
+   await sleep(250);
+   const st=await page.evaluate(()=>({route:route.v,text:document.getElementById('view').innerText,newPlan:!!document.querySelector('[data-act="chooser"]'),flow:localStorage.getItem('simplelift_flow')}));
+   check(st.route==='plans'&&st.newPlan&&!/STEP 1 OF/i.test(st.text)&&!st.flow,'Plans tab from '+from+' opens the Plans list despite saved Guided wizard state: '+JSON.stringify({route:st.route,newPlan:st.newPlan,flow:st.flow}));
+ }
+ await page.evaluate(()=>{localStorage.setItem('simplelift_flow',JSON.stringify({at:'ai',ai:{step:0,a:{}}}));});
+ await page.reload({waitUntil:'domcontentloaded'});await sleep(700);
+ check(await page.evaluate(()=>route.v!=='ai'&&!/STEP 1 OF/i.test(document.body.innerText)&&!localStorage.getItem('simplelift_flow')),'launch does not reopen a saved legacy Guided wizard');
+
  check(errors.length===0,'no page errors '+errors.join(' | '));
 }finally{
  await browser.close();server.close();

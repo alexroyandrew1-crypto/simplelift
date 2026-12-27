@@ -98,7 +98,7 @@ function applyStatic(){const k={home:'today',plans:'plans',history:'history',set
 ACT.setLang=b=>{I18N.choose(b.value||b.dataset.v).then(()=>{applyStatic();render()})};
 applyFs();applyBg();
 if(db().active)route={v:'session',p:{}}; // rest timer is resumed from active.restEnd on the first render
-else{const fl=flowGet();if(fl.at==='ai'&&fl.ai){ai={step:Math.min(+fl.ai.step||0,AI_STEPS.length),a:fl.ai.a};stack=[{v:'plans',p:{}},{v:'chooser',p:{}}];route={v:'ai',p:{}}}
+else{const fl=flowGet();if(fl.at==='ai'){flowSet({ai:null,at:null})} // v52 test7: never reopen the legacy Guided wizard on launch
   else if(fl.at==='paste'){stack=[{v:'plans',p:{}},{v:'chooser',p:{}}];route={v:'paste',p:{text:fl.paste||''}}}} // v28: reopen an unfinished new plan
 // v27: write anything typed before the app goes to the background
 const flushNow=()=>{const ae=document.activeElement;if(ae&&ae.dataset&&ae.dataset.bind)ae.dispatchEvent(new Event('input',{bubbles:true}));if(db().active)Store.save(true)};
