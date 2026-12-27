@@ -359,7 +359,7 @@ VIEWS.progressAi=()=>{
   '</div>'+
   '<div class="pc-bottom">'+
    '<div class="pc-quota" id="pcQuota">'+pcQuotaHTML(c)+'</div>'+
-   (hasPlan&&!c.preview&&(c.canAdjust||c.messages.some(m=>m.role==='user'))?'<button type="button" class="btn acc full pc-build'+(c.busy==='adjust'?' busy':'')+'" data-act="pgAiAdjust"'+(c.busy||(pcQuota(c)&&pcQuota(c).build.remaining<=0)?' disabled':'')+(c.busy==='adjust'?' aria-busy="true" aria-label="'+tA('wiz.building')+'">'+aiDots('sm'):'>'+esc(t('pgai.previewBtn')))+'</button>':'')+
+   (hasPlan&&!c.preview&&!c.applied&&(c.canAdjust||c.messages.some(m=>m.role==='user'))?'<button type="button" class="btn acc full pc-build'+(c.busy==='adjust'?' busy':'')+'" data-act="pgAiAdjust"'+(c.busy||(pcQuota(c)&&pcQuota(c).build.remaining<=0)?' disabled':'')+(c.busy==='adjust'?' aria-busy="true" aria-label="'+tA('wiz.building')+'">'+aiDots('sm'):'>'+esc(t('pgai.previewBtn')))+'</button>':'')+
    '<form class="pc-compose" id="pgAiForm" autocomplete="off">'+
     '<textarea id="pgAiInput" rows="1" maxlength="1500" autocomplete="off" enterkeyhint="'+(kbMobile()?'enter':'send')+'" dir="auto" aria-label="'+tA('pgai.placeholder')+'" placeholder="'+tA('pgai.placeholder')+'">\n'+esc(c.text)+'</textarea>'+
     '<button type="submit" class="btn acc pc-send"'+(c.busy||(pcQuota(c)&&pcQuota(c).chat.remaining<=0)?' disabled':'')+'>'+esc(t('pc.send'))+'</button>'+

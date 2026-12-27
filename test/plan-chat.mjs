@@ -390,6 +390,64 @@ try{
  const missTr=Object.entries(tr).filter(([l,v])=>!v[0]||!v[1]).map(([l])=>l);
  check(missTr.length===0,'How to and Swipe translated in all 15 other languages '+missTr.join(',')+' '+JSON.stringify(tr));
 
+
+ // SWE-69: Ask AI (Progress) hides "Preview plan change" once the plan update is applied.
+ await page.evaluate(howPlan=>{
+   const f=window.fetch;
+   window.__pgCalls=[];window.__pgFail=false;window.__pgCanAdjust=true;
+   window.fetch=async(url,opts={})=>{
+     const u=String(url);
+     if(u.endsWith('/ai/progress-chat')){
+       if(!opts.method||opts.method==='GET')return new Response(JSON.stringify({quota:window.__quota}),{status:200});
+       const b=JSON.parse(opts.body||'{}');window.__pgCalls.push(b);
+       if(window.__pgFail){window.__pgFail=false;return new Response(JSON.stringify({error:'ai_failed'}),{status:502});}
+       if(b.action==='adjust'){const p=JSON.parse(JSON.stringify(howPlan));p.days[0].exercises[0].sets=4;p.notes='Added a set to squats.';return new Response(JSON.stringify({plan:p,quota:window.__quota}),{status:200});}
+       return new Response(JSON.stringify({reply:'Here is what I think.',canAdjust:window.__pgCanAdjust,options:['View active plan','How to progress?'],multiSelect:false,quota:window.__quota}),{status:200});
+     }
+     return f(url,opts);
+   };
+   const d=db();const pl=JSON.parse(JSON.stringify(howPlan));pl.id='pg1';d.plans=[pl];d.activePlanId=pl.id;d.active=null;Store.save();
+   pgAi=null;stack=[{v:'history',p:{}}];ACT.progressAi();
+ },howPlan);
+ await sleep(200);
+ const pgIdle=()=>page.waitForFunction(()=>!pgAiState().busy,{timeout:5000});
+ const pgSend=async text=>{await page.type('#pgAiInput',text);await page.evaluate(()=>document.activeElement&&document.activeElement.blur());await sleep(80);await page.$eval('#pgAiForm',f=>f.requestSubmit());await pgIdle();};
+ const previewShown=()=>page.evaluate(()=>!!document.querySelector('[data-act="pgAiAdjust"]'));
+ check(await page.evaluate(()=>route.v==='progressAi')&&!await previewShown(),'Ask AI opens without Preview plan change before any message');
+ await pgSend('Should I change my plan?');
+ check(await previewShown(),'Ask AI shows Preview plan change after chatting');
+ await page.evaluate(()=>document.activeElement&&document.activeElement.blur());await sleep(80);
+ await page.click('[data-act="pgAiAdjust"]');
+ await page.waitForSelector('[data-act="pgAiApply"]',{timeout:5000});
+ check(!await previewShown(),'Ask AI hides Preview plan change while the preview is open');
+ await page.click('[data-act="pgAiDiscard"]');
+ check(await previewShown(),'Ask AI: cancelling the preview brings Preview plan change back');
+ await page.click('[data-act="pgAiAdjust"]');
+ await page.waitForSelector('[data-act="pgAiApply"]',{timeout:5000});
+ await page.click('[data-act="pgAiApply"]');await sleep(100);
+ const applied=await page.evaluate(()=>({undo:!!document.querySelector('.pgai-undo'),txt:(document.querySelector('.pgai-undo')||{}).innerText||'',btn:!!document.querySelector('[data-act="pgAiAdjust"]'),sets:Store.activePlan().days[0].exercises[0].sets,builds:window.__pgCalls.filter(c=>c.action==='adjust').length}));
+ check(applied.sets===4&&applied.undo&&/Plan updated/.test(applied.txt),'Ask AI: applying the preview updates the plan and shows Plan updated. with Undo: '+JSON.stringify(applied));
+ check(!applied.btn,'Ask AI: Preview plan change disappears after the plan update is applied');
+ await page.evaluate(()=>render());
+ check(!await previewShown(),'Ask AI: Preview plan change stays hidden after a re-render');
+ await page.click('[data-act="pgAiUndo"]');await sleep(100);
+ const undone=await page.evaluate(()=>({undo:!!document.querySelector('.pgai-undo'),btn:!!document.querySelector('[data-act="pgAiAdjust"]'),sets:Store.activePlan().days[0].exercises[0].sets}));
+ check(undone.sets===3&&!undone.undo&&!undone.btn,'Ask AI: Undo restores the plan and Preview plan change stays hidden: '+JSON.stringify(undone));
+ await page.evaluate(()=>{window.__pgFail=true;});
+ await pgSend('What about my bench?');
+ check(!await previewShown(),'Ask AI: a failed new message keeps Preview plan change hidden after apply');
+ await pgSend('What about my bench?');
+ check(await previewShown(),'Ask AI: Preview plan change returns after a new message gets a reply');
+ // Chat with AI: starting the built plan clears the chat, so Build plan is gone.
+ await page.evaluate(()=>{planChat=pcFresh();const c=pcState();c.messages=[{role:'user',content:'3 days, dumbbells'},{role:'assistant',content:'Ready.'}];c.ready=true;go('planChat',{},false);});
+ await sleep(100);
+ await page.evaluate(()=>document.activeElement&&document.activeElement.blur());await sleep(80);
+ await page.click('.pc-build');
+ await page.waitForFunction(()=>route.v==='planChatPreview',{timeout:5000});
+ await page.click('[data-act="pcStart"]');await sleep(100);
+ await page.evaluate(()=>{stack=[{v:'plans',p:{}}];ACT.planChat();});await sleep(100);
+ check(await page.evaluate(()=>route.v==='planChat'&&pcState().messages.length===0&&!document.querySelector('.pc-build')),'Chat with AI: after starting the built plan, reopening the chat shows no Build plan button');
+
  check(errors.length===0,'no page errors '+errors.join(' | '));
 }finally{
  await browser.close();server.close();

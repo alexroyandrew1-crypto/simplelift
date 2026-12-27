@@ -545,7 +545,7 @@ Object.assign(ACT,{
 /* ---------- Progress Page: Ask AI Coach ---------- */
 let pgAi=null;
 function pgAiDefaultOptions(){return[t('pgai.opt.progress'),t('pgai.opt.change'),t('pgai.opt.deload'),t('pgai.opt.volume')]}
-function pgAiFresh(){return{owner:pcOwner(),messages:[],text:'',canAdjust:false,busy:'',ctl:null,error:'',preview:null,undoPlan:null,quota:planChat?planChat.quota:null,quotaSeq:0,options:pgAiDefaultOptions(),multiSelect:false}}
+function pgAiFresh(){return{owner:pcOwner(),messages:[],text:'',canAdjust:false,busy:'',ctl:null,error:'',preview:null,undoPlan:null,applied:false,quota:planChat?planChat.quota:null,quotaSeq:0,options:pgAiDefaultOptions(),multiSelect:false}}
 function pgAiState(){if(!pgAi||pgAi.owner!==pcOwner()){if(pgAi&&pgAi.ctl)pgAi.ctl.abort();pgAi=pgAiFresh()}return pgAi}
 function pgAiRender(focus){
  const active=document.activeElement,id=active&&active.id;
@@ -666,7 +666,7 @@ async function pgAiSend(overrideText){
  if(planChat&&c.quota)planChat.quota=c.quota;
  if(r&&r.ok&&r.j&&typeof r.j.reply==='string'&&r.j.reply.trim()){
   c.messages.push({role:'assistant',content:r.j.reply.trim().slice(0,1400)});
-  c.canAdjust=r.j.canAdjust===true;
+  c.canAdjust=r.j.canAdjust===true;c.applied=false;
   c.options=Array.isArray(r.j.options)?r.j.options.filter(x=>typeof x==='string'&&x.trim()).slice(0,4):[];
  }else{
   c.error=limitMsg?'':pcError(lastAI&&lastAI.why);
@@ -716,7 +716,7 @@ Object.assign(ACT,{
   updated.schedule=updated.days.length===7?'week':'rotate';
   tidyDays(updated);autoRests(updated);
   Store.upsertPlan(updated);
-  c.preview=null;c.canAdjust=false;
+  c.preview=null;c.canAdjust=false;c.applied=true;
   toast(t('pgai.applied'));
   pgAiRender();
  },
