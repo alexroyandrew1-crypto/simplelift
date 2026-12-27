@@ -561,6 +561,8 @@ const D={en:{
 "pgai.opt.deload": "Do I need a deload?",
 "pgai.opt.volume": "Is my weekly volume balanced?",
 "wu.tip": "Start each session warmed up",
+"s.howTo": "How to",
+"swipe.hint": "Swipe",
 "set.warmup": "Show warm-up reminder",
 "set.warmupHint": "Show a short warm-up tip at the start of each workout",
 "co.own": "Build my own",

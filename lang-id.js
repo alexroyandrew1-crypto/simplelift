@@ -522,6 +522,8 @@ I18N.add('id',{
 "pgai.opt.deload": "Apakah perlu deload?",
 "pgai.opt.volume": "Apakah volume mingguanku seimbang?",
 "wu.tip": "Mulai setiap sesi dengan pemanasan",
+"s.howTo": "Cara",
+"swipe.hint": "Geser",
 "set.warmup": "Tampilkan pengingat pemanasan",
 "set.warmupHint": "Menampilkan tips pemanasan singkat di awal setiap latihan",
 "co.own": "Susun sendiri",

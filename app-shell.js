@@ -136,6 +136,7 @@ function render(){
   if(typeof Paywall!=='undefined'&&Paywall)Paywall.sync(); // required subscription paywall
   if(typeof kbSync==='function')kbSync(false,true);
   if((v==='planChat'||v==='progressAi')&&typeof pcAfterRender==='function')pcAfterRender();
+  if(typeof swipeHintsSync==='function')swipeHintsSync(); // v52: Swipe hint under overflowing day strips
   afterNav.v=route.v;
 }
 // Entering the workout from another page scrolls to the exercise you were on. Re-rendering a set does not.

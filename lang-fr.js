@@ -532,6 +532,8 @@ I18N.add('fr',{
 "pgai.opt.deload": "Ai-je besoin d’une décharge ?",
 "pgai.opt.volume": "Mon volume hebdomadaire est-il équilibré ?",
 "wu.tip": "Commencez chaque séance échauffé",
+"s.howTo": "Comment faire",
+"swipe.hint": "Balayer",
 "set.warmup": "Afficher le rappel d’échauffement",
 "set.warmupHint": "Affiche un court conseil d’échauffement au début de chaque séance",
 "co.own": "Créer le mien",

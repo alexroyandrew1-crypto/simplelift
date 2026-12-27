@@ -532,6 +532,8 @@ I18N.add('it',{
 "pgai.opt.deload": "Mi serve uno scarico?",
 "pgai.opt.volume": "Il mio volume settimanale è equilibrato?",
 "wu.tip": "Inizia ogni sessione già riscaldato",
+"s.howTo": "Come fare",
+"swipe.hint": "Scorri",
 "set.warmup": "Mostra promemoria riscaldamento",
 "set.warmupHint": "Mostra un breve consiglio di riscaldamento all’inizio di ogni allenamento",
 "co.own": "Crea il tuo",

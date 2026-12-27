@@ -532,6 +532,8 @@ I18N.add('nl',{
 "pgai.opt.deload": "Heb ik een deload nodig?",
 "pgai.opt.volume": "Is mijn weekvolume in balans?",
 "wu.tip": "Begin elke sessie opgewarmd",
+"s.howTo": "Uitleg",
+"swipe.hint": "Veeg",
 "set.warmup": "Warming-up herinnering tonen",
 "set.warmupHint": "Toont een korte warming-uptip aan het begin van elke training",
 "co.own": "Zelf maken",

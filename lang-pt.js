@@ -532,6 +532,8 @@ I18N.add('pt',{
 "pgai.opt.deload": "Preciso de um deload?",
 "pgai.opt.volume": "Meu volume semanal está equilibrado?",
 "wu.tip": "Comece cada sessão já aquecido",
+"s.howTo": "Como fazer",
+"swipe.hint": "Deslize",
 "set.warmup": "Mostrar lembrete de aquecimento",
 "set.warmupHint": "Mostra uma dica curta de aquecimento no início de cada treino",
 "co.own": "Montar o meu",

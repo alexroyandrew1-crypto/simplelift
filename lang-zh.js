@@ -522,6 +522,8 @@ I18N.add('zh',{
 "pgai.opt.deload": "需要安排减载周吗？",
 "pgai.opt.volume": "每周训练量均衡吗？",
 "wu.tip": "每次训练前先热身",
+"s.howTo": "怎么做",
+"swipe.hint": "滑动",
 "set.warmup": "显示热身提醒",
 "set.warmupHint": "在每次训练开始时显示简短的热身提示",
 "co.own": "自己搭建",

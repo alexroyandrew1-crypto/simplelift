@@ -532,6 +532,8 @@ I18N.add('de',{
 "pgai.opt.deload": "Brauche ich einen Deload?",
 "pgai.opt.volume": "Ist mein Wochenvolumen ausgewogen?",
 "wu.tip": "Starte jede Einheit aufgewärmt",
+"s.howTo": "Ausführung",
+"swipe.hint": "Wischen",
 "set.warmup": "Warm-up-Erinnerung anzeigen",
 "set.warmupHint": "Zeigt zu Beginn jedes Workouts einen kurzen Warm-up-Tipp",
 "co.own": "Selbst bauen",

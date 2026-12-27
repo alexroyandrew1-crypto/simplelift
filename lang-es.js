@@ -532,6 +532,8 @@ I18N.add('es',{
 "pgai.opt.deload": "¿Necesito una descarga?",
 "pgai.opt.volume": "¿Mi volumen semanal está equilibrado?",
 "wu.tip": "Empieza cada sesión ya calentado",
+"s.howTo": "Cómo hacer",
+"swipe.hint": "Desliza",
 "set.warmup": "Mostrar recordatorio de calentamiento",
 "set.warmupHint": "Muestra un breve consejo de calentamiento al inicio de cada sesión",
 "co.own": "Crear el mío",

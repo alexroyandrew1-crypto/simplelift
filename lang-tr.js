@@ -532,6 +532,8 @@ I18N.add('tr',{
 "pgai.opt.deload": "Deload gerekir mi?",
 "pgai.opt.volume": "Haftalık hacmim dengeli mi?",
 "wu.tip": "Her seansa ısınmış başla",
+"s.howTo": "Nasıl yapılır",
+"swipe.hint": "Kaydır",
 "set.warmup": "Isınma hatırlatıcısını göster",
 "set.warmupHint": "Her antrenmanın başında kısa bir ısınma ipucu gösterir",
 "co.own": "Kendin kur",

@@ -522,6 +522,8 @@ I18N.add('ja',{
 "pgai.opt.deload": "ディロードは必要？",
 "pgai.opt.volume": "週間ボリュームは適切？",
 "wu.tip": "ウォームアップしてから始めましょう",
+"s.howTo": "やり方",
+"swipe.hint": "スワイプ",
 "set.warmup": "ウォームアップ案内を表示",
 "set.warmupHint": "各ワークアウト開始時に短いウォームアップのヒントを表示",
 "co.own": "自分で作る",

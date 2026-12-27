@@ -1010,3 +1010,29 @@ body.kb-open .pc-log{padding-bottom:2px}
 .pc-log>.pc-chips{flex:none;padding:0 0 2px;align-self:stretch}
 body.kb-open .pc>.pc-top,body.kb-open .pc>.pgai-disc,body.kb-open .pc-bottom>.pc-quota,body.kb-open .pc-bottom>.pc-build,body.kb-open .pc-bottom>.pc-view{display:none!important}
 body.kb-open .pc-bottom{padding-top:6px}
+
+/* v52: "? How to" pill beside Edit rest on workout exercise cards */
+.ex-card .xh-grp{display:inline-flex;align-items:center;gap:8px;margin-inline-start:auto;flex:none;max-width:100%}
+.ex-card .xh-howto{box-sizing:border-box;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1px solid var(--line2);border-radius:var(--r2);padding:6px 11px;min-height:36px;font-size:calc(13.5px*var(--fs));font-weight:650;background:var(--card2);color:var(--txt);text-decoration:none;white-space:nowrap;touch-action:manipulation}
+.ex-card .xh-howto b{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;border:1.3px solid rgba(94,232,178,.75);color:var(--acc);font-size:11px;font-weight:800;line-height:1}
+.ex-card .xh-howto:active{background:var(--acc2)}
+
+/* v52: "↗ Swipe ›" hint under a day-pill strip that continues off the edge */
+.swipe-row{display:flex;justify-content:flex-end;margin:-6px 0 8px;padding-inline-end:2px}
+.swipe-row[hidden]{display:none}
+.swipe-hint{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 9px 0 10px;border-radius:999px;background:rgba(74,222,128,.12);border:1px solid rgba(74,222,128,.5);color:#4ade80;font-size:12px;font-weight:750;letter-spacing:.2px;white-space:nowrap;line-height:1;animation:swipeIn .18s ease-out}
+.swipe-hint svg{display:block}
+.swipe-row.rtl .swipe-hint svg{transform:scaleX(-1)}
+.swipe-row.rtl .swipe-ch{display:inline-block;transform:scaleX(-1)}
+@keyframes swipeIn{from{opacity:0}to{opacity:1}}
+/* Narrow phones: keep "6–8 reps · rest 2:30", ? How to and Edit rest on one line */
+@media (max-width:380px){
+.ex-card .exhead.hasalt .exmeta{gap:6px}
+.ex-card .xh-grp{gap:6px}
+.ex-card .xh-howto{padding:6px 8px}
+.ex-card .exmeta [data-act="restEdit"]{padding-inline:9px}
+}
+/* Exercise check mode: the big ✓ stays at the end of the title row, reps/rest + ? How to + Edit rest on the row below */
+.ex-card[data-mode="exercise"] .exhead.hasalt .alttitle{flex:1 1 auto;min-width:0}
+.ex-card[data-mode="exercise"] .exhead.hasalt .exdone{order:2;margin-inline-start:auto;align-self:center}
+.ex-card[data-mode="exercise"] .exhead.hasalt .exmeta{order:3}

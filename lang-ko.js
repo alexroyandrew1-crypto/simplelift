@@ -522,6 +522,8 @@ I18N.add('ko',{
 "pgai.opt.deload": "디로딩이 필요한가요?",
 "pgai.opt.volume": "주간 볼륨이 균형 잡혔나요?",
 "wu.tip": "매 세션은 워밍업 후 시작하세요",
+"s.howTo": "하는 법",
+"swipe.hint": "밀어서 보기",
 "set.warmup": "워밍업 알림 표시",
 "set.warmupHint": "각 운동 시작 시 짧은 워밍업 팁을 표시합니다",
 "co.own": "직접 만들기",

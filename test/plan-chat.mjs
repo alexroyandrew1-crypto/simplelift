@@ -316,6 +316,80 @@ try{
  await page.reload({waitUntil:'domcontentloaded'});await sleep(700);
  check(await page.evaluate(()=>route.v!=='ai'&&!/STEP 1 OF/i.test(document.body.innerText)&&!localStorage.getItem('simplelift_flow')),'launch does not reopen a saved legacy Guided wizard');
 
+
+ // v52 test8: "? How to" pill beside Edit rest on each workout exercise card -> Google search for that exercise.
+ const howPlan={id:'hp1',name:'Push Pull Legs',created:1,next:0,days:[
+  {id:'hd1',name:'Push A · Chest',rest:false,exercises:[
+   {id:'he1',name:'Barbell Bench Press',sets:3,repMin:6,repMax:8,weight:155,rest:150,note:''},
+   {id:'he2',name:'Incline Dumbbell Press',sets:3,repMin:8,repMax:10,weight:50,rest:120,note:''},
+   {id:'he3',name:'Cable Fly',sets:3,repMin:10,repMax:12,weight:25,rest:90,note:''}]},
+  {id:'hd2',name:'Pull A · Width',rest:false,exercises:[{id:'he4',name:'Pull-Up',sets:3,repMin:6,repMax:10,weight:0,rest:120,note:''}]},
+  {id:'hd3',name:'Legs A · Quads',rest:false,exercises:[{id:'he5',name:'Back Squat',sets:3,repMin:6,repMax:8,weight:185,rest:150,note:''}]},
+  {id:'hd4',name:'Push B · Shoulders',rest:false,exercises:[{id:'he6',name:'Overhead Press',sets:3,repMin:8,repMax:10,weight:75,rest:120,note:''}]},
+  {id:'hd5',name:'Pull B · Thickness',rest:false,exercises:[{id:'he7',name:'Barbell Row',sets:3,repMin:8,repMax:10,weight:115,rest:120,note:''}]},
+  {id:'hd6',name:'Legs B · Hinge',rest:false,exercises:[{id:'he8',name:'Romanian Deadlift',sets:3,repMin:8,repMax:10,weight:135,rest:120,note:''}]}]};
+ await page.evaluate(pl=>{const d=db();d.plans=[pl];d.activePlanId=pl.id;d.active=null;Store.save();stack=[{v:'today',p:{}}];startWorkout(0);},howPlan);
+ await sleep(400);
+ const how=await page.evaluate(()=>[...document.querySelectorAll('.ex-card')].map(c=>{
+   const a=c.querySelector('.xh-howto'),rest=c.querySelector('[data-act="restEdit"]'),grp=c.querySelector('.xh-grp');
+   const chip=c.querySelector('.alttitle .chip.on')||c.querySelector('.exhead h3');
+   const meta=c.querySelector('.exmeta .mut').getBoundingClientRect(),ar=a&&a.getBoundingClientRect(),rr=rest.getBoundingClientRect();
+   const cs=a&&getComputedStyle(a),b=a&&a.querySelector('b');
+   return {name:chip.textContent.trim(),text:a&&a.innerText.replace(/\s+/g,' ').trim(),href:a&&a.getAttribute('href'),target:a&&a.getAttribute('target'),rel:a&&a.getAttribute('rel'),
+     grouped:!!(grp&&a&&rest&&a.nextElementSibling===rest),before:!!(a&&ar.right<=rr.left+1),sameRow:!!(a&&Math.abs((ar.top+ar.bottom)/2-(rr.top+rr.bottom)/2)<3&&Math.abs((ar.top+ar.bottom)/2-(meta.top+meta.bottom)/2)<6),
+     metaRight:meta.right,pillLeft:ar&&ar.left,radius:cs&&cs.borderRadius,bg:cs&&cs.backgroundColor,qBorder:b&&getComputedStyle(b).borderTopColor,qColor:b&&getComputedStyle(b).color,h:ar&&Math.round(ar.height)};
+ }));
+ check(how.length===3&&how.every(h=>h.text==='? How to'),'? How to pill renders on every exercise card: '+JSON.stringify(how.map(h=>h.text)));
+ check(how.every(h=>h.href==='https://www.google.com/search?q='+encodeURIComponent('how to do '+h.name)),'? How to links to the encoded Google search for the exercise name: '+JSON.stringify(how.map(h=>h.href)));
+ check(how.every(h=>h.grouped&&h.before&&h.sameRow&&h.metaRight<=h.pillLeft+1),'? How to sits right beside Edit rest, on the reps/rest row: '+JSON.stringify(how.map(h=>({g:h.grouped,b:h.before,r:h.sameRow}))));
+ check(how.every(h=>h.target===null&&h.rel==='noopener noreferrer'),'Android app: ? How to navigates in place so Capacitor hands it to the browser (no unsupported new window)');
+ check(how.every(h=>h.qColor==='rgb(94, 232, 178)'),'? How to has the green-tinted ? circle: '+JSON.stringify(how.map(h=>[h.qColor,h.qBorder,h.radius,h.h])));
+ // tapping it in the app leaves the workout page via a top-level navigation (handed to the phone browser)
+ await page.setRequestInterception(true);
+ const blockGoogle=req=>{if(/^https:\/\/www\.google\.com\//.test(req.url()))req.respond({status:200,contentType:'text/html',body:'<title>stub</title>'}).catch(()=>{});else req.continue().catch(()=>{});};
+ page.on('request',blockGoogle);
+ const navP=page.waitForNavigation({timeout:8000}).catch(()=>null);
+ await page.evaluate(()=>{window.__hov=location.href;document.querySelector('.ex-card .xh-howto').click();});
+ const nav=await navP;
+ const landed=page.url();
+ check(landed.startsWith('https://www.google.com/search?q=how%20to%20do%20Barbell%20Bench%20Press'),'tapping ? How to opens the Google search: '+landed);
+ await page.goBack({waitUntil:'domcontentloaded'}).catch(()=>{});
+ page.off('request',blockGoogle);await page.setRequestInterception(false);
+ await sleep(800);
+ const backState=await page.evaluate(()=>({v:route.v,active:!!db().active,cards:document.querySelectorAll('.ex-card').length,pills:document.querySelectorAll('.ex-card .xh-howto').length}));
+ check(backState.v==='session'&&backState.active&&backState.cards===3&&backState.pills===3,'Back returns to the live workout with ? How to still on each card: '+JSON.stringify(backState));
+
+ // v52 test8: "↗ Swipe ›" hint under overflowing day-pill strips.
+ const swipeState=()=>page.evaluate(()=>[...document.querySelectorAll('.daytabs')].map(s=>{const row=s.nextElementSibling;return {view:route.v,over:s.scrollWidth>s.clientWidth+4,shown:!!(row&&row.classList.contains('swipe-row')&&!row.hidden),text:row&&row.classList.contains('swipe-row')?row.innerText.replace(/\s+/g,' ').trim():null,svg:!!(row&&row.querySelector('svg')),sl:Math.round(s.scrollLeft)};}));
+ await page.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});
+ await page.evaluate(()=>{stack=[];go('home',{},false);});await sleep(400);
+ let sw=await swipeState();
+ check(sw.length===1&&sw[0].over&&sw[0].shown&&sw[0].text==='Swipe ›'&&sw[0].svg,'Today: Swipe hint shows under the overflowing day row: '+JSON.stringify(sw));
+ await shot('t8-swipe-today.png');
+ await page.evaluate(()=>{const s=document.querySelector('.daytabs');s.scrollLeft=s.scrollWidth;});await sleep(300);
+ sw=await swipeState();
+ check(sw.length===1&&!sw[0].shown,'Today: Swipe hint hides once scrolled to the end: '+JSON.stringify(sw));
+ await page.evaluate(()=>{document.querySelector('.daytabs').scrollLeft=0;});await sleep(300);
+ sw=await swipeState();
+ check(sw[0].shown,'Today: Swipe hint comes back when scrolled away from the end');
+ await page.evaluate(()=>document.querySelector('.swipe-hint').click());await sleep(700);
+ sw=await swipeState();
+ check(sw[0].sl>=120&&sw[0].sl<=200,'tapping Swipe hint scrolls the day row right by about 160px: '+sw[0].sl);
+ await page.evaluate(()=>{const d=db();const p=d.plans[0];p.days=p.days.slice(0,2);Store.save();render();});await sleep(300);
+ sw=await swipeState();
+ check(sw.length===1&&!sw[0].over&&!sw[0].shown,'Today: no Swipe hint when all days fit: '+JSON.stringify(sw));
+ await page.evaluate(pl=>{const d=db();d.plans=[pl];Store.save();},howPlan);
+ // plan preview (Chat with AI preview)
+ await page.evaluate(pl=>{stack=[{v:'plans',p:{}}];const c=pcState();c.plan=JSON.parse(JSON.stringify(pl));c.day=0;go('planChatPreview',{},false);},howPlan);
+ await sleep(400);
+ sw=await swipeState();
+ check(sw.length===1&&sw[0].view==='planChatPreview'&&sw[0].over&&sw[0].shown&&sw[0].text==='Swipe ›'&&sw[0].svg,'Plan preview: Swipe hint shows under the overflowing day tabs: '+JSON.stringify(sw));
+ await shot('t8-swipe-preview.png');
+ // translations
+ const tr=await page.evaluate(async()=>{const out={};for(const l of ['es','fr','de','pt','it','nl','ru','tr','pl','zh','ja','ko','ar','hi','id']){await I18N.load(l);const D=I18N.dict(l);out[l]=[D['s.howTo'],D['swipe.hint']];}return out;});
+ const missTr=Object.entries(tr).filter(([l,v])=>!v[0]||!v[1]).map(([l])=>l);
+ check(missTr.length===0,'How to and Swipe translated in all 15 other languages '+missTr.join(',')+' '+JSON.stringify(tr));
+
  check(errors.length===0,'no page errors '+errors.join(' | '));
 }finally{
  await browser.close();server.close();

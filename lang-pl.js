@@ -552,6 +552,8 @@ I18N.add('pl',{
 "pgai.opt.deload": "Czy potrzebuję deloadu?",
 "pgai.opt.volume": "Czy objętość tygodniowa jest zbalansowana?",
 "wu.tip": "Zaczynaj każdy trening rozgrzany",
+"s.howTo": "Jak wykonać",
+"swipe.hint": "Przesuń",
 "set.warmup": "Pokaż przypomnienie o rozgrzewce",
 "set.warmupHint": "Pokazuje krótką wskazówkę rozgrzewki na początku każdego treningu",
 "co.own": "Ułóż własny",

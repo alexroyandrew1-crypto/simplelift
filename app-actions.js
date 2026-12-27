@@ -169,6 +169,8 @@ const ACT={
    e.sets.forEach(s=>{if(s.w===''||s.w==null)s.w=0;if(s.r===''||s.r==null)s.r=+e.repMin||8;s.done=true;if(s.ws==='s')s.ws='m'});
    Store.save();render();setTimeout(()=>autoNext(j),AUTO_NEXT_MS);if(typeof Live!=='undefined')Live.push()},
  restGo:b=>{const e=db().active&&db().active.exercises[+b.dataset.j];if(!e)return;startTimer(+e.rest|| (typeof DEFAULT_REST_SEC==='number'?DEFAULT_REST_SEC:120),+b.dataset.j);if(typeof Live!=='undefined')Live.push()},
+ exHowTo:(b,e)=>{if(!e||e.defaultPrevented||e.button>0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+   if(typeof isNativeApp==='function'&&isNativeApp()){e.preventDefault();location.href=b.href}}, // app: hand the search to the phone browser, keep the workout
  restEdit:async b=>{const a=db().active,e=a&&a.exercises[+b.dataset.j];if(!e)return;
    const cur=Math.max(0,Math.round(+e.rest||0)),min=Math.floor(cur/60),sec=cur%60;
    const v=await sheet({title:t('s.editRest'),msg:t('s.repsRest',{reps:repTxt(e),rest:restTxt(e.rest)}),
