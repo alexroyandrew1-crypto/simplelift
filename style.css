@@ -1172,3 +1172,25 @@ html[dir="rtl"] .ph-arrow{display:inline-block;transform:scaleX(-1)}
 .wpr svg{display:block;flex:none}
 .wpr b{font-weight:800}
 .wpr-set{flex-basis:100%;font-size:calc(12px*var(--fs));color:var(--gold,#f5c542);font-weight:650;white-space:nowrap}
+
+/* v52: cardio in active workouts, tracked exercise history, and the Progress cardio trend */
+.sess-cardio .cd-session{margin:0 0 var(--s3);padding:12px 14px;border-color:rgba(45,212,191,.28)}
+.cd-session{min-width:0;max-width:100%}
+.cd-session-head{font-size:calc(12px*var(--fs));font-weight:750;letter-spacing:.04em;color:#5eead4;margin-bottom:2px}
+.cd-entry{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line2);min-width:0}
+.cd-entry:last-child{border-bottom:0;padding-bottom:0}
+.cd-entry-main{flex:1;min-width:0;overflow-wrap:anywhere}
+.cd-entry-title{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}
+.cd-entry-title span{color:var(--mut);font-size:calc(13px*var(--fs));font-variant-numeric:tabular-nums}
+.cd-entry-note{margin-top:2px;color:var(--mut);font-size:calc(13px*var(--fs));overflow-wrap:anywhere;white-space:pre-wrap}
+.cd-remove{flex:none;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:50%;background:transparent;color:var(--mut);font-size:24px;line-height:1;cursor:pointer}
+.cd-remove:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.lrow.has-cardio{flex-wrap:wrap;row-gap:6px}
+.lrow.has-cardio>span:first-child{min-width:0;overflow-wrap:anywhere}
+.ex-cardio{display:block;flex:0 0 100%;min-width:0;max-width:100%;font-size:calc(12.5px*var(--fs));line-height:1.4;color:#5eead4;overflow-wrap:anywhere}
+.cd-trend{min-width:0;max-width:100%}
+.cd-trend .pgstats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cd-trend-sub{margin-top:14px;font-size:calc(13px*var(--fs))}
+.cd-trend .pgwk span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cd-trend .pgwk i{background:linear-gradient(180deg,rgba(94,234,212,.9),rgba(45,212,191,.5))}
+.cd-trend .pgwk .cur i{background:repeating-linear-gradient(135deg,#5eead4 0 5px,#2dd4bf 5px 10px);box-shadow:0 0 0 1.5px #5eead4}

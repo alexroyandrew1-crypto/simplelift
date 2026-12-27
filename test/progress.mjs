@@ -99,9 +99,9 @@ async function main() {
     await page.click('#tabs button[data-tab="history"]');
     await page.waitForSelector('#pgSummary');
     let st = await page.evaluate(() => ({title: document.querySelector('#title').textContent, tab: document.querySelector('#tabs button[data-tab="history"] span').textContent,
-      order: [...document.querySelectorAll('#view > *')].map(e => e.id || e.className.split(' ')[0]).filter(x => /^(pgSummary|pinCard|pgRecords|pgTrends|sec|seg)$/.test(x))}));
+      order: [...document.querySelectorAll('#view > *')].map(e => e.id || e.className.split(' ')[0]).filter(x => /^(pgSummary|pinCard|pgRecords|pgTrends|pgCardio|sec|seg)$/.test(x))}));
     check(st.title === 'Progress' && st.tab === 'Progress', 'the tab and its header say Progress');
-    check(st.order.join('>') === 'pgSummary>sec>pgRecords>sec>pgTrends>sec>seg', 'order: summary, records, trends, history (' + st.order.join('>') + ')');
+    check(st.order.join('>') === 'pgSummary>sec>pgRecords>sec>pgTrends>sec>pgCardio>sec>seg', 'order: summary, records, trends, cardio trend, history (' + st.order.join('>') + ')');
     st = await page.evaluate(() => ({tabs: [...document.querySelectorAll('.seg [data-act="trackKind"]')].map(b => b.textContent.trim()), sel: (document.querySelector('.seg [data-act="trackKind"][aria-selected="true"]') || {}).dataset?.v, exPicker: !!document.querySelector('[data-act="openExPicker"]'), dayPicker: !!document.querySelector('[data-act="openDayPicker"]')}));
     check(st.tabs.join('|') === 'Tracked exercises|Tracked workouts', 'History tabs: Tracked exercises first (left), Tracked workouts second (' + st.tabs.join('|') + ')');
     check(st.sel === 'exercises' && st.exPicker && !st.dayPicker, 'Progress opens on Tracked exercises by default (' + st.sel + ')');
@@ -110,7 +110,7 @@ async function main() {
     check(Number.isInteger(st.streak) && Number.isInteger(st.best) && st.best >= st.streak, 'day streak and best are integers, and best is at least the current streak (' + st.streak + '/' + st.best + ')');
     check(st.goal === 3 && st.n === 1, 'the weekly goal is the plan\'s training days (3, the rest day is not counted); 1 workout this week');
     check(st.recs === 2 && !st.plank && st.bench.w === 185 && st.bench.sessions === 15, 'records: best set per weighted exercise (bodyweight Plank has none): bench 185 over 15 sessions');
-    st = await page.evaluate(() => { const S = pgStats(); return {streak: S.streak, kick: document.querySelector('.pgkick').textContent.trim(), head: document.querySelector('.pghead').textContent, vals: [...document.querySelectorAll('.pgst .pgv')].map(e => e.textContent.replace(/\s+/g, ' ')),
+    st = await page.evaluate(() => { const S = pgStats(); return {streak: S.streak, kick: document.querySelector('.pgkick').textContent.trim(), head: document.querySelector('.pghead').textContent, vals: [...document.querySelectorAll('#pgSummary .pgst .pgv')].map(e => e.textContent.replace(/\s+/g, ' ')),
       dots: document.querySelectorAll('.pgd').length, onDots: document.querySelectorAll('.pgd.on').length, today: document.querySelectorAll('.pgd.today').length, bar: document.querySelector('.pgbar').getAttribute('aria-valuenow')}; });
     const streakKick = st.streak ? (st.streak + '-day streak') : 'Log a workout to start a streak';
     check(st.kick.includes(streakKick) && /1 of 3 workouts/.test(st.head) && st.vals[0] === '1 / 3' && st.vals[1].startsWith(String(st.streak)) && /day/.test(st.vals[1]) && st.dots === 7 && st.onDots === 1 && st.today === 1 && st.bar === '33', 'summary card: day streak, headline, goal bar and the week dots (' + st.kick + ' | ' + st.head + ' | ' + st.vals.join(' ; ') + ')');

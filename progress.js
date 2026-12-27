@@ -148,14 +148,77 @@ ACT.cardioReset=()=>{const s=cdSync();s.t0=0;s.acc=0;s.min='';s.sec='';cdPut(s);
 // type chips toggle in place (no re-render, so a half-typed note is kept)
 ACT.cardioType=b=>{const s=cdSync(),v=b.dataset.v;if(!CARDIO_TYPES.includes(v))return;s.type=s.type===v?'':v;cdPut(s);
   b.closest('.chips').querySelectorAll('.chip').forEach(c=>{const on=c.dataset.v===s.type;c.classList.toggle('on',on);c.setAttribute('aria-pressed',on)})};
-ACT.cardioSave=b=>{const r=cdSave(b.dataset.i!=null?+b.dataset.i:null);if(r!==true){const e=document.querySelector('.cd-err');if(e)e.textContent=r;return}toast(t('cd.saved'));render()};
+ACT.cardioSave=b=>{const r=cdSave(b.dataset.i!=null?+b.dataset.i:null);if(r!==true){const e=document.querySelector('.cd-err');if(e)e.textContent=r;return}toast(t('cd.saved'));cdRefreshView()};
 // + Cardio chip: the same logger in a sheet
 ACT.cardioOpen=async()=>{
   const p=sheet({title:t('g.cardio'),msg:t('cd.hint'),html:cardioLoggerHTML({sheet:true}),actions:[{v:'save',label:t('cd.save'),cls:'acc',run:()=>cdSave(null)},{v:null,label:t('cancel')}]});
   const sh=document.querySelector('.sheet-bg .sheet');if(sh){sh.classList.add('cardio-sheet');const go=sh.querySelector('.cd-go');if(go)go.focus()}cdAfterRender(); // focus Start, not the minutes box (no keyboard pop-up)
-  const v=await p;if(v==='save'){toast(t('cd.saved'));render()}else{cdAfterRender()}};
+  const v=await p;if(v==='save'){toast(t('cd.saved'));cdRefreshView()}else{cdAfterRender()}};
 // re-draw only the logger (inline or in the sheet) after Start/Stop/Reset
 function cdRefresh(){const box=$('#cardioLog');if(!box){render();return}const inSheet=!!box.closest('.sheet');
   const day=box.querySelector('[data-act="cardioSave"]');const w=document.createElement('div');w.innerHTML=cardioLoggerHTML(inSheet?{sheet:true}:{day:day&&day.dataset.i!=null?+day.dataset.i:null});
   box.replaceWith(w.firstElementChild);cdAfterRender()}
 document.addEventListener('input',e=>{const id=e.target&&e.target.id;if(id==='cdNotes'||id==='cdMin'||id==='cdSec')cdSync()});
+
+// ===== v52: cardio shown in active workouts and Progress. Read-only views of the existing standalone cardio history entries. =====
+function cdLogs(){const seen=new Set();return (db().history||[]).filter(w=>{
+  if(!pgIsCardio(w)||!w.date||!Number.isFinite(new Date(w.date).getTime()))return false;
+  if(w.id!=null){if(seen.has(w.id))return false;seen.add(w.id)}return true}).sort((a,b)=>a.date-b.date)}
+function cdSeconds(w){const c=w.cardio||{};
+  const n=c.sec!=null&&c.sec!==''?+c.sec:(+w.minutes||0)*60;return Number.isFinite(n)&&n>0?n:0}
+function cdDuration(w){const s=Math.floor(cdSeconds(w));if(!s)return '';
+  const m=Math.floor(s/60),x=s%60;
+  return [m?t('unit.min',{n:num(m)}):'',x?t('unit.sec',{n:num(x)}):''].filter(Boolean).join(' ')}
+const cdName=w=>{const c=w.cardio||{};return CARDIO_TYPES.includes(c.type)?t('cd.t.'+c.type):t('g.cardio')};
+function cdSummary(w){const c=w.cardio||{},d=cdDuration(w),type=CARDIO_TYPES.includes(c.type)?t('cd.t.'+c.type):'';
+  if(d&&type)return d+' '+type;
+  if(d)return d;
+  if(type)return type;
+  return String(c.notes||'').trim()||t('g.cardio')}
+function cdByDay(){const m=new Map();for(const w of cdLogs()){const k=pgDayStart(w.date);if(!m.has(k))m.set(k,[]);m.get(k).push(w)}return m}
+// Same local calendar day as the date shown on the log. For a workout that crossed midnight, also include cardio logged during that workout.
+function cdForLog(r,m){if(!r||!r.date)return [];
+  const end=pgDayStart(r.date),out=(m.get(end)||[]).slice(),st=+r.started;
+  if(st>0&&st<+r.date){const start=pgDayStart(st);
+    if(start!==end)for(const [day,list] of m){if(day!==end&&day>=start&&day<end)for(const c of list)if(+c.date>=st&&+c.date<=+r.date)out.push(c)}}
+  return out.sort((a,b)=>a.date-b.date)}
+function cdDayLine(r,m){const list=cdForLog(r,m);if(!list.length)return '';
+  return '<span class="ex-cardio"><span aria-hidden="true">♥</span> <bdi>'+esc(t('cd.day',{v:list.map(cdSummary).join(', ')}))+'</bdi></span>'}
+function cdSessionList(a){const d0=pgDayStart(Date.now()),st=a&&+a.started;
+  return cdLogs().filter(w=>pgDayStart(w.date)===d0||(st>0&&+w.date>=st))}
+function cdEntryHTML(w,removable){const c=w.cardio||{},d=cdDuration(w),today=pgDayStart(Date.now());
+  const meta=[d,removable&&pgDayStart(w.date)!==today?fmtDate(w.date):''].filter(Boolean).join(' · ');
+  return '<div class="cd-entry" data-cd="'+esc(w.id)+'"><div class="cd-entry-main"><div class="cd-entry-title"><b>'+esc(cdName(w))+'</b>'+(meta?'<span>'+esc(meta)+'</span>':'')+'</div>'+
+    (c.notes?'<div class="cd-entry-note" dir="auto">'+esc(c.notes)+'</div>':'')+'</div>'+
+    (removable?'<button type="button" class="cd-remove" data-act="sessCardioDel" data-id="'+esc(w.id)+'" aria-label="'+esc(t('cd.del')+': '+cdSummary(w))+'"><span aria-hidden="true">×</span></button>':'')+'</div>'}
+function cdSessionHTML(a){const list=cdSessionList(a);if(!list.length)return '';
+  return '<div class="card cd-session"><div class="cd-session-head">'+esc(t('g.cardio'))+'</div>'+list.map(w=>cdEntryHTML(w,true)).join('')+'</div>'}
+function cdHistoryHTML(w){const list=cdForLog(w,cdByDay());if(!list.length)return '';
+  return '<div class="card cd-session" id="histCardio"><div class="cd-session-head">'+esc(t('g.cardio'))+'</div>'+list.map(c=>cdEntryHTML(c,false)).join('')+'</div>'}
+// Update only the cardio list while a workout is open, leaving the exercise inputs and scroll position untouched.
+function cdRefreshView(){const box=route.v==='session'&&db().active?document.querySelector('#sessCardioList'):null;
+  if(box){box.innerHTML=cdSessionHTML(db().active);cdAfterRender();return}render()}
+ACT.sessCardioDel=async b=>{const id=b.dataset.id,w=cdLogs().find(x=>String(x.id)===String(id));if(!w)return;
+  if(!await ask(t('cd.del'),cdSummary(w)+' — '+t('h.delMsg'),t('delete'),'bad'))return;
+  const cur=cdLogs().find(x=>String(x.id)===String(id));if(!cur)return;
+  Store.deleteHistory(cur.id);toast(t('cd.deleted'));cdRefreshView();
+  const add=route.v==='session'&&document.querySelector('.sess-cardio .add-cardio-btn');if(add)add.focus({preventScroll:true})};
+
+function pgCardioTrend(){
+  const list=cdLogs(),head='<h2 class="sec">'+esc(t('cd.trend'))+'</h2>';
+  if(!list.length)return head+'<div class="card cd-trend" id="pgCardio"><div class="mut">'+esc(t('cd.empty'))+'</div></div>';
+  const mon=pgMonday(Date.now()),cur=pgWeekNo(mon),weeks=new Map();
+  let total=0;
+  for(const w of list){const s=cdSeconds(w),no=pgWeekNo(pgMonday(w.date));total+=s;weeks.set(no,(weeks.get(no)||0)+s)}
+  const rows=[];for(let i=7;i>=0;i--){const d=new Date(mon);d.setDate(d.getDate()-7*i);rows.push({no:cur-i,ts:d.getTime(),v:(weeks.get(cur-i)||0)/60})}
+  const mx=Math.max(...rows.map(r=>r.v),1e-9);
+  const mins=v=>v<=0?num(0):num(Math.max(.1,Math.round(v*10)/10));
+  const compact=v=>v<=0?'':v<1000?mins(v):pgCompact(Math.round(v));
+  const lab=r=>r.no===cur?t('pg.now'):new Date(r.ts).toLocaleDateString(I18N.locale(),{month:'short',day:'numeric'});
+  const bars=rows.map(r=>'<div class="'+(r.no===cur?'cur':'')+'" title="'+esc(new Date(r.ts).toLocaleDateString(I18N.locale(),{month:'short',day:'numeric'})+': '+t('unit.min',{n:mins(r.v)}))+'"><span>'+esc(compact(r.v))+'</span><i style="height:'+(r.v>0?Math.max(4,Math.round(r.v/mx*78)):2)+'px"></i><em>'+esc(lab(r))+'</em></div>').join('');
+  const aria=t('cd.trend')+'. '+t('pg.last8')+'. '+t('cd.weekly')+': '+rows.map(r=>new Date(r.ts).toLocaleDateString(I18N.locale(),{month:'short',day:'numeric'})+' '+t('unit.min',{n:mins(r.v)})).join('; ');
+  const stat=(v,k,id)=>'<div class="pgst"><div class="pgv" id="'+id+'">'+esc(v)+'</div><div class="pgl">'+esc(t(k))+'</div></div>';
+  return head+'<div class="card cd-trend" id="pgCardio"><div class="pgstats">'+
+    stat(num(list.length),'cd.totalSessions','cdTotalSessions')+stat(mins(total/60),'cd.totalMin','cdTotalMin')+stat(mins(rows[7].v),'cd.thisWeek','cdThisWeek')+
+    '</div><div class="mut cd-trend-sub">'+esc(t('pg.last8')+' · '+t('cd.weekly'))+'</div><div class="pgwk" role="img" aria-label="'+esc(aria)+'">'+bars+'</div></div>';
+}

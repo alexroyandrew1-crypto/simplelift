@@ -187,7 +187,7 @@ session(){
   ${linkLine()}${typeof RestAlert!=='undefined'?RestAlert.banner():''}
   <div class="progress"><i style="width:${tot?done/tot*100:0}%"></i></div>
   ${typeof warmupCardHTML==='function'?warmupCardHTML(a,done):''}
-  ${typeof cardioBtn==='function'?`<div class="sess-cardio">${cardioBtn()}</div>`:''}
+  ${typeof cardioBtn==='function'?`<div class="sess-cardio">${cardioBtn()}${typeof cdSessionHTML==='function'?`<div id="sessCardioList">${cdSessionHTML(a)}</div>`:''}</div>`:''}
   ${a.exercises.map((e,j)=>{const all=e.sets.length&&e.sets.every(x=>x.done);const name=I18N.exName(e.name);
     return `<div class="card ex-card${rpe?' rpe-on':''}" data-ex="${j}" data-mode="${mode}"><div class="between exhead${typeof altTitle==='function'&&altTitle(e,j)?' hasalt':''}">${(typeof altTitle==='function'&&altTitle(e,j))||`<h3>${esc(name)}</h3>`}<span class="exmeta"><span class="mut">${t('s.repsRest',{reps:repTxt(e),rest:restTxt(e.rest)})}</span><span class="xh-grp">${howToPill(e)}<button class="btn sm" data-act="restEdit" data-j="${j}">${t('s.editRest')}</button></span></span>${mode==='exercise'?`<button class="done exdone ${all?'on':''}" data-act="exDone" data-j="${j}" aria-pressed="${!!all}" aria-label="${tA('cm.exDone',{name:name})}">✓</button>`:''}</div>
     ${typeof altChips==='function'?altChips(e,j):''}${e.note?`<div class="mut">${esc(e.note)}</div>`:''}${e.last?`<div class="mut">${t('s.last',{v:esc(e.last)})}</div>`:''}
@@ -205,7 +205,7 @@ history(p){
   if(!h.length)return`<div class="card empty"><div class="empty-ico" aria-hidden="true">📈</div><h3>${t('h.none')}</h3><div class="mut">${t('h.noneHint')}</div>
     ${Store.activePlan()?`<button class="btn acc full" data-act="goToday">${t('h.goToday')}</button>`:''}</div>${Store.activePlan()?`<button type="button" class="card plain pg-ai-card mt2" data-act="progressAi"><div class="between"><div class="grow"><h3>✨ ${t('pgai.card')}</h3><div class="mut">${t('pgai.cardHint')}</div></div><span class="chev" aria-hidden="true">›</span></div></button>`:''}`;
   const kind=p.kind==='workouts'?'workouts':'exercises',prefs=trackPrefs();
-  const S=pgStats(),dash=(kind==='exercises'&&p.ex)?'':pgSummary(S)+pgRecords(S,p)+pgTrends(S,p);
+  const S=pgStats(),dash=(kind==='exercises'&&p.ex)?'':pgSummary(S)+pgRecords(S,p)+pgTrends(S,p)+(typeof pgCardioTrend==='function'?pgCardioTrend():'');
   const askAiCard=(kind==='exercises'&&p.ex)?'':`<button type="button" class="card plain pg-ai-card" data-act="progressAi"><div class="between"><div class="grow"><h3>✨ ${t('pgai.card')}</h3><div class="mut">${t('pgai.cardHint')}</div></div><span class="chev" aria-hidden="true">›</span></div></button>`;
   const seg=dash+askAiCard+`<h2 class="sec">${t('pg.hist')}</h2><div class="seg modes two" role="tablist" aria-label="${tA('pg.hist')}"><button type="button" role="tab" data-act="trackKind" data-v="exercises" aria-selected="${kind==='exercises'}" aria-pressed="${kind==='exercises'}">${t('h.trackExercises')}</button><button type="button" role="tab" data-act="trackKind" data-v="workouts" aria-selected="${kind==='workouts'}" aria-pressed="${kind==='workouts'}">${t('h.trackWorkouts')}</button></div>`;
   if(kind==='exercises'&&p.ex)return seg+exerciseTrack(p.ex);
@@ -225,6 +225,7 @@ hist({id}){
   if(typeof pgIsCardio==='function'&&pgIsCardio(w))return cardioHist(w); // v48
   return `<div class="mut">${fmtDate(w.date)} · ${esc(w.planName||'')}</div><h2>${esc(w.dayName)}</h2>
   ${w.exercises.map(e=>`<div class="card"><h3>${esc(I18N.exName(e.name))}</h3>${e.sets.map((s,k)=>`<div class="between"><span class="mut">${t('s.set')} ${k+1}</span><span>${esc(fmtW(s.w)||0)} ${esc(w.units)} × ${esc(s.r)}${rpeOf(s)!=null?` <span class="rpe-hist">${esc(t('rpe.hist',{v:rpeTxt(rpeOf(s))}))}</span>`:''}</span></div>${setNote(s)?`<div class="mut hnote"><span aria-hidden="true">📝</span> ${esc(setNote(s))}</div>`:''}`).join('')||`<div class="mut">${t('h.noSets')}</div>`}</div>`).join('')}
+  ${typeof cdHistoryHTML==='function'?cdHistoryHTML(w):''}
   <button class="btn bad full" data-act="delHist" data-id="${w.id}">${t('h.del')}</button>`;
 },
 settings(p){
