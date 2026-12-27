@@ -274,6 +274,7 @@ function finishWorkout(){
   endSession();stack=[];toast(exs.length?t('fin.saved'):t('fin.closed'));route={v:'history',p:{}};afterNav()}
 async function wipeLocalAppData(){
   endSession();draft=null;
+  try{if(typeof phWipeAll==='function')await phWipeAll()}catch(e){} // v52: clear the on-device progress photo cache (the account copy is removed by /auth/delete-account)
   try{Store.reset()}catch(e){}
   try{
     const keep=new Set();

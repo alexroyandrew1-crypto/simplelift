@@ -11,7 +11,7 @@ const passesFor = env => Math.max(1, Math.min(3, +(env.PBKDF2_PASSES || 2))); //
 const CODE_LIFE = 10 * 6e4;             // email codes: 10 minutes
 const CODE_TRIES = 5;                    // wrong guesses before a code is burned
 // Per IP unless rateLimit is given a key. There is no global pairing cap: one caller must not be able to block pairing for everyone.
-const LIMITS = { planChat: [30, 600], aiReport: [10, 3600], planshare: [30, 3600], planshareGet: [300, 3600], mail1: [1, 60], mailH: [5, 3600], verify: [20, 900], reset: [20, 900], forgot: [10, 3600], register: [5, 3600], login: [10, 900], loginEmail: [10, 900], claim: [20, 900], claimAcct: [20, 900], pairreq: [10, 900], pairreqDev: [10, 900], delacct: [10, 900], google: [20, 900], authcfg: [120, 900], friendsRead: [240, 900], friendsWrite: [120, 900], friendReq: [20, 3600], friendReport: [10, 86400] }; // [max, windowSec]
+const LIMITS = { planChat: [30, 600], aiReport: [10, 3600], planshare: [30, 3600], planshareGet: [300, 3600], mail1: [1, 60], mailH: [5, 3600], verify: [20, 900], reset: [20, 900], forgot: [10, 3600], register: [5, 3600], login: [10, 900], loginEmail: [10, 900], claim: [20, 900], claimAcct: [20, 900], pairreq: [10, 900], pairreqDev: [10, 900], delacct: [10, 900], google: [20, 900], authcfg: [120, 900], friendsRead: [240, 900], friendsWrite: [120, 900], friendReq: [20, 3600], friendReport: [10, 86400], photoUpload: [120, 3600] }; // [max, windowSec]
 const PAIR_FAIL_MAX = CODE_TRIES; // wrong pairing guesses per account and per code before that code is burned
 const PAIR_FAIL_WIN = 900;
 
@@ -28,6 +28,7 @@ import { LIVE_MAX_BODY, validateSnap, saveSnap, readSnap, readCheckMode, readAut
 import { watchPlanRoutes, activeDayExact } from './watch-plans.js';
 import { verifyGoogleIdToken, googleClientIds } from './google-signin.js';
 import { watchSettingsRoutes, attachWatchSettings, readWatchSettings } from './watch-settings.mjs';
+import { photoRoutes, deleteUserPhotos } from './photos.js';
 import { friendsRoutes, onDataSaved, deleteFriendsData, invitePage, inviteCodeFromPath } from './friends.js';
 
 const enc = new TextEncoder();
@@ -128,7 +129,7 @@ function cors(req, env) {
   const o = req.headers.get('Origin'); const h = { 'Vary': 'Origin' };
   const allowed = (env.ALLOWED_ORIGIN || '').split(',').map(s => s.trim()).filter(Boolean);
   if (o && allowed.includes(o)) Object.assign(h, {
-    'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS',
+    'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type,Authorization', 'Access-Control-Max-Age': '86400' });
   return h;
 }
@@ -736,6 +737,7 @@ const routes = {
     await deleteIfPresent(env, 'DELETE FROM live_session WHERE user_id=?', id);
     await deleteIfPresent(env, 'DELETE FROM watch_settings WHERE user_id=?', id);
     await deleteFriendsData(env, id); // Friends: profile, links, blocks, events, fist bumps, reports by this user
+    await deleteUserPhotos(env, id); // v52: progress photos and their deletion markers
     await env.DB.prepare('DELETE FROM ai_usage WHERE user_id IN (?,?)').bind(planChatKey(id, 'chat'), planChatKey(id, 'build')).run();
     await env.DB.batch(['tokens', 'data', 'pairs', 'results', 'codes', 'ai_usage', 'admin_log', 'users'].map(t =>
       env.DB.prepare(t === 'users' ? 'DELETE FROM users WHERE id=?' : `DELETE FROM ${t} WHERE user_id=?`).bind(id)));
@@ -951,6 +953,7 @@ export default {
       if (req.method === 'POST' && path === '/ai/report') return json(await saveReport(req, env, { body, rateLimit, now, userIdFromBearer: authFns.userIdFromBearer }), 200, h);
       const sg = req.method === 'GET' && path.match(/^\/plans\/share\/([A-Za-z0-9]{1,20})$/);
       if (sg) { await rateLimit(env, req, 'planshareGet'); const plan = await readShare(env, sg[1], now); if (!plan) throw new HttpError(404, 'Plan not found', 'not_found'); return json({ plan }, 200, h); }
+      if (path === '/api/photos' || path.startsWith('/api/photos/')) { const po = await photoRoutes(req, env, { path, h, auth, requireVerified, body, rateLimit, HttpError }); if (po) return po; }
       if (path === '/friends' || path.startsWith('/friends/')) { const fo = await friendsRoutes(req, env, { path, body, rateLimit, auth }); if (fo) return json(fo, 200, h); }
       const fn = pm ? (rq, e) => setPlan(rq, e, pm[1]) : routes[`${req.method} ${path}`];
       if (!fn) return json({ error: 'Not found' }, 404, h);

@@ -143,6 +143,8 @@ function render(){
   if(typeof kbSync==='function')kbSync(false,true);
   if((v==='planChat'||v==='progressAi')&&typeof pcAfterRender==='function')pcAfterRender();
   if(typeof swipeHintsSync==='function')swipeHintsSync(); // v52: Swipe hint under overflowing day strips
+  if(v==='history'&&typeof phSyncEntry==='function')phSyncEntry(); // v52: photo count on the Progress photos row
+  if(v!=='photos'&&v!=='photoCompare'&&typeof phCloseViewer==='function')phCloseViewer();
   afterNav.v=route.v;
 }
 // Entering the workout from another page scrolls to the exercise you were on. Re-rendering a set does not.
