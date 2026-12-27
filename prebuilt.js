@@ -191,7 +191,13 @@ const PB = (() => {
       for (let j = 0; j < k; j++) out.push('<span class="mut">' + esc(b.name) + '</span> <s>' + esc(removed[j]) + '</s> → <b>' + esc(added[j]) + '</b>');
       removed.slice(k).forEach(x => out.push('<span class="mut">' + esc(b.name) + '</span> <s>' + esc(x) + '</s> ' + esc(tt('pb.ai.removed', null, 'removed'))));
       added.slice(k).forEach(x => out.push('<span class="mut">' + esc(b.name) + '</span> + <b>' + esc(x) + '</b>'));
-      (a.exercises || []).forEach(e => { const o = (b.exercises || []).find(x => x.name === e.name); if (o && (+o.sets !== +e.sets || +o.repMin !== +e.repMin || +o.repMax !== +e.repMax)) out.push('<span class="mut">' + esc(b.name) + '</span> ' + esc(e.name) + ': ' + o.sets + ' × ' + reps(o) + ' → <b>' + e.sets + ' × ' + reps(e) + '</b>'); });
+      (a.exercises || []).forEach(e => { const o = (b.exercises || []).find(x => x.name === e.name); if (!o) return;
+        const srChg = +o.sets !== +e.sets || +o.repMin !== +e.repMin || +o.repMax !== +e.repMax;
+        const rChg = +o.rest !== +e.rest && (+o.rest > 0 || +e.rest > 0);
+        if (srChg && rChg) out.push('<span class="mut">' + esc(b.name) + '</span> ' + esc(e.name) + ': ' + o.sets + ' × ' + reps(o) + ' (' + o.rest + 's) → <b>' + e.sets + ' × ' + reps(e) + ' (' + e.rest + 's)</b>');
+        else if (srChg) out.push('<span class="mut">' + esc(b.name) + '</span> ' + esc(e.name) + ': ' + o.sets + ' × ' + reps(o) + ' → <b>' + e.sets + ' × ' + reps(e) + '</b>');
+        else if (rChg) out.push('<span class="mut">' + esc(b.name) + '</span> ' + esc(e.name) + ': rest ' + o.rest + 's → <b>' + e.rest + 's</b>');
+      });
     }
     return out.slice(0, 30);
   }
@@ -203,12 +209,16 @@ const PB = (() => {
       edit: { instruction: String(text).slice(0, 500), plan: { name: plan.name, days: plan.days.map(d => ({ name: d.name, rest: !!d.rest, exercises: (d.exercises || []).map(e => ({ name: e.name, sets: +e.sets || 3, repMin: +e.repMin || 8, repMax: +e.repMax || 12, rest: +e.rest || 90 })) })) } } });
     if (!r.ok) return { plan: null, why: lastAI && lastAI.why || 'bad' };
     const np = aiToPlan(r.j.plan);
-    np.days.forEach(d => d.exercises.forEach(e => { e.weight = ''; }));
-    // Guard for a server that ignores "edit" and writes a brand-new plan: keep it only if most exercises survived.
-    const before = new Set(plan.days.flatMap(d => (d.exercises || []).map(e => e.name.toLowerCase())));
-    const after = np.days.flatMap(d => d.exercises.map(e => e.name.toLowerCase()));
-    const kept = after.filter(x => before.has(x)).length;
-    if (before.size && kept < Math.min(before.size, after.length) * 0.4) return { plan: null, why: 'bad' };
+    // Defense-in-depth: deduplicate exercises per day (case-insensitive) and keep weights blank.
+    np.days.forEach(d => {
+      const seen = new Set();
+      d.exercises = (d.exercises || []).filter(e => {
+        const k = String(e.name || '').trim().toLowerCase();
+        if (!k || seen.has(k)) return false;
+        seen.add(k); e.weight = ''; return true;
+      });
+    });
+    if (!np.days.some(d => !d.rest && d.exercises.length)) return { plan: null, why: 'bad' };
     return { plan: np };
   }
   async function runEdit(plan, text) {

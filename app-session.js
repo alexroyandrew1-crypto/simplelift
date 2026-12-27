@@ -19,7 +19,7 @@ function autoNext(j){
   // align the card top under the header; if it fits in the free band, that also keeps its bottom above the bars
   const y=scrollY+r.top-hdr-gap;scrollTo({top:Math.max(0,y),behavior})}
 function startTimer(sec,j){if(!restOn()||!db().active)return;const s=Math.max(1,Math.round(+sec||0));runTimer(Date.now()+s*1000,s*1000,j);startCue();
-  if(typeof RestAlert!=='undefined'&&RestAlert.shouldOffer()){RestAlert.offer();if(route.v==='session'&&!$('#bnOffer'))render()}} // v42: offer once, on the first rest
+  if(typeof RestAlert!=='undefined'){if(RestAlert.ensureNativePerm)RestAlert.ensureNativePerm();if(RestAlert.shouldOffer()){RestAlert.offer();if(route.v==='session'&&!$('#bnOffer'))render()}}} // v42: offer once, on the first rest
 // v29: optional buzz and chime when a rest starts (only from a set tick, never on restore). Both off by default.
 // If the set-logged chime also plays, the rest-start chime follows it so the two stay distinct.
 function startCue(){const st=db().settings;if('startDing' in st){delete st.startDing;Store.save()}if(st.startBuzz)tap();if(chimeOn('start'))playChime('start')}

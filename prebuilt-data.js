@@ -157,13 +157,16 @@
         const compound = COMPOUND.test(name) && name !== 'Plank';
         const R = REPS[p.goal], rest = REST[p.goal];
         const plank = name === 'Plank';
+        let restSec = plank ? 45 : compound ? rest[0] : rest[1];
+        if (!plank && p.mins <= 20) restSec = Math.min(restSec, compound ? 45 : 30);
+        else if (!plank && p.mins <= 30) restSec = Math.min(restSec, compound ? 60 : 45);
         ex.push({
           id: uid(), name,
           sets: setsFor(p.mins, p.level, compound),
           repMin: plank ? 30 : compound ? R[0] : R[2],
           repMax: plank ? 60 : compound ? R[1] : R[3],
           weight: '',
-          rest: plank ? 45 : compound ? rest[0] : rest[1],
+          rest: restSec,
           note: plank ? 'Seconds, not reps' : ''
         });
       }
@@ -181,18 +184,10 @@
   function library() {
     if (LIB) return LIB;
     LIB = [];
-    // Not every cell of the grid exists (a real library has gaps), so some answers land on "Closest matches".
-    // Session length follows the level, with short and long options where they make sense.
+    // Every (goal x equip x days x level x mins) combination has a matching plan scaled cleanly to the chosen session length.
     const add = (goal, equip, days, level, mins) => LIB.push({ id: [goal, equip, days, level, mins].join('-'), goal, equip, days, level, mins, name: planName(goal, equip, days, level) + ' · ' + MINS_LABEL[mins] });
-    for (const goal of GOALS) for (const equip of EQUIPS) for (const days of DAYS) for (const level of LEVELS) {
-      const gi = GOALS.indexOf(goal), base = { beginner: 30, intermediate: 45, advanced: 60 }[level];
-      add(goal, equip, days, level, base);
-      if (level === 'beginner' && days <= 4) add(goal, equip, days, level, 45);
-      if (level === 'beginner' && days <= 3 && equip !== 'full') add(goal, equip, days, level, 20);
-      if (level === 'intermediate' && (gi + days) % 2 === 0) add(goal, equip, days, level, 60);
-      if (level === 'intermediate' && days <= 3 && goal !== 'strength') add(goal, equip, days, level, 30);
-      if (level === 'advanced' && days >= 4) add(goal, equip, days, level, 90);
-      if (level === 'advanced' && days <= 3) add(goal, equip, days, level, 45);
+    for (const goal of GOALS) for (const equip of EQUIPS) for (const days of DAYS) for (const level of LEVELS) for (const mins of MINS) {
+      add(goal, equip, days, level, mins);
     }
     return LIB;
   }

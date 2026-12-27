@@ -71,8 +71,17 @@ for (const goal of P.GOALS) for (const equip of P.EQUIPS) for (const days of P.D
 }
 ok(zeros > 0, 'some answer combinations have no exact match (' + zeros + ')');
 ok(!badClose.length, 'closest matches: never empty, sorted by distance, same goal, each lists what differs' + (badClose.length ? ' -> ' + [...new Set(badClose)].join(',') : ''));
-const ac = { goal: 'muscle', equip: 'body', days: 6, level: 'advanced', mins: 20 }, rc = P.search(ac);
-ok(!rc.exact && P.diffs(rc.plans[0], ac).every(d => ['days', 'mins', 'level', 'equip', 'goal'].includes(d.key)), 'closest match describes differences (e.g. days, length)');
+// Exhaustive check: EVERY single 5-answer combination must return > 0 exact matching plans
+let emptyCombos = 0;
+for (const goal of P.GOALS) for (const equip of P.EQUIPS) for (const days of P.DAYS) for (const level of P.LEVELS) for (const mins of P.MINS) {
+  const r = P.search({ goal, equip, days, level, mins });
+  if (!r.exact || r.plans.length === 0) emptyCombos++;
+}
+ok(emptyCombos === 0, 'all ' + (P.GOALS.length * P.EQUIPS.length * P.DAYS.length * P.LEVELS.length * P.MINS.length) + ' 5-answer combinations return > 0 exact matches (empty: ' + emptyCombos + ')');
+const alexCombo = P.search({ goal: 'lose', equip: 'limited', days: 5, level: 'intermediate', mins: 20 });
+ok(alexCombo.exact && alexCombo.plans.length > 0, 'Lose weight + Limited gym + 5 days + Intermediate + 20 min returns matches');
+const alexDays = P.buildDays(alexCombo.plans[0], 1).filter(d => !d.rest);
+ok(alexDays.length === 5 && alexDays.every(d => d.exercises.length === 3 && d.exercises.every(e => e.sets <= 2 && e.rest <= 45)), '20 min plan scales down exercises, sets, and rest times');
 
 // ---- weeks on a started plan ----
 const plan = P.toPlan(m0);

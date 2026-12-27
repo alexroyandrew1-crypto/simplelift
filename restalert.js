@@ -20,7 +20,7 @@ const RestAlert=(()=>{
   const supported=()=>!!(native()||web());
   const normN=d=>d==='granted'?'granted':d==='denied'?'denied':'default';
   function perm(){if(native())return nPerm;const n=N();return n?n.permission:'unsupported'}
-  const wanted=()=>ls.get(KEY)==='1';
+  const wanted=()=>native()?ls.get(KEY)!=='0':ls.get(KEY)==='1';
   const on=()=>wanted()&&perm()==='granted';
   const hidden=()=>typeof document!=='undefined'&&document.visibilityState==='hidden';
   // the rest end this device is counting down, or 0
@@ -28,12 +28,13 @@ const RestAlert=(()=>{
   function toSW(m){try{const sw=navigator.serviceWorker;if(!sw)return;if(sw.controller){sw.controller.postMessage(m);return}
     sw.ready.then(r=>r.active&&r.active.postMessage(m)).catch(()=>{})}catch(e){}}
   function note(end){return{title:'Simple Lift',body:t('timer.over'),tag:TAG,icon:'icon-192.png',badge:'icon-192.png',end}}
-  function channel(L){if(chMade||!L.createChannel)return;chMade=1;try{Promise.resolve(L.createChannel({id:CH,name:'Rest timer',description:'Alert when your rest is over',importance:5,visibility:1,vibration:true,lights:true})).catch(()=>{})}catch(e){}}
+  let chP=null;
+  function channel(L){if(!L||!L.createChannel)return Promise.resolve();if(chMade&&chP)return chP;chMade=1;try{chP=Promise.resolve(L.createChannel({id:CH,name:'Rest timer',description:'Alert when your rest is over',importance:5,visibility:1,vibration:true,lights:true})).catch(()=>{chMade=0;chP=null});return chP}catch(e){chMade=0;return Promise.resolve()}}
   // in the app the page beeps itself, so the scheduled system notification is dropped just before the end
   function cutoff(L,end){clearTimeout(cutT);cutT=0;const ms=end-CUT-Date.now();if(hidden()||ms<=0)return;
     cutT=setTimeout(()=>{cutT=0;if(hidden()||armed!==end)return;armed=0;window.__bgCancel=(window.__bgCancel||0)+1;Promise.resolve(L.cancel({notifications:[{id:NID}]})).catch(()=>{})},ms)}
   function arm(end){if(armed===end)return;armed=end;window.__bgArm=(window.__bgArm||[]).concat(end);const m=note(end),L=native();
-    if(L){channel(L);cutoff(L,end);Promise.resolve(L.cancel({notifications:[{id:NID}]})).catch(()=>{}).then(()=>L.schedule({notifications:[{id:NID,title:m.title,body:m.body,channelId:CH,schedule:{at:new Date(end),allowWhileIdle:true}}]})).catch(()=>{});return}
+    if(L){cutoff(L,end);channel(L).then(()=>Promise.resolve(L.cancel({notifications:[{id:NID}]})).catch(()=>{})).then(()=>L.schedule({notifications:[{id:NID,title:m.title,body:m.body,channelId:CH,schedule:{at:new Date(end),allowWhileIdle:true}}]})).catch(()=>{});return}
     toSW(Object.assign({type:'rest-arm'},m))}
   // close=true also clears a rest notification that is already showing (the person is back in the app)
   function disarm(close){if(!armed&&!close)return;const was=armed;armed=0;clearTimeout(cutT);cutT=0;if(was)window.__bgCancel=(window.__bgCancel||0)+1;const L=native();
@@ -52,17 +53,18 @@ const RestAlert=(()=>{
     try{const r=await n.requestPermission();return r||n.permission}catch(e){return n.permission}}
   // call from a tap: the browser only shows its permission prompt for a user gesture
   async function enable(){ls.set(ASKED,'1');const p=await request();ls.set(KEY,p==='granted'?'1':null);sync();return p}
-  function disable(){ls.set(KEY,null);ls.set(ASKED,'1');disarm(true)}
+  function disable(){ls.set(KEY,native()?'0':null);ls.set(ASKED,'1');disarm(true)}
   const shouldOffer=()=>supported()&&!wanted()&&!ls.get(ASKED)&&perm()==='default';
   // After the first rest starts, the workout screen shows a small banner (never a modal mid-set) until Allow or ×.
   function offer(){if(shouldOffer())ls.set('simplelift_bgalert_offer','1')}
   const offering=()=>shouldOffer()&&ls.get('simplelift_bgalert_offer')==='1';
   function banner(){return offering()?`<div class="bnoffer" id="bnOffer" role="note" title="${esc(t('bn.askM'))}"><b class="grow">🔔 ${t('bn.askT')}</b><div class="row"><button type="button" class="btn sm acc" data-act="bnAllow">${t('bn.allow')}</button><button type="button" class="btn sm" data-act="bnLater" aria-label="${esc(t('bn.later'))}">${t('bn.later')}</button></div></div>`:''}
   function later(){ls.set(ASKED,'1');ls.set('simplelift_bgalert_offer',null)}
-  async function refresh(){const L=native();if(!L||!L.checkPermissions)return;try{const r=await L.checkPermissions();nPerm=normN(r&&r.display)}catch(e){}}
+  async function refresh(){const L=native();if(!L||!L.checkPermissions)return;try{const r=await L.checkPermissions();nPerm=normN(r&&r.display);if(nPerm==='granted'&&ls.get(KEY)!=='0')ls.set(KEY,'1')}catch(e){}}
+  async function ensureNativePerm(){const L=native();if(!L||ls.get(KEY)==='0')return;await refresh();if(nPerm==='granted'){sync();return}if(!ls.get(ASKED)&&nPerm==='default'){await enable()}}
   if(typeof document!=='undefined'){
     document.addEventListener('visibilitychange',()=>{if(!hidden()){const end=restEnd();if(armed&&armed===end&&end<=Date.now())handed=end}if(hidden())sync(false);else back()});
     addEventListener('pagehide',()=>{const end=restEnd();if(on()&&end>Date.now())arm(end)});
     refresh().then(()=>{if(native())sync()});setTimeout(()=>{if(!hidden()){if(native())back();else disarm(true)}},0)} // a fresh page takes back any alert an earlier page left with the worker
-  return{supported,perm,wanted,on,enable,disable,sync,owns,release,shouldOffer,offer,banner,later,armed:()=>armed,TAG};
+  return{supported,perm,wanted,on,enable,disable,sync,owns,release,shouldOffer,offer,banner,later,ensureNativePerm,armed:()=>armed,TAG};
 })();

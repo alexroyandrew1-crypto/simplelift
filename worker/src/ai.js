@@ -27,8 +27,10 @@ export function normPlan(p) {
   if (!p || typeof p !== 'object' || !Array.isArray(p.days)) throw new Error('bad_ai_output');
   const days = p.days.slice(0, MAX_DAYS).map((d, i) => {
     if (!d || typeof d !== 'object') return null;
+    const seenEx = new Set();
     const ex = (Array.isArray(d.exercises) ? d.exercises : []).slice(0, MAX_EX).map(e => {
       const name = str(e && e.name, 90); if (!name) return null; // 90: room for "A or B" alternates
+      const key = name.toLowerCase(); if (seenEx.has(key)) return null; seenEx.add(key);
       let lo = clampN(e.repMin, 1, 100, 8), hi = clampN(e.repMax, 1, 100, lo); if (hi < lo) [lo, hi] = [hi, lo];
       return { name, sets: clampN(e.sets, 1, 10, 3), repMin: lo, repMax: hi, rest: clampN(e.rest, 0, 600, 90), note: str(e.note, 140) };
     }).filter(Boolean);
@@ -94,7 +96,12 @@ export function messages(kind, input, lang = 'en') {
     { role: 'user', content: [...(Array.isArray(input) ? input : [input]).map(url => ({ type: 'image_url', image_url: { url, detail: 'high' } })),
       { type: 'text', text: Array.isArray(input) && input.length > 1 ? 'These ' + input.length + ' photos are parts of ONE workout plan, in order (e.g. pages or screenshots). Read them all and return a single combined plan JSON; do not repeat a day that appears twice.' : 'Read this workout photo and return the plan JSON.' }] }];
   if (kind === 'plan' && input && input.edit) return [
-    { role: 'system', content: 'You edit an existing weekly weight-training plan for the Simple Lift app. Apply ONLY the change the user asks for and keep every other day, exercise, set, rep and rest exactly as it is. When the user asks to swap or remove an exercise, apply it to every variation of that exercise on every day (e.g. squats includes Goblet Squat and Front Squat), unless they name one exact exercise. Never add weights. ' + RULES.replace('Exactly 7 days in week order (Mon..Sun) for generated plans; ', 'Keep the plan\'s day order and rest days unless the user asks to change the days; ') + L },
+    { role: 'system', content: 'You are an expert strength coach updating an existing weekly weight-training plan for the Simple Lift app. You receive the full current plan and the user\'s change request, and you must return the COMPLETE updated plan in valid JSON. ' +
+      'Make every change needed to fulfill the user\'s request cleanly while keeping untouched days and exercises consistent. ' +
+      'If the user asks to change workout duration (e.g. "25 mins", "shorter", "30 minutes", "1 hour"), adjust the number of exercises, sets, reps, and rest times across every training day so each training day realistically fits that duration (e.g. ~20-25 min: 3-4 exercises, 2-3 sets, 45-60s rest; ~30 min: 4 exercises, 3 sets, 60s rest; ~45 min: 5 exercises, 3 sets, 60-90s rest; ~60 min: 6 exercises, 3-4 sets). ' +
+      'When the user asks to swap or remove an exercise, apply it to every variation of that exercise on every day (e.g. squats includes Goblet Squat and Front Squat), unless they name one exact exercise. ' +
+      'NEVER duplicate an exercise on the same day: if a swap would repeat an exercise already in that day, choose a different suitable exercise for that muscle group or drop the duplicate. Never add weights. ' +
+      RULES.replace('Exactly 7 days in week order (Mon..Sun) for generated plans; ', 'Keep the plan\'s day order and rest days unless the user asks to change the days; ') + L },
     { role: 'user', content: JSON.stringify({ instruction: input.edit.instruction, plan: input.edit.plan }) }];
   if (kind === 'plan') return [
     { role: 'system', content: 'You are an expert strength coach writing a weekly weight-training plan for the Simple Lift app. ' + planRules(input) + ' Fit each training day into the requested minutes. Use only the listed equipment. notes: 1-2 short lines explaining the split.' + L },
