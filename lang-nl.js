@@ -1056,6 +1056,8 @@ I18N.add('nl',{
 "cd.weekly": "Cardiominuten per week",
 "cd.empty": "Log cardio om hier je cardiotrend te zien.",
 "cd.deleted": "Cardio verwijderd",
+"bn.openSettings": "Telefooninstellingen openen",
+"bn.openSettingsHint": "Open de telefooninstellingen, ga naar Apps, Simple Lift, Meldingen.",
 "__ex": {
 "Barbell Bench Press": "Bankdrukken met halterstang",
 "Incline Barbell Bench Press": "Schuin bankdrukken met halterstang",

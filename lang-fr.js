@@ -1056,6 +1056,8 @@ I18N.add('fr',{
 "cd.weekly": "Minutes de cardio par semaine",
 "cd.empty": "Enregistrez du cardio pour voir son évolution ici.",
 "cd.deleted": "Cardio supprimé",
+"bn.openSettings": "Ouvrir les réglages du téléphone",
+"bn.openSettingsHint": "Ouvrez les réglages du téléphone, puis Applications, Simple Lift, Notifications.",
 "__ex": {
 "Barbell Bench Press": "Développé couché barre",
 "Incline Barbell Bench Press": "Développé incliné barre",

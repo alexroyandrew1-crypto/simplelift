@@ -1035,6 +1035,8 @@ I18N.add('ja',{
 "cd.weekly": "週ごとの有酸素時間（分）",
 "cd.empty": "有酸素を記録すると、ここに推移が表示されます。",
 "cd.deleted": "有酸素の記録を削除しました",
+"bn.openSettings": "端末の設定を開く",
+"bn.openSettingsHint": "端末の設定を開き、「アプリ」→「Simple Lift」→「通知」を選んでください。",
 "__ex": {
 "Barbell Bench Press": "バーベルベンチプレス",
 "Incline Barbell Bench Press": "インクラインバーベルベンチプレス",

@@ -1035,6 +1035,8 @@ I18N.add('zh',{
 "cd.weekly": "每周有氧分钟数",
 "cd.empty": "记录有氧运动后，可在此查看有氧趋势。",
 "cd.deleted": "有氧记录已删除",
+"bn.openSettings": "打开手机设置",
+"bn.openSettingsHint": "打开手机设置，然后依次进入应用、Simple Lift、通知。",
 "__ex": {
 "Barbell Bench Press": "杠铃平板卧推",
 "Incline Barbell Bench Press": "杠铃上斜卧推",

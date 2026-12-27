@@ -1056,6 +1056,8 @@ I18N.add('tr',{
 "cd.weekly": "Haftalık kardiyo dakikası",
 "cd.empty": "Kardiyo eğilimini burada görmek için kardiyo kaydet.",
 "cd.deleted": "Kardiyo silindi",
+"bn.openSettings": "Telefon ayarlarını aç",
+"bn.openSettingsHint": "Telefon ayarlarını açın, ardından Uygulamalar, Simple Lift, Bildirimler bölümüne gidin.",
 "__ex": {
 "Barbell Bench Press": "Barbell bench press",
 "Incline Barbell Bench Press": "Eğimli barbell bench press",

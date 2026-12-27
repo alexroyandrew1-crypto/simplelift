@@ -63,9 +63,13 @@ function alertCard(){const on=restOn(),st=db().settings;if('startDing' in st){de
 // v42: rest-over alert while the app is closed or the screen is off (per device; needs notification permission)
 function bgRow(){if(typeof RestAlert==='undefined')return '';const sup=RestAlert.supported(),p=RestAlert.perm(),on=RestAlert.on();
   const sub=!sup?t('bn.unsup'):p==='denied'?t('bn.blocked'):t('bn.hint');
-  return `<div class="between rtrow" id="rtBg"><div><div>${t('bn.title')}</div><div class="mut">${sub}</div></div>${sup&&p!=='denied'?`<button class="chip ${on?'on':''}" data-act="bgT" aria-pressed="${on}" aria-label="${tA('bn.title')}: ${on?tA('on'):tA('off')}">${on?t('on'):t('off')}</button>`:''}</div>`}
+  const blocked=sup&&p==='denied'&&!!RestAlert.blockedNative&&RestAlert.blockedNative();
+  return `<div class="between rtrow" id="rtBg"><div><div>${t('bn.title')}</div><div class="mut">${sub}</div></div>${sup&&p!=='denied'?`<button class="chip ${on?'on':''}" data-act="bgT" aria-pressed="${on}" aria-label="${tA('bn.title')}: ${on?tA('on'):tA('off')}">${on?t('on'):t('off')}</button>`:''}</div>`+
+    (blocked?`<button type="button" class="btn full" id="rtBgSettings" data-act="bgSettings" style="margin-top:8px">${t('bn.openSettings')}</button>`:'')}
 ACT.bnAllow=async()=>{const p=await RestAlert.enable();RestAlert.later();if(p==='denied')toast(t('bn.blocked'));render()};
 ACT.bnLater=()=>{RestAlert.later();render()};
+// v52: Android app, notifications blocked: open this app's Android notification settings (older APKs: tell where to go)
+ACT.bgSettings=async()=>{const ok=RestAlert.openSettings?await RestAlert.openSettings():false;if(!ok)toast(t('bn.openSettingsHint'))};
 ACT.bgT=async()=>{if(RestAlert.on()){RestAlert.disable();render();return}const p=await RestAlert.enable();if(p==='denied')toast(t('bn.blocked'));else if(p==='unsupported')toast(t('bn.unsup'));render()};
 // v42: per-set note. Tap the set number (or the note under the set) to add, change or remove it.
 ACT.setNote=async b=>{const a=db().active,j=+b.dataset.j,k=+b.dataset.k,e=a&&a.exercises[j],s=e&&e.sets[k];if(!s)return;

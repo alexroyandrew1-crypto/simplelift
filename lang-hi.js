@@ -1056,6 +1056,8 @@ I18N.add('hi',{
 "cd.weekly": "प्रति सप्ताह कार्डियो मिनट",
 "cd.empty": "यहाँ अपना कार्डियो रुझान देखने के लिए कार्डियो लॉग करें।",
 "cd.deleted": "कार्डियो हटा दिया गया",
+"bn.openSettings": "फ़ोन सेटिंग खोलें",
+"bn.openSettingsHint": "फ़ोन सेटिंग खोलें, फिर ऐप्लिकेशन, Simple Lift, सूचनाएँ पर जाएँ।",
 "__ex": {
 "Barbell Bench Press": "बारबेल बेंच प्रेस",
 "Incline Barbell Bench Press": "इंक्लाइन बारबेल बेंच प्रेस",

@@ -1056,6 +1056,8 @@ I18N.add('it',{
 "cd.weekly": "Minuti di cardio a settimana",
 "cd.empty": "Registra del cardio per vedere qui il suo andamento.",
 "cd.deleted": "Cardio eliminato",
+"bn.openSettings": "Apri impostazioni telefono",
+"bn.openSettingsHint": "Apri le impostazioni del telefono, poi App, Simple Lift, Notifiche.",
 "__ex": {
 "Barbell Bench Press": "Panca piana con bilanciere",
 "Incline Barbell Bench Press": "Panca inclinata con bilanciere",

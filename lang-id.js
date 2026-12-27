@@ -1035,6 +1035,8 @@ I18N.add('id',{
 "cd.weekly": "Menit kardio per minggu",
 "cd.empty": "Catat kardio untuk melihat tren kardio di sini.",
 "cd.deleted": "Kardio dihapus",
+"bn.openSettings": "Buka pengaturan ponsel",
+"bn.openSettingsHint": "Buka pengaturan ponsel, lalu Aplikasi, Simple Lift, Notifikasi.",
 "__ex": {
 "Barbell Bench Press": "Bench press barbel",
 "Incline Barbell Bench Press": "Bench press barbel miring",

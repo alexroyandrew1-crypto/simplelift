@@ -1098,6 +1098,8 @@ I18N.add('pl',{
 "cd.weekly": "Minuty cardio tygodniowo",
 "cd.empty": "Zapisz cardio, aby zobaczyć tutaj jego trend.",
 "cd.deleted": "Usunięto cardio",
+"bn.openSettings": "Otwórz ustawienia telefonu",
+"bn.openSettingsHint": "Otwórz ustawienia telefonu, potem Aplikacje, Simple Lift, Powiadomienia.",
 "__ex": {
 "Barbell Bench Press": "Wyciskanie sztangi na ławce płaskiej",
 "Incline Barbell Bench Press": "Wyciskanie sztangi na ławce skośnej",

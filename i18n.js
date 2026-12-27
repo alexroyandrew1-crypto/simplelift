@@ -1107,6 +1107,8 @@ const D={en:{
 "bn.askM": "Simple Lift can show a notification when rest is over, even if you switch apps or lock your phone.",
 "bn.allow": "Allow alerts",
 "bn.later": "Not now",
+"bn.openSettings": "Open phone settings",
+"bn.openSettingsHint": "Open Phone Settings, then Apps, Simple Lift, Notifications.",
 "sn.add": "Add a note",
 "sn.edit": "Edit note",
 "sn.title": "{name}, set {n}: note",

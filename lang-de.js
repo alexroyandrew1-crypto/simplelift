@@ -1056,6 +1056,8 @@ I18N.add('de',{
 "cd.weekly": "Cardio-Minuten pro Woche",
 "cd.empty": "Logge Cardio, um hier deinen Cardio-Trend zu sehen.",
 "cd.deleted": "Cardio gelöscht",
+"bn.openSettings": "Telefoneinstellungen öffnen",
+"bn.openSettingsHint": "Öffne die Telefoneinstellungen, dann Apps, Simple Lift, Benachrichtigungen.",
 "__ex": {
 "Barbell Bench Press": "Bankdrücken mit der Langhantel",
 "Incline Barbell Bench Press": "Schrägbankdrücken mit der Langhantel",

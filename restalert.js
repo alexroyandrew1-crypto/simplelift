@@ -61,10 +61,20 @@ const RestAlert=(()=>{
   function banner(){return offering()?`<div class="bnoffer" id="bnOffer" role="note" title="${esc(t('bn.askM'))}"><b class="grow">🔔 ${t('bn.askT')}</b><div class="row"><button type="button" class="btn sm acc" data-act="bnAllow">${t('bn.allow')}</button><button type="button" class="btn sm" data-act="bnLater" aria-label="${esc(t('bn.later'))}">${t('bn.later')}</button></div></div>`:''}
   function later(){ls.set(ASKED,'1');ls.set('simplelift_bgalert_offer',null)}
   async function refresh(){const L=native();if(!L||!L.checkPermissions)return;try{const r=await L.checkPermissions();nPerm=normN(r&&r.display);if(nPerm==='granted'&&ls.get(KEY)!=='0')ls.set(KEY,'1')}catch(e){}}
+  // v52: Android app only. Notifications blocked (e.g. "Don't allow"): Settings offers a jump to the app's notification settings.
+  function androidApp(){try{const C=window.Capacitor;if(!C||!native())return false;if(typeof C.getPlatform==='function')return C.getPlatform()==='android';return typeof C.isNativePlatform==='function'?!!C.isNativePlatform():true}catch(e){return false}}
+  const blockedNative=()=>androidApp()&&perm()==='denied';
+  // true when the settings screen was opened; false when this wrapper has no AppSettings plugin (older APK) or it failed
+  async function openSettings(){try{const P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.AppSettings;if(!P||typeof P.openNotificationSettings!=='function')return false;await P.openNotificationSettings();return true}catch(e){return false}}
+  // back from the phone settings (or anywhere): read the permission again and redraw Settings if it changed
+  let recheckP=null;
+  function recheck(){if(!native()||hidden())return;if(recheckP)return recheckP;const before=nPerm+'|'+on();
+    recheckP=refresh().then(()=>{recheckP=null;sync();if(before!==nPerm+'|'+on()&&typeof render==='function'&&typeof route!=='undefined'&&route&&route.v==='settings'&&document.querySelector('#rtBg'))render()}).catch(()=>{recheckP=null});return recheckP}
   async function ensureNativePerm(){const L=native();if(!L||ls.get(KEY)==='0')return;await refresh();if(nPerm==='granted'){sync();return}if(!ls.get(ASKED)&&nPerm==='default'){await enable()}}
   if(typeof document!=='undefined'){
-    document.addEventListener('visibilitychange',()=>{if(!hidden()){const end=restEnd();if(armed&&armed===end&&end<=Date.now())handed=end}if(hidden())sync(false);else back()});
+    document.addEventListener('visibilitychange',()=>{if(!hidden()){const end=restEnd();if(armed&&armed===end&&end<=Date.now())handed=end}if(hidden())sync(false);else{back();recheck()}});
+    try{const A=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App;if(A&&A.addListener)A.addListener('appStateChange',st=>{if(st&&st.isActive)recheck()})}catch(e){}
     addEventListener('pagehide',()=>{const end=restEnd();if(on()&&end>Date.now())arm(end)});
-    refresh().then(()=>{if(native())sync()});setTimeout(()=>{if(!hidden()){if(native())back();else disarm(true)}},0)} // a fresh page takes back any alert an earlier page left with the worker
-  return{supported,perm,wanted,on,enable,disable,sync,owns,release,shouldOffer,offer,banner,later,ensureNativePerm,armed:()=>armed,TAG};
+    refresh().then(()=>{if(native()){sync();if(blockedNative()&&document.querySelector('#rtBg')&&typeof render==='function')render()}});setTimeout(()=>{if(!hidden()){if(native())back();else disarm(true)}},0)} // a fresh page takes back any alert an earlier page left with the worker
+  return{supported,perm,wanted,on,enable,disable,sync,owns,release,shouldOffer,offer,banner,later,ensureNativePerm,blockedNative,openSettings,refresh,armed:()=>armed,TAG};
 })();

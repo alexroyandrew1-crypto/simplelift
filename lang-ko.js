@@ -1035,6 +1035,8 @@ I18N.add('ko',{
 "cd.weekly": "주간 유산소 시간(분)",
 "cd.empty": "유산소를 기록하면 여기에서 추세를 볼 수 있어요.",
 "cd.deleted": "유산소 기록이 삭제됐어요",
+"bn.openSettings": "휴대폰 설정 열기",
+"bn.openSettingsHint": "휴대폰 설정을 연 다음 앱, Simple Lift, 알림으로 이동하세요.",
 "__ex": {
 "Barbell Bench Press": "바벨 벤치프레스",
 "Incline Barbell Bench Press": "인클라인 바벨 벤치프레스",

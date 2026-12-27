@@ -1056,6 +1056,8 @@ I18N.add('pt',{
 "cd.weekly": "Minutos de cardio por semana",
 "cd.empty": "Registre cardio para ver sua tendência de cardio aqui.",
 "cd.deleted": "Cardio excluído",
+"bn.openSettings": "Abrir configurações do celular",
+"bn.openSettingsHint": "Abra as configurações do celular e vá em Apps, Simple Lift, Notificações.",
 "__ex": {
 "Barbell Bench Press": "Supino reto com barra",
 "Incline Barbell Bench Press": "Supino inclinado com barra",

@@ -1140,6 +1140,8 @@ I18N.add('ar',{
 "cd.weekly": "دقائق الكارديو أسبوعيًا",
 "cd.empty": "سجّل الكارديو لترى اتجاهه هنا.",
 "cd.deleted": "تم حذف الكارديو",
+"bn.openSettings": "فتح إعدادات الهاتف",
+"bn.openSettingsHint": "افتح إعدادات الهاتف، ثم التطبيقات، Simple Lift، الإشعارات.",
 "__ex": {
 "Barbell Bench Press": "ضغط البنش بالبار",
 "Incline Barbell Bench Press": "ضغط البنش المائل بالبار",
