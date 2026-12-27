@@ -85,7 +85,7 @@ const ACT={
  delAcct:async()=>{
    const noPw=Sync.a.hasPassword===false; // Google-only account: no password to ask for
    const v=await sheet({title:t('del.title'),msg:t('del.msg'),
-     html:(noPw?'':`<label for="dPw">${t('del.pw')}</label><input id="dPw" name="pw" type="password" autocomplete="current-password">`)+`
+     html:`<div class="del-sub-warn"><div class="del-sub-txt">${t('del.subWarn')}</div><button type="button" class="btn sm mt2" data-act="manageSub">${t('set.manageSub')}</button></div>`+(noPw?'':`<label for="dPw">${t('del.pw')}</label><input id="dPw" name="pw" type="password" autocomplete="current-password">`)+`
        <label for="dCf">${t('del.type')}</label><input id="dCf" name="cf" autocomplete="off" autocapitalize="characters" spellcheck="false">`,
      actions:[{v:'del',label:t('del.btn'),cls:'bad',run:async o=>{const pw=noPw?'':o.querySelector('#dPw').value,cf=o.querySelector('#dCf').value;
        if(cf.trim().toUpperCase()!=='DELETE')return t('del.typeErr');if(!noPw&&!pw)return t('del.pwErr');

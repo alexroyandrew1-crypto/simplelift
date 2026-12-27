@@ -556,6 +556,7 @@ I18N.add('de',{
 "acc.synced": "Synchronisiert",
 "del.title": "Konto löschen?",
 "del.msg": "Damit wird dein Simple Lift-Konto und alles, was online dafür gespeichert ist, dauerhaft gelöscht: deine E-Mail, synchronisierte Pläne und Verlauf, Uhr-Kopplung und KI-Nutzung. Außerdem werden alle Simple Lift-Daten auf diesem Gerät gelöscht. Das kann nicht rückgängig gemacht werden.",
+"del.subWarn": "Das Löschen deines Kontos kündigt kein Google Play-Abo. Kündige es zuerst in Google Play, wenn dir nichts mehr berechnet werden soll.",
 "del.pw": "Dein Passwort",
 "del.type": "Zum Bestätigen DELETE eingeben",
 "del.wipe": "Auch Pläne und Verlauf auf diesem Handy löschen",

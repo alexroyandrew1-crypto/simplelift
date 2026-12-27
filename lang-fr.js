@@ -556,6 +556,7 @@ I18N.add('fr',{
 "acc.synced": "Synchronisé",
 "del.title": "Supprimer votre compte ?",
 "del.msg": "Cela supprime définitivement votre compte Simple Lift et tout ce qui est stocké en ligne pour celui-ci : votre e-mail, les programmes et l'historique synchronisés, l'appariement de la montre et l'utilisation de l'IA. Cela efface aussi toutes les données Simple Lift sur cet appareil. C'est irréversible.",
+"del.subWarn": "La suppression de votre compte n’annule pas un abonnement Google Play. Annulez-le d’abord dans Google Play si vous ne souhaitez plus être facturé.",
 "del.pw": "Votre mot de passe",
 "del.type": "Tapez DELETE pour confirmer",
 "del.wipe": "Effacer aussi les programmes et l'historique de ce téléphone",

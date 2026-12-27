@@ -556,6 +556,7 @@ I18N.add('tr',{
 "acc.synced": "Senkronize edildi",
 "del.title": "Hesabın silinsin mi?",
 "del.msg": "Bu, Simple Lift hesabını ve çevrimiçi saklanan her şeyi kalıcı olarak siler: e-postan, senkronize programlar ve geçmiş, saat eşlemesi ve yapay zekâ kullanımı. Bu cihazdaki tüm Simple Lift verilerini de siler. Geri alınamaz.",
+"del.subWarn": "Hesabını silmek Google Play aboneliğini iptal etmez. Ücretlendirilmek istemiyorsan önce Google Play üzerinden iptal et.",
 "del.pw": "Şifren",
 "del.type": "Onaylamak için DELETE yaz",
 "del.wipe": "Bu telefondaki programları ve geçmişi de sil",

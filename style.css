@@ -924,3 +924,6 @@ html.weblock body{display:block}
 
 .h-recent{font-size:calc(14px*var(--fs));font-weight:650;color:var(--txt);margin-top:2px;font-variant-numeric:tabular-nums}
 .h-recent-meta{font-size:calc(12.5px*var(--fs));margin-top:2px}
+
+.del-sub-warn{margin:0 0 12px;padding:12px;border-radius:var(--r2);border:1px solid var(--warnline);background:rgba(245,158,11,.1)}
+.del-sub-txt{font-size:calc(13.5px*var(--fs));line-height:1.45;color:var(--txt)}

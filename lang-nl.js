@@ -556,6 +556,7 @@ I18N.add('nl',{
 "acc.synced": "Gesynchroniseerd",
 "del.title": "Je account verwijderen?",
 "del.msg": "Dit verwijdert permanent je Simple Lift-account en alles wat daarvoor online is opgeslagen: je e-mail, gesynchroniseerde schema's en geschiedenis, horlogekoppeling en AI-gebruik. Het wist ook alle Simple Lift-gegevens op dit apparaat. Dit kan niet ongedaan worden.",
+"del.subWarn": "Het verwijderen van je account zegt een Google Play-abonnement niet op. Zeg het eerst op in Google Play als je niet meer wilt betalen.",
 "del.pw": "Je wachtwoord",
 "del.type": "Typ DELETE om te bevestigen",
 "del.wipe": "Ook de schema's en geschiedenis op deze telefoon wissen",

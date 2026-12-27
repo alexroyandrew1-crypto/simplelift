@@ -556,6 +556,7 @@ I18N.add('pt',{
 "acc.synced": "Sincronizado",
 "del.title": "Excluir sua conta?",
 "del.msg": "Isso exclui permanentemente sua conta do Simple Lift e tudo o que está salvo online: seu e-mail, planos e histórico sincronizados, o emparelhamento do relógio e o uso de IA. Também apaga todos os dados do Simple Lift neste aparelho. Não dá para desfazer.",
+"del.subWarn": "Excluir sua conta não cancela uma assinatura do Google Play. Cancele-a primeiro no Google Play se não quiser ser cobrado.",
 "del.pw": "Sua senha",
 "del.type": "Digite DELETE para confirmar",
 "del.wipe": "Apagar também os planos e o histórico deste celular",

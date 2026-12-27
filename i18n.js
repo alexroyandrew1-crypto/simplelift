@@ -588,6 +588,7 @@ const D={en:{
 "acc.synced": "Synced",
 "del.title": "Delete your account?",
 "del.msg": "This permanently deletes your Simple Lift account and everything stored for it online: your email, synced plans and history, watch pairing and AI usage. It also erases all Simple Lift data on this device. It cannot be undone.",
+"del.subWarn": "Deleting your account does not cancel a Google Play subscription. Cancel it in Google Play first if you do not want to be billed.",
 "del.pw": "Your password",
 "del.type": "Type DELETE to confirm",
 "del.wipe": "Also erase the plans and history on this phone",

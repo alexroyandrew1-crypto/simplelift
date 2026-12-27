@@ -582,6 +582,7 @@ I18N.add('pl',{
 "acc.synced": "Zsynchronizowano",
 "del.title": "Usunąć konto?",
 "del.msg": "To trwale usuwa Twoje konto Simple Lift i wszystko, co jest dla niego przechowywane online: e-mail, zsynchronizowane plany i historię, parowanie zegarka i użycie SI. Usuwa też wszystkie dane Simple Lift na tym urządzeniu. Nie można tego cofnąć.",
+"del.subWarn": "Usunięcie konta nie anuluje subskrypcji Google Play. Najpierw anuluj ją w Google Play, jeśli nie chcesz ponosić opłat.",
 "del.pw": "Twoje hasło",
 "del.type": "Wpisz DELETE, aby potwierdzić",
 "del.wipe": "Usuń też plany i historię z tego telefonu",

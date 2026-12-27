@@ -543,6 +543,7 @@ I18N.add('zh',{
 "acc.synced": "已同步",
 "del.title": "删除你的账户？",
 "del.msg": "这将永久删除你的 Simple Lift 账户以及为它保存在网上的一切：电子邮件、已同步的计划和历史、手表配对和 AI 使用次数。同时清除本设备上的全部 Simple Lift 数据。无法撤销。",
+"del.subWarn": "删除账号不会取消 Google Play 订阅。如果不想继续扣费，请先在 Google Play 中取消订阅。",
 "del.pw": "你的密码",
 "del.type": "输入 DELETE 以确认",
 "del.wipe": "同时清除这台手机上的计划和历史",

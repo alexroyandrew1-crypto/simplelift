@@ -543,6 +543,7 @@ I18N.add('id',{
 "acc.synced": "Tersinkron",
 "del.title": "Hapus akunmu?",
 "del.msg": "Ini menghapus permanen akun Simple Lift-mu dan semua yang disimpan online: email, program dan riwayat yang disinkronkan, pasangan jam, dan pemakaian AI. Semua data Simple Lift di perangkat ini juga dihapus. Tidak bisa dibatalkan.",
+"del.subWarn": "Menghapus akun tidak membatalkan langganan Google Play. Batalkan terlebih dahulu di Google Play jika Anda tidak ingin ditagih.",
 "del.pw": "Kata sandi kamu",
 "del.type": "Ketik DELETE untuk konfirmasi",
 "del.wipe": "Hapus juga program dan riwayat di ponsel ini",

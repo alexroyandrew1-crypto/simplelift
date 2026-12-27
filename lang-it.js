@@ -556,6 +556,7 @@ I18N.add('it',{
 "acc.synced": "Sincronizzato",
 "del.title": "Eliminare il tuo account?",
 "del.msg": "Questo elimina in modo permanente il tuo account Simple Lift e tutto ciò che è salvato online: e-mail, piani e cronologia sincronizzati, abbinamento dell'orologio e uso dell'IA. Cancella anche tutti i dati di Simple Lift su questo dispositivo. Non si può annullare.",
+"del.subWarn": "L’eliminazione dell’account non annulla un abbonamento Google Play. Annullalo prima su Google Play se non vuoi ricevere addebiti.",
 "del.pw": "La tua password",
 "del.type": "Scrivi DELETE per confermare",
 "del.wipe": "Cancella anche piani e storico su questo telefono",

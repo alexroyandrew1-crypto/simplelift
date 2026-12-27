@@ -543,6 +543,7 @@ I18N.add('ko',{
 "acc.synced": "동기화됨",
 "del.title": "계정을 삭제할까요?",
 "del.msg": "Simple Lift 계정과 온라인에 저장된 모든 것(이메일, 동기화된 플랜과 기록, 워치 페어링, AI 사용량)이 영구적으로 삭제됩니다. 이 기기의 Simple Lift 데이터도 모두 지워집니다. 되돌릴 수 없어요.",
+"del.subWarn": "계정을 삭제해도 Google Play 구독은 취소되지 않습니다. 결제를 원하지 않으면 먼저 Google Play에서 구독을 취소하세요.",
 "del.pw": "비밀번호",
 "del.type": "확인하려면 DELETE 입력",
 "del.wipe": "이 휴대폰의 플랜과 기록도 지우기",
