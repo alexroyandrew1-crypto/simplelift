@@ -1033,6 +1033,12 @@ I18N.add('ru',{
 "errlog.export": "Экспорт журнала ошибок",
 "errlog.clear": "Очистить журнал ошибок",
 "errlog.cleared": "Журнал ошибок очищен",
+"set.rpe": "Учёт RPE",
+"set.rpeHint": "Отмечайте сложность подхода от 6 до 10 (10 = максимальное усилие)",
+"rpe.short": "RPE",
+"rpe.aria": "RPE для подхода {n}",
+"rpe.pick": "Выберите RPE",
+"rpe.hist": "RPE {v}",
 "__ex": {
 "Barbell Bench Press": "Жим штанги лёжа",
 "Incline Barbell Bench Press": "Жим штанги на наклонной скамье",

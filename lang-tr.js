@@ -991,6 +991,12 @@ I18N.add('tr',{
 "errlog.export": "Hata günlüğünü dışa aktar",
 "errlog.clear": "Hata günlüğünü temizle",
 "errlog.cleared": "Hata günlüğü temizlendi",
+"set.rpe": "RPE kaydı",
+"set.rpeHint": "Set zorluğunu 6–10 arasında kaydedin (10 = maksimum efor)",
+"rpe.short": "RPE",
+"rpe.aria": "{n}. set için RPE",
+"rpe.pick": "RPE seçin",
+"rpe.hist": "RPE {v}",
 "__ex": {
 "Barbell Bench Press": "Barbell bench press",
 "Incline Barbell Bench Press": "Eğimli barbell bench press",

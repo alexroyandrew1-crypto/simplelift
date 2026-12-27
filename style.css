@@ -1037,3 +1037,30 @@ body.kb-open .pc-bottom{padding-top:6px}
 .ex-card[data-mode="exercise"] .exhead.hasalt .alttitle{flex:1 1 auto;min-width:0}
 .ex-card[data-mode="exercise"] .exhead.hasalt .exdone{order:2;margin-inline-start:auto;align-self:center}
 .ex-card[data-mode="exercise"] .exhead.hasalt .exmeta{order:3}
+
+/* v52: optional RPE logging (Settings > Workout, off by default). Option 1: inline RPE pill between REPS and DONE */
+.ex-card.rpe-on .set{grid-template-columns:24px minmax(0,1fr) minmax(0,1fr) 54px 42px;gap:5px}
+.ex-card.rpe-on .set.nock{grid-template-columns:24px minmax(0,1fr) minmax(0,1fr) 54px}
+.ex-card.rpe-on .step button{width:28px;font-size:calc(20px*var(--fs))}
+.ex-card.rpe-on .step input{font-size:calc(16px*var(--fs))}
+.ex-card.rpe-on .done{width:42px}
+.ex-card.rpe-on .rpe-h{text-align:center}
+.rpe-pill{box-sizing:border-box;width:100%;height:44px;padding:0 2px;border-radius:var(--r2);border:1px dashed rgba(255,255,255,.26);background:rgba(255,255,255,.04);color:var(--faint);font:inherit;font-size:calc(12px*var(--fs));font-weight:700;letter-spacing:.02em;display:inline-flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap;touch-action:manipulation}
+.rpe-pill b{font-weight:800;color:var(--acc);font-size:calc(14px*var(--fs))}
+.rpe-pill.filled{border-style:solid;border-color:rgba(94,232,178,.55);background:var(--acc2);color:var(--mut)}
+.rpe-pill.open{border-style:solid;border-color:var(--acc);background:var(--acc2);color:var(--acc)}
+.rpe-strip{display:flex;align-items:center;gap:4px;margin:-2px 0 10px;padding:6px;border-radius:var(--r2);background:rgba(255,255,255,.045);border:1px solid rgba(94,232,178,.35)}
+.rpe-opt{box-sizing:border-box;flex:1 1 0;min-width:0;height:36px;padding:0;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--txt);font:inherit;font-size:calc(12.5px*var(--fs));font-weight:650;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation}
+.rpe-opt.on{background:var(--btn-fill);border-color:transparent;color:var(--btn);font-weight:800}
+.rpe-hist{color:var(--faint);font-size:calc(13px*var(--fs));font-weight:600;white-space:nowrap;margin-inline-start:4px}
+@media (max-width:380px){
+.ex-card.rpe-on .set{grid-template-columns:22px minmax(0,1fr) minmax(0,1fr) 50px 40px;gap:4px}
+.ex-card.rpe-on .set.nock{grid-template-columns:22px minmax(0,1fr) minmax(0,1fr) 50px}
+.ex-card.rpe-on .step button{width:26px}
+.ex-card.rpe-on .done{width:40px}
+.rpe-pill{font-size:calc(11.5px*var(--fs));gap:2px}
+.rpe-strip{gap:3px;padding:5px}
+.rpe-opt{font-size:calc(12px*var(--fs))}
+}
+html.fs-l .ex-card.rpe-on .step button,html.fs-xl .ex-card.rpe-on .step button{width:24px}
+html.fs-l .rpe-pill,html.fs-xl .rpe-pill{letter-spacing:0;gap:2px}

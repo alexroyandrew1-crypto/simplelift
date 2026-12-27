@@ -970,6 +970,12 @@ I18N.add('ko',{
 "errlog.export": "오류 기록 내보내기",
 "errlog.clear": "오류 기록 지우기",
 "errlog.cleared": "오류 기록을 지웠습니다",
+"set.rpe": "RPE 기록",
+"set.rpeHint": "세트의 힘든 정도를 6–10으로 기록 (10 = 최대 노력)",
+"rpe.short": "RPE",
+"rpe.aria": "{n}세트 RPE",
+"rpe.pick": "RPE 선택",
+"rpe.hist": "RPE {v}",
 "__ex": {
 "Barbell Bench Press": "바벨 벤치프레스",
 "Incline Barbell Bench Press": "인클라인 바벨 벤치프레스",

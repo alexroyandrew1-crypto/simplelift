@@ -991,6 +991,12 @@ I18N.add('es',{
 "errlog.export": "Exportar registro de errores",
 "errlog.clear": "Borrar registro de errores",
 "errlog.cleared": "Registro de errores borrado",
+"set.rpe": "Registro de RPE",
+"set.rpeHint": "Anota la dificultad de cada serie del 6 al 10 (10 = esfuerzo máximo)",
+"rpe.short": "RPE",
+"rpe.aria": "RPE de la serie {n}",
+"rpe.pick": "Elige el RPE",
+"rpe.hist": "RPE {v}",
 "__ex": {
 "Barbell Bench Press": "Press de banca con barra",
 "Incline Barbell Bench Press": "Press de banca inclinado con barra",

@@ -970,6 +970,12 @@ I18N.add('zh',{
 "errlog.export": "导出错误记录",
 "errlog.clear": "清除错误记录",
 "errlog.cleared": "错误记录已清除",
+"set.rpe": "RPE 记录",
+"set.rpeHint": "记录每组难度，6–10 分（10 = 最大努力）",
+"rpe.short": "RPE",
+"rpe.aria": "第 {n} 组的 RPE",
+"rpe.pick": "选择 RPE",
+"rpe.hist": "RPE {v}",
 "__ex": {
 "Barbell Bench Press": "杠铃平板卧推",
 "Incline Barbell Bench Press": "杠铃上斜卧推",

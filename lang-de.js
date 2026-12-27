@@ -991,6 +991,12 @@ I18N.add('de',{
 "errlog.export": "Fehlerprotokoll exportieren",
 "errlog.clear": "Fehlerprotokoll löschen",
 "errlog.cleared": "Fehlerprotokoll gelöscht",
+"set.rpe": "RPE-Erfassung",
+"set.rpeHint": "Satzschwierigkeit von 6–10 festhalten (10 = maximale Anstrengung)",
+"rpe.short": "RPE",
+"rpe.aria": "RPE für Satz {n}",
+"rpe.pick": "RPE wählen",
+"rpe.hist": "RPE {v}",
 "__ex": {
 "Barbell Bench Press": "Bankdrücken mit der Langhantel",
 "Incline Barbell Bench Press": "Schrägbankdrücken mit der Langhantel",

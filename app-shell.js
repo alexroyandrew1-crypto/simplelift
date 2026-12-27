@@ -36,6 +36,12 @@ function aiDots(sz){const c='ai-dots'+(sz?' ai-dots-'+sz:'');return '<span class
 const SET_NOTE_MAX=140;
 const cleanNote=v=>Array.from(String(v??'').replace(/[\u0000-\u001f\u007f\u2028\u2029]/g,' ').replace(/\s+/g,' ').trim()).slice(0,SET_NOTE_MAX).join('').trim();
 const setNote=s=>s&&typeof s.note==='string'?cleanNote(s.note):'';
+// v52: optional RPE logging (Settings > Workout, off by default). A set's rpe is a number 6-10 in 0.5 steps; anything else counts as unset.
+const RPE_VALUES=[6,6.5,7,7.5,8,8.5,9,9.5,10];
+const rpeOf=s=>{const v=s&&s.rpe!=null&&s.rpe!==''?+s.rpe:NaN;return RPE_VALUES.includes(v)?v:null};
+const rpeOn=()=>{try{return db().settings.rpeLogging===true}catch(e){return false}};
+const rpeTxt=v=>num(v);
+let rpeOpen=null; // {j,k} of the set whose inline RPE picker is open
 const num=n=>I18N.num(n);
 const isLower=n=>!!libFind(n)?.lower;
 

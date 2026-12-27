@@ -970,6 +970,12 @@ I18N.add('ja',{
 "errlog.export": "エラー記録を書き出す",
 "errlog.clear": "エラー記録を消去",
 "errlog.cleared": "エラー記録を消去しました",
+"set.rpe": "RPE記録",
+"set.rpeHint": "セットのきつさを6〜10で記録（10 = 最大努力）",
+"rpe.short": "RPE",
+"rpe.aria": "セット{n}のRPE",
+"rpe.pick": "RPEを選択",
+"rpe.hist": "RPE {v}",
 "__ex": {
 "Barbell Bench Press": "バーベルベンチプレス",
 "Incline Barbell Bench Press": "インクラインバーベルベンチプレス",

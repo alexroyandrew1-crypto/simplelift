@@ -991,6 +991,12 @@ I18N.add('it',{
 "errlog.export": "Esporta registro errori",
 "errlog.clear": "Cancella registro errori",
 "errlog.cleared": "Registro errori cancellato",
+"set.rpe": "Registrazione RPE",
+"set.rpeHint": "Registra la difficoltà di ogni serie da 6 a 10 (10 = sforzo massimo)",
+"rpe.short": "RPE",
+"rpe.aria": "RPE della serie {n}",
+"rpe.pick": "Scegli l’RPE",
+"rpe.hist": "RPE {v}",
 "__ex": {
 "Barbell Bench Press": "Panca piana con bilanciere",
 "Incline Barbell Bench Press": "Panca inclinata con bilanciere",

@@ -530,6 +530,19 @@ function warmupCardHTML(a,done){
 Object.assign(ACT,{
  toggleWarmupSetting:()=>{db().settings.showWarmup=db().settings.showWarmup===false;Store.save();render()}
 });
+/* v52: optional RPE logging */
+function rpePill(s,j,k,L){const v=rpeOf(s),open=!!(rpeOpen&&rpeOpen.j===j&&rpeOpen.k===k);
+  return `<button type="button" class="rpe-pill${v!=null?' filled':''}${open?' open':''}" data-act="rpeToggle" data-j="${j}" data-k="${k}" aria-expanded="${open}" aria-label="${tA('rpe.aria',{n:k+1})}${v!=null?', '+tA('rpe.hist',{v:rpeTxt(v)}):''}">${v!=null?`${esc(t('rpe.short'))} <b>${esc(rpeTxt(v))}</b>`:esc(t('rpe.short'))}</button>`}
+function rpeStrip(s,j,k,L){const v=rpeOf(s);
+  return `<div class="rpe-strip" role="group" aria-label="${tA('rpe.pick')}, ${L}">${RPE_VALUES.map(x=>`<button type="button" class="rpe-opt${v===x?' on':''}" data-act="rpePick" data-j="${j}" data-k="${k}" data-v="${x}" aria-pressed="${v===x}" aria-label="${tA('rpe.hist',{v:rpeTxt(x)})}">${esc(rpeTxt(x))}</button>`).join('')}</div>`}
+Object.assign(ACT,{
+ toggleRpeSetting:()=>{db().settings.rpeLogging=db().settings.rpeLogging!==true;rpeOpen=null;Store.save();render()},
+ rpeToggle:b=>{const j=+b.dataset.j,k=+b.dataset.k;rpeOpen=rpeOpen&&rpeOpen.j===j&&rpeOpen.k===k?null:{j,k};render();
+   const st=document.querySelector('.ex-card[data-ex="'+j+'"] .rpe-strip');if(st){const r=st.getBoundingClientRect();if(r.bottom>innerHeight-96)st.scrollIntoView({block:'center',behavior:'smooth'})}},
+ rpePick:b=>{const a=db().active;if(!a)return;const j=+b.dataset.j,k=+b.dataset.k,v=+b.dataset.v,s=a.exercises[j]&&a.exercises[j].sets[k];if(!s||!RPE_VALUES.includes(v))return;
+   if(rpeOf(s)===v)delete s.rpe;else s.rpe=v;rpeOpen=null;Store.save();render();if(typeof Live!=='undefined')Live.push()}
+});
+
 
 /* ---------- Progress Page: Ask AI Coach ---------- */
 let pgAi=null;
@@ -598,7 +611,8 @@ function pgAiSummary(){
   durationMin:+w.durationMin||0,
   topSets:(w.exercises||[]).slice(0,8).map(e=>{
    const best=(e.sets||[]).reduce((b,x)=>{const wv=typeof convW==='function'?convW(+x.w||0,w.units||u,u):((w.units||u)===u?(+x.w||0):u==='kg'?(+x.w||0)/2.20462:(+x.w||0)*2.20462);return wv>(b.w||0)?{w:wv,r:+x.r||0}:b},{w:0,r:0});
-   return{exercise:String(e.name||'').slice(0,60),weight:Math.round(best.w*10)/10,reps:best.r};
+   const rpes=(e.sets||[]).map(rpeOf).filter(v=>v!=null);
+   return Object.assign({exercise:String(e.name||'').slice(0,60),weight:Math.round(best.w*10)/10,reps:best.r},rpes.length?{rpe:rpes.slice(0,10)}:{});
   })
  }));
  const byEx=new Map();

@@ -991,6 +991,12 @@ I18N.add('fr',{
 "errlog.export": "Exporter le journal",
 "errlog.clear": "Effacer le journal",
 "errlog.cleared": "Journal effacé",
+"set.rpe": "Suivi du RPE",
+"set.rpeHint": "Notez la difficulté de chaque série de 6 à 10 (10 = effort maximal)",
+"rpe.short": "RPE",
+"rpe.aria": "RPE de la série {n}",
+"rpe.pick": "Choisir le RPE",
+"rpe.hist": "RPE {v}",
 "__ex": {
 "Barbell Bench Press": "Développé couché barre",
 "Incline Barbell Bench Press": "Développé incliné barre",

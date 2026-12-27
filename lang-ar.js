@@ -1075,6 +1075,12 @@ I18N.add('ar',{
 "errlog.export": "تصدير سجل الأخطاء",
 "errlog.clear": "مسح سجل الأخطاء",
 "errlog.cleared": "تم مسح سجل الأخطاء",
+"set.rpe": "تسجيل RPE",
+"set.rpeHint": "سجّل صعوبة كل مجموعة من 6 إلى 10 (10 = أقصى جهد)",
+"rpe.short": "RPE",
+"rpe.aria": "RPE للمجموعة {n}",
+"rpe.pick": "اختر RPE",
+"rpe.hist": "RPE {v}",
 "__ex": {
 "Barbell Bench Press": "ضغط البنش بالبار",
 "Incline Barbell Bench Press": "ضغط البنش المائل بالبار",

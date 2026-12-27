@@ -970,6 +970,12 @@ I18N.add('id',{
 "errlog.export": "Ekspor catatan kesalahan",
 "errlog.clear": "Hapus catatan kesalahan",
 "errlog.cleared": "Catatan kesalahan dihapus",
+"set.rpe": "Pencatatan RPE",
+"set.rpeHint": "Catat tingkat kesulitan setiap set dari 6–10 (10 = usaha maksimal)",
+"rpe.short": "RPE",
+"rpe.aria": "RPE untuk set {n}",
+"rpe.pick": "Pilih RPE",
+"rpe.hist": "RPE {v}",
 "__ex": {
 "Barbell Bench Press": "Bench press barbel",
 "Incline Barbell Bench Press": "Bench press barbel miring",

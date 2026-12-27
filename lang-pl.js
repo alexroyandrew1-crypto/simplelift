@@ -1033,6 +1033,12 @@ I18N.add('pl',{
 "errlog.export": "Eksportuj dziennik błędów",
 "errlog.clear": "Wyczyść dziennik błędów",
 "errlog.cleared": "Dziennik błędów wyczyszczony",
+"set.rpe": "Zapis RPE",
+"set.rpeHint": "Zapisuj trudność serii w skali 6–10 (10 = maksymalny wysiłek)",
+"rpe.short": "RPE",
+"rpe.aria": "RPE dla serii {n}",
+"rpe.pick": "Wybierz RPE",
+"rpe.hist": "RPE {v}",
 "__ex": {
 "Barbell Bench Press": "Wyciskanie sztangi na ławce płaskiej",
 "Incline Barbell Bench Press": "Wyciskanie sztangi na ławce skośnej",

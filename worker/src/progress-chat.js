@@ -60,6 +60,8 @@ export function normProgressSummary(raw) {
     avgDurationMin: clampN(st.avgDurationMin, 0, 300, 0),
   };
 
+  // Optional logged RPE (effort 6-10 in 0.5 steps) per exercise; omitted when nothing valid was logged.
+  const rpeList = v => { const l = (Array.isArray(v) ? v : []).map(Number).filter(x => x >= 6 && x <= 10 && Math.round(x * 2) === x * 2).slice(0, 10); return l.length ? { rpe: l } : {}; };
   const recentSessions = (Array.isArray(s.recentSessions) ? s.recentSessions : []).slice(0, 16).map(w => ({
     daysAgo: clampN(w && w.daysAgo, 0, 3650, 0),
     dayName: cleanStr(w && w.dayName, 40),
@@ -69,6 +71,7 @@ export function normProgressSummary(raw) {
       exercise: cleanStr(ts && ts.exercise, 60),
       weight: Number.isFinite(+ts.weight) ? Math.max(0, Math.min(5000, Math.round(+ts.weight * 10) / 10)) : 0,
       reps: clampN(ts && ts.reps, 0, 200, 0),
+      ...rpeList(ts && ts.rpe),
     })).filter(ts => ts.exercise),
   })).filter(w => w.dayName);
 

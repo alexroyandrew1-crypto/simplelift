@@ -991,6 +991,12 @@ I18N.add('nl',{
 "errlog.export": "Foutenlog exporteren",
 "errlog.clear": "Foutenlog wissen",
 "errlog.cleared": "Foutenlog gewist",
+"set.rpe": "RPE bijhouden",
+"set.rpeHint": "Leg de zwaarte van elke set vast van 6–10 (10 = maximale inspanning)",
+"rpe.short": "RPE",
+"rpe.aria": "RPE voor set {n}",
+"rpe.pick": "Kies RPE",
+"rpe.hist": "RPE {v}",
 "__ex": {
 "Barbell Bench Press": "Bankdrukken met halterstang",
 "Incline Barbell Bench Press": "Schuin bankdrukken met halterstang",

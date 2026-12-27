@@ -991,6 +991,12 @@ I18N.add('hi',{
 "errlog.export": "त्रुटि लॉग निर्यात करें",
 "errlog.clear": "त्रुटि लॉग साफ़ करें",
 "errlog.cleared": "त्रुटि लॉग साफ़ हो गया",
+"set.rpe": "RPE लॉगिंग",
+"set.rpeHint": "हर सेट की कठिनाई 6–10 में दर्ज करें (10 = अधिकतम प्रयास)",
+"rpe.short": "RPE",
+"rpe.aria": "सेट {n} का RPE",
+"rpe.pick": "RPE चुनें",
+"rpe.hist": "RPE {v}",
 "__ex": {
 "Barbell Bench Press": "बारबेल बेंच प्रेस",
 "Incline Barbell Bench Press": "इंक्लाइन बारबेल बेंच प्रेस",
