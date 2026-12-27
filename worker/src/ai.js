@@ -1,4 +1,5 @@
 import { durationGuide, durationGuideTable } from './plan-validator.js';
+import { selectBlueprint } from './plan-blueprints.js';
 // AI plan features (xAI Grok API). Stores only per-user daily COUNTS and a global spend total. Never stores or logs plan text,
 // and never logs/returns the API key.
 // v22: up to AI_MAX_IMAGES pictures per photo import (pages of one plan), each <= AI_MAX_IMAGE_BYTES; one call = one daily use.
@@ -90,6 +91,17 @@ export function planRules(a) {
     ' equipment is a list of what the user has (full = full gym; bodyweight is always allowed).' +
     (a.alternates ? ' alternates=true: give every exercise one swap for the same muscle with the listed equipment, written in the name as "Exercise A or Exercise B".' : '');
 }
+// One structural reference for a newly generated plan; existing duration and coverage rules take priority.
+export function blueprintPrompt(a) {
+  a = a && typeof a === 'object' ? a : {};
+  const { days, experience, goal, minutes, split } = a;
+  return '\n' + selectBlueprint({ days, experience, goal, minutes, split }) + '\n' +
+    'Adapt this structural reference to the user\'s exact equipment, focus muscles, target duration, injuries and limitations. Write original workouts; do not copy any existing or copyrighted program. ' +
+    'The session length budget takes priority: get close to the target without ever exceeding it, and drop or rotate reference accessories if needed. ' +
+    'Keep the weekly major-muscle coverage and natural direct core/abs work described above, respecting focus muscles and injuries. ' +
+    (a.intensity && a.intensity !== 'auto' ? 'The user\'s intensity setting overrides the reference rep ranges. ' : '');
+}
+
 export function messages(kind, input, lang = 'en') {
   const L = langRule(aiLang(lang));
   if (kind === 'image') return [
@@ -105,7 +117,7 @@ export function messages(kind, input, lang = 'en') {
       RULES.replace('Exactly 7 days in week order (Mon..Sun) for generated plans; ', 'Keep the plan\'s day order and rest days unless the user asks to change the days; ') + L },
     { role: 'user', content: JSON.stringify({ instruction: input.edit.instruction, plan: input.edit.plan }) }];
   if (kind === 'plan') return [
-    { role: 'system', content: 'You are an expert strength coach writing a weekly weight-training plan for the Simple Lift app. ' + planRules(input) + ' Group exercises consecutively by muscle (heavy compounds -> secondary compounds -> isolations), give repeating split days distinct A/B/C focus titles, and match the requested session length. ' + durationGuide(input && input.minutes, input && input.goal) + ' Cover all major muscle groups across the week: chest, back, shoulders, quads, hamstrings, glutes, biceps, triceps and core/abs. Sprinkle direct core/ab work in across the week, about 2-3 times per week as a short finisher (e.g. Plank, Hanging Leg Raise, Cable Crunch, Ab Wheel) at the end of a training day when the schedule and session length allow; not forced on very short sessions. Especially for intermediate/advanced lifters or longer sessions, also include direct work for often-missed muscles like calves, rear delts/traps, and forearms/grip where they naturally fit the split and time budget. Use only the listed equipment. notes: 1-2 short lines explaining the split.' + L },
+    { role: 'system', content: 'You are an expert strength coach writing a weekly weight-training plan for the Simple Lift app. ' + planRules(input) + ' Group exercises consecutively by muscle (heavy compounds -> secondary compounds -> isolations), give repeating split days distinct A/B/C focus titles, and match the requested session length. ' + durationGuide(input && input.minutes, input && input.goal) + ' Cover all major muscle groups across the week: chest, back, shoulders, quads, hamstrings, glutes, biceps, triceps and core/abs. Sprinkle direct core/ab work in across the week, about 2-3 times per week as a short finisher (e.g. Plank, Hanging Leg Raise, Cable Crunch, Ab Wheel) at the end of a training day when the schedule and session length allow; not forced on very short sessions. Especially for intermediate/advanced lifters or longer sessions, also include direct work for often-missed muscles like calves, rear delts/traps, and forearms/grip where they naturally fit the split and time budget. Use only the listed equipment. notes: 1-2 short lines explaining the split.' + blueprintPrompt(input) + L },
     { role: 'user', content: JSON.stringify(input) }];
   return [
     { role: 'system', content: 'You convert pasted workout text (often copied from a chat app, a website or OCR of a photo) into the Simple Lift plan format. ' +

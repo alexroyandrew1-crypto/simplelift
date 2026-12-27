@@ -295,14 +295,96 @@ export function ensureDistinctDayTitles(days) {
   return { days: out, renamed };
 }
 
+const DAY_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, twice: 2, once: 1 };
+const DAY_NUM = '(?:[1-7]|one|two|three|four|five|six|seven)';
+const dayNumber = v => DAY_WORDS[String(v).toLowerCase()] || Number(v);
+
+function negatedAt(txt, index) {
+  const before = txt.slice(0, index).split(/[.!?;,\n]|\bbut\b|\bactually\b/i).pop();
+  return /(?:\b(?:not|no|avoid|without|instead of|rather than|don['’]t want|do not want|don['’]t like|do not like|no longer)\b(?:\s+(?:a|an|the|to|do|doing|use|using|want|any|more|be|am|i['’]m))*\s*)$/i.test(before);
+}
+
+// Latest non-negated match within a message, so corrections in the same message work.
+function lastMatch(txt, patterns) {
+  let best = null;
+  for (const [pattern, value] of patterns) {
+    const re = new RegExp(pattern.source, pattern.flags.includes('g') ? pattern.flags : pattern.flags + 'g');
+    for (const m of txt.matchAll(re)) {
+      if (negatedAt(txt, m.index)) continue;
+      const v = typeof value === 'function' ? value(m) : value;
+      if (v == null) continue;
+      if (!best || m.index >= best.index) best = { index: m.index, value: v };
+    }
+  }
+  return best ? best.value : null;
+}
+
+function chatDays(txt, question) {
+  const patterns = [
+    [new RegExp('\\b(' + DAY_NUM + ')\\s*[- ]?\\s*(?:(?:training|lifting|workout|gym|exercise)\\s+)?(?:days?|sessions?|workouts?)\\b(?!\\s*(?:ago|off|of rest|rest))', 'gi'),
+      m => dayNumber(m[1])],
+    [new RegExp('\\b(' + DAY_NUM + ')\\s*(?:x|times?)\\s*(?:a|per|/|each|every)?\\s*(?:week|weekly|wk)\\b', 'gi'), m => dayNumber(m[1])],
+    [new RegExp('\\b(?:train|training|lift|lifting|workout|work out|go to the gym)\\s+(' + DAY_NUM + ')\\s+times\\b', 'gi'), m => dayNumber(m[1])],
+    [/\b(twice|once)\s*(?:a|per|each|every)?\s*(?:week|weekly)\b/gi, m => dayNumber(m[1])],
+    [/\b(?:every day|everyday|daily)\b/gi, 7],
+  ];
+  // Remove unrelated day counts before matching training frequency.
+  const cleaned = txt.replace(new RegExp('\\b' + DAY_NUM + '\\s+(?:rest|recovery|off)\\s+days?\\b', 'gi'), ' ');
+  const found = lastMatch(cleaned, patterns);
+  if (found != null) return found;
+
+  const askedDays = /how many days|days (?:a|per|each) week|days\/week|lifting days|days per week|how often/i.test(question);
+  if (askedDays) {
+    const bare = txt.trim().toLowerCase().match(new RegExp('^(?:make it\\s+|actually\\s+)?(' + DAY_NUM + ')(?:\\s*(?:x|times))?[.!]?$'));
+    if (bare) return dayNumber(bare[1]);
+  }
+
+  const weekdays = [...cleaned.matchAll(/\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?\b/gi)]
+    .filter(m => !negatedAt(cleaned, m.index));
+  const unique = new Set(weekdays.map(m => m[1].toLowerCase()));
+  if (unique.size >= 2) return unique.size;
+  return null;
+}
+
+function chatExperience(txt) {
+  return lastMatch(txt, [
+    [/\b(?:beginners?|novice|newbie|new to (?:lifting|training|weights|working out|the gym)|just start(?:ed|ing)|never (?:lifted|trained)|no experience)\b/gi, 'beginner'],
+    [/\bintermediate\b/gi, 'intermediate'],
+    [/\b(?:advanced|experienced|expert)\b/gi, 'advanced'],
+  ]);
+}
+
+function chatSplit(txt, question) {
+  const patterns = [
+    [/\b(?:hybrid|upper\s*(?:\/|and|-)?\s*lower\s*(?:\+|and|plus)\s*(?:push|ppl))\b/gi, 'hybrid'],
+    [/\b(?:ppl|push[\s,/&+-]*pull[\s,/&+-]*legs?)\b/gi, 'ppl'],
+    [/\bupper[\s,/&+-]*(?:and\s+)?lower\b|\bupper\s*body\s*(?:\/|and|&)\s*lower\s*body\b/gi, 'upper'],
+    [/\b(?:full[\s-]*body|whole[\s-]*body|total[\s-]*body)\b/gi, 'full'],
+    [/\bbro[\s-]*split\b/gi, 'bro'],
+    [/\barnold(?:\s+split)?\b/gi, 'arnold'],
+  ];
+  if (/split/i.test(question) || /\bsplit\b/i.test(txt)) {
+    patterns.push([/\b(?:coach['’]s pick|you choose|you pick|auto(?:matic)?)\b/gi, 'auto']);
+  }
+  return lastMatch(txt, patterns);
+}
+
 export function inferContextFromChat(messages) {
   const list = Array.isArray(messages) ? messages : [];
   let minutes = null, goal = 'hypertrophy';
+  let days = null, experience = null, split = null;
   // Scan user messages from latest to oldest so later choices override earlier ones.
   for (let i = list.length - 1; i >= 0; i--) {
     const m = list[i];
     if (!m || m.role !== 'user' || typeof m.content !== 'string') continue;
     const txt = m.content;
+    let question = '';
+    for (let j = i - 1; j >= 0; j--) {
+      if (list[j] && list[j].role === 'assistant' && typeof list[j].content === 'string') { question = list[j].content; break; }
+    }
+    if (days == null) days = chatDays(txt, question);
+    if (experience == null) experience = chatExperience(txt);
+    if (split == null) split = chatSplit(txt, question);
     if (minutes == null) {
       const hm = txt.match(/\b(1\.5|1|2)\s*(?:hr|hrs|hour|hours)\b/i);
       const mm = txt.match(/\b(20|25|30|35|40|45|50|55|60|70|75|80|90|105|120)\s*(?:m|min|mins|minute|minutes)\b/i);
@@ -314,7 +396,7 @@ export function inferContextFromChat(messages) {
       else if (/\b(muscle|hypertrophy|size|bulk|aesthetic|bodybuild)\b/i.test(txt)) goal = 'hypertrophy';
     }
   }
-  return { minutes: minutes || 45, goal };
+  return { minutes: minutes || 45, goal, days: days || 3, experience: experience || 'beginner', split: split || 'auto' };
 }
 
 export function validateAndFixPlan(plan, ctx = {}) {
