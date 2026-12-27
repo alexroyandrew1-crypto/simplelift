@@ -180,10 +180,20 @@ const ACT={
  setDel:b=>{db().active.exercises[+b.dataset.j].sets.pop();Store.save();render();if(typeof Live!=='undefined')Live.push()},
  t15:b=>{const row=timerRow(b&&b.dataset&&b.dataset.j!==''&&b.dataset.j!=null?+b.dataset.j:null);if(!row)return;row.end+=15000;row.total=(+row.total||0)+15000;saveRest();renderTimer();if(typeof Live!=='undefined')Live.push()},tskip:b=>{const row=timerRow(b&&b.dataset&&b.dataset.j!==''&&b.dataset.j!=null?+b.dataset.j:null);if(!row)return;skipTimer(row);if(typeof Live!=='undefined')Live.push()},
  trackKind:b=>{route.p={kind:b.dataset.v==='exercises'?'exercises':'workouts'};render()},
- trackDay:b=>{const name=b.dataset.name||'',p=trackPrefs(),on=p.days.some(d=>d.toLowerCase()===name.toLowerCase());
-   saveTrack({days:on?p.days.filter(d=>d.toLowerCase()!==name.toLowerCase()):p.days.concat(name),exercises:p.exercises});render()},
- trackEx:b=>{const name=b.dataset.name||'',p=trackPrefs(),on=p.exercises.some(d=>d.toLowerCase()===name.toLowerCase());
-   saveTrack({days:p.days,exercises:on?p.exercises.filter(d=>d.toLowerCase()!==name.toLowerCase()):p.exercises.concat(name)});render()},
+ openDayPicker:()=>{const days=planDayNames(),p=trackPrefs();
+   const rows=days.map(n=>{const on=p.days.some(d=>d.toLowerCase()===n.toLowerCase());
+     return `<button type="button" class="h-pick-row ${on?'on':''}" data-act="trackDay" data-name="${esc(n)}" aria-pressed="${on}"><span>${esc(n)}</span><span class="h-pick-chk" aria-hidden="true">${on?'✓':''}</span></button>`}).join('');
+   sheet({title:t('h.chooseWorkouts'),msg:t('h.pickDays'),html:`<div class="h-pick-list">${rows||`<div class="mut">${t('h.noPlanEx')}</div>`}</div>`,actions:[{v:'done',label:t('done'),cls:'acc'}]})},
+ openExPicker:()=>{const all=planExerciseNames(),p=trackPrefs();
+   const rows=all.map(n=>{const on=p.exercises.some(x=>x.toLowerCase()===n.toLowerCase());
+     return `<button type="button" class="h-pick-row ${on?'on':''}" data-act="trackEx" data-name="${esc(n)}" aria-pressed="${on}"><span>${esc(I18N.exName(n))}</span><span class="h-pick-chk" aria-hidden="true">${on?'✓':''}</span></button>`}).join('');
+   sheet({title:t('h.chooseExercises'),msg:t('h.pickExercises'),html:`<div class="h-pick-list">${rows||`<div class="mut">${t('h.noPlanEx')}</div>`}</div>`,actions:[{v:'done',label:t('done'),cls:'acc'}]})},
+ trackDay:b=>{const name=b.dataset.name||'',p=trackPrefs(),on=p.days.some(d=>d.toLowerCase()===name.toLowerCase()),next=!on;
+   saveTrack({days:on?p.days.filter(d=>d.toLowerCase()!==name.toLowerCase()):p.days.concat(name),exercises:p.exercises});
+   b.classList.toggle('on',next);b.setAttribute('aria-pressed',String(next));const c=b.querySelector('.h-pick-chk');if(c)c.textContent=next?'✓':'';render()},
+ trackEx:b=>{const name=b.dataset.name||'',p=trackPrefs(),on=p.exercises.some(d=>d.toLowerCase()===name.toLowerCase()),next=!on;
+   saveTrack({days:p.days,exercises:on?p.exercises.filter(d=>d.toLowerCase()!==name.toLowerCase()):p.exercises.concat(name)});
+   b.classList.toggle('on',next);b.setAttribute('aria-pressed',String(next));const c=b.querySelector('.h-pick-chk');if(c)c.textContent=next?'✓':'';render()},
  openTrack:b=>go('history',{kind:'exercises',ex:b.dataset.name||''}),
  openHist:b=>go('hist',{id:b.dataset.id}),
  delHist:async b=>{if(await ask(t('h.delQ'),t('h.delMsg'),t('h.delBtn'),'bad')){Store.deleteHistory(b.dataset.id);toast(t('h.deleted'));pop()}},

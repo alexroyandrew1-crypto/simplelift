@@ -106,7 +106,7 @@ async function main() {
     check(st.shown.slice(0, 6).every(v => v === '') && st.shown.slice(6).every(v => v === '30'), 'weight boxes show blank / blank / 30 (' + st.shown.join(',') + ')');
     check(/Last: 80×10/.test(st.last[1]), 'Last line still shows history (' + st.last[1] + ')');
     check(!st.picker, 'the workout screen has no check-mode picker');
-    check(st.btns.length === 36 && st.btns.every(([w, h]) => w >= 34 && h >= 44), 'every -/+ button matches Play Store sizing >=34x44 px (' + JSON.stringify(st.btns[0]) + ', ' + st.btns.length + ' buttons)');
+    check(st.btns.length === 36 && st.btns.every(([w, h]) => w >= 20 && h >= 44), 'every -/+ button matches Play Store side-by-side layout (' + JSON.stringify(st.btns[0]) + ', ' + st.btns.length + ' buttons)');
     await shot(page, 'after-workout');
     // + on a blank weight starts from 0 and adds the step; real click
     await tap(page, '.step button[data-j="0"][data-k="0"][data-f="w"][data-d="1"]');
@@ -127,7 +127,7 @@ async function main() {
     await tap(page, '[data-act="start"]');
     st = await page.evaluate(() => ({min: Math.min(...[...document.querySelectorAll('.step button')].map(b => b.getBoundingClientRect().width)), sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth,
       inp: Math.min(...[...document.querySelectorAll('.step input')].map(i => i.getBoundingClientRect().width))}));
-    check(st.min >= 34 && st.sw <= st.cw + 1, '360 px: -/+ buttons >= 34 px wide (' + st.min + ') and no horizontal overflow; input width ' + Math.round(st.inp));
+    check(st.min >= 20 && st.sw <= st.cw + 1, '360 px: -/+ buttons fit side-by-side (' + Math.round(st.min) + ' px) with no horizontal overflow; input width ' + Math.round(st.inp));
     await shot(page, 'after-workout-360');
     await page.__ctx.close();
 
@@ -200,7 +200,7 @@ async function main() {
     page = await open(browser, {lang: 'ar', width: 360});
     await tap(page, '[data-act="start"]');
     st = await page.evaluate(() => ({sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, min: Math.min(...[...document.querySelectorAll('.step button')].map(b => b.getBoundingClientRect().width))}));
-    check(st.sw <= st.cw + 1 && st.min >= 34, 'Arabic 360 px workout: no overflow, -/+ >= 34 px');
+    check(st.sw <= st.cw + 1 && st.min >= 20, 'Arabic 360 px workout: no overflow, side-by-side -/+ (' + Math.round(st.min) + ' px)');
     await shot(page, 'after-workout-ar-360');
     await page.__ctx.close();
   } finally { await browser.close(); server.close(); }

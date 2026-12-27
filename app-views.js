@@ -203,20 +203,18 @@ history(p){
     ${Store.activePlan()?`<button class="btn acc full" data-act="goToday">${t('h.goToday')}</button>`:''}</div>`;
   const kind=p.kind==='exercises'?'exercises':'workouts',prefs=trackPrefs();
   const S=pgStats(),dash=(kind==='exercises'&&p.ex)?'':pgSummary(S)+pgRecords(S,p)+pgTrends(S,p);
-  const seg=dash+`<h2 class="sec">${t('pg.hist')}</h2><div class="seg modes" role="tablist" aria-label="${tA('pg.hist')}"><button type="button" role="tab" data-act="trackKind" data-v="workouts" aria-selected="${kind==='workouts'}" aria-pressed="${kind==='workouts'}">${t('h.trackWorkouts')}</button><button type="button" role="tab" data-act="trackKind" data-v="exercises" aria-selected="${kind==='exercises'}" aria-pressed="${kind==='exercises'}">${t('h.trackExercises')}</button></div>`;
+  const seg=dash+`<h2 class="sec">${t('pg.hist')}</h2><div class="seg modes two" role="tablist" aria-label="${tA('pg.hist')}"><button type="button" role="tab" data-act="trackKind" data-v="workouts" aria-selected="${kind==='workouts'}" aria-pressed="${kind==='workouts'}">${t('h.trackWorkouts')}</button><button type="button" role="tab" data-act="trackKind" data-v="exercises" aria-selected="${kind==='exercises'}" aria-pressed="${kind==='exercises'}">${t('h.trackExercises')}</button></div>`;
   if(kind==='exercises'&&p.ex)return seg+exerciseTrack(p.ex);
   if(kind==='exercises'){
-    const all=planExerciseNames();
-    const chips=all.map(n=>{const on=prefs.exercises.some(x=>x.toLowerCase()===n.toLowerCase());
-      return `<button class="chip ${on?'on':''}" data-act="trackEx" data-name="${esc(n)}" aria-pressed="${on}">${esc(I18N.exName(n))}</button>`}).join('');
+    const cnt=prefs.exercises.length?t('h.selectedCount',{n:num(prefs.exercises.length)}):'';
+    const pickBtn=`<button type="button" class="btn full h-pick-btn mt2" data-act="openExPicker"><span>${t('h.chooseExercises')}</span><span class="h-pick-meta">${cnt?`<span class="h-pick-cnt">${esc(cnt)}</span>`:''}<span aria-hidden="true">›</span></span></button>`;
     const views=prefs.exercises.map(n=>`<button class="card plain hrow" data-act="openTrack" data-name="${esc(n)}"><div class="between"><h3>${esc(I18N.exName(n))}</h3><span aria-hidden="true">›</span></div><div class="mut">${t('h.exCount',{n:exSeries(n).length})}</div></button>`).join('');
-    return seg+`<div class="mut">${t('h.pickExercises')}</div><div class="chips mt2">${chips||`<span class="mut">${t('h.noPlanEx')}</span>`}</div>`+views}
-  const days=planDayNames();
-  const chips=days.map(n=>{const on=prefs.days.some(x=>x.toLowerCase()===n.toLowerCase());
-    return `<button class="chip ${on?'on':''}" data-act="trackDay" data-name="${esc(n)}" aria-pressed="${on}">${esc(n)}</button>`}).join('');
+    return seg+pickBtn+(views||`<div class="card mut mt2">${t('h.pickExercises')}</div>`)}
+  const cnt=prefs.days.length?t('h.selectedCount',{n:num(prefs.days.length)}):t('h.allWorkouts');
+  const pickBtn=`<button type="button" class="btn full h-pick-btn mt2" data-act="openDayPicker"><span>${t('h.chooseWorkouts')}</span><span class="h-pick-meta"><span class="h-pick-cnt">${esc(cnt)}</span><span aria-hidden="true">›</span></span></button>`;
   const list=prefs.days.length?h.filter(w=>prefs.days.some(d=>d.toLowerCase()===String(w.dayName||'').toLowerCase())):h; // nothing picked yet: show every workout
   const rows=pgRows(list,S,p);
-  return seg+`<div class="mut">${t('h.pickDays')}</div><div class="chips mt2">${chips||`<span class="mut">${t('h.noPlanEx')}</span>`}</div>`+(rows||`<div class="card mut">${t('h.noneHint')}</div>`);
+  return seg+pickBtn+(rows||`<div class="card mut mt2">${t('h.noneHint')}</div>`);
 },
 hist({id}){
   const w=db().history.find(x=>x.id===id);if(!w)return`<div class="card">${t('h.notFound')}</div>`;
