@@ -1152,3 +1152,14 @@ html[dir="rtl"] .ph-arrow{display:inline-block;transform:scaleX(-1)}
 .daycard .startbtn{margin-top:var(--s3)}
 .sess-cardio .add-cardio-btn{margin:0 0 var(--s3)}
 .wu-tip + .sess-cardio .add-cardio-btn{margin-top:calc(-1*var(--s2))}
+
+/* v52: + Add exercise inside an active workout, right above the ... / Finish workout bar */
+.add-ex-btn{margin:var(--s3) 0 0;border:1.5px dashed rgba(94,232,178,.55)!important;color:var(--acc)!important;background:rgba(94,232,178,.08)!important;box-shadow:none!important;font-weight:750}
+.add-ex-btn + .sessfoot{margin-top:var(--s2)}
+.sx-sheet .sx-ac{margin-top:var(--s3)}
+.sx-sheet .aclist{position:static;margin-top:6px;box-shadow:none}
+.sx-sheet .sx-save{gap:var(--s3);margin-top:var(--s4);padding-top:var(--s3);border-top:1px solid var(--line2)}
+.sx-sheet .sx-save .chip{min-width:64px}
+@keyframes sxNew{0%{box-shadow:0 0 0 2px var(--acc)}100%{box-shadow:0 0 0 2px transparent}}
+.ex-card.sx-new{animation:sxNew 1.6s ease-out}
+@media (prefers-reduced-motion:reduce){.ex-card.sx-new{animation:none;box-shadow:0 0 0 2px var(--acc)}}

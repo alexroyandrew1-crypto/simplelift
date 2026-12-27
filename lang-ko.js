@@ -1021,6 +1021,11 @@ I18N.add('ko',{
 "ph.photo": "사진",
 "ph.close": "닫기",
 "ph.storedNote": "압축되어 계정에 안전하게 동기화됩니다",
+"sx.savePlan": "플랜에 저장",
+"sx.savePlanHint": "앞으로의 세션을 위해 이 운동 요일에 유지",
+"sx.needName": "먼저 운동을 입력하거나 선택하세요.",
+"sx.added": "{name}을(를) 이번 운동에 추가했습니다",
+"sx.addedPlan": "{name}을(를) 이번 운동과 플랜에 추가했습니다",
 "__ex": {
 "Barbell Bench Press": "바벨 벤치프레스",
 "Incline Barbell Bench Press": "인클라인 바벨 벤치프레스",

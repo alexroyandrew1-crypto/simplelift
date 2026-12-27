@@ -1042,6 +1042,11 @@ I18N.add('de',{
 "ph.photo": "Foto",
 "ph.close": "Schließen",
 "ph.storedNote": "Komprimiert und sicher mit deinem Konto synchronisiert",
+"sx.savePlan": "Im Plan speichern",
+"sx.savePlanHint": "Für künftige Einheiten an diesem Trainingstag behalten",
+"sx.needName": "Gib zuerst eine Übung ein oder wähle eine aus.",
+"sx.added": "{name} zu diesem Training hinzugefügt",
+"sx.addedPlan": "{name} zu diesem Training und deinem Plan hinzugefügt",
 "__ex": {
 "Barbell Bench Press": "Bankdrücken mit der Langhantel",
 "Incline Barbell Bench Press": "Schrägbankdrücken mit der Langhantel",

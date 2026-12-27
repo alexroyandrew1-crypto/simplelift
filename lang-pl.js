@@ -1084,6 +1084,11 @@ I18N.add('pl',{
 "ph.photo": "Zdjęcie",
 "ph.close": "Zamknij",
 "ph.storedNote": "Skompresowane i bezpiecznie zsynchronizowane z Twoim kontem",
+"sx.savePlan": "Zapisz w planie",
+"sx.savePlanHint": "Zachowaj w tym dniu treningowym na przyszłe sesje",
+"sx.needName": "Najpierw wpisz lub wybierz ćwiczenie.",
+"sx.added": "Dodano {name} do tego treningu",
+"sx.addedPlan": "Dodano {name} do tego treningu i planu",
 "__ex": {
 "Barbell Bench Press": "Wyciskanie sztangi na ławce płaskiej",
 "Incline Barbell Bench Press": "Wyciskanie sztangi na ławce skośnej",

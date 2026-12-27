@@ -1042,6 +1042,11 @@ I18N.add('nl',{
 "ph.photo": "Foto",
 "ph.close": "Sluiten",
 "ph.storedNote": "Gecomprimeerd en veilig gesynchroniseerd met je account",
+"sx.savePlan": "Opslaan in plan",
+"sx.savePlanHint": "Bewaren op deze trainingsdag voor volgende sessies",
+"sx.needName": "Typ of kies eerst een oefening.",
+"sx.added": "{name} toegevoegd aan deze training",
+"sx.addedPlan": "{name} toegevoegd aan deze training en je plan",
 "__ex": {
 "Barbell Bench Press": "Bankdrukken met halterstang",
 "Incline Barbell Bench Press": "Schuin bankdrukken met halterstang",

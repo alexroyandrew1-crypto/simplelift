@@ -1021,6 +1021,11 @@ I18N.add('id',{
 "ph.photo": "Foto",
 "ph.close": "Tutup",
 "ph.storedNote": "Dikompresi dan disinkronkan dengan aman ke akun Anda",
+"sx.savePlan": "Simpan ke rencana",
+"sx.savePlanHint": "Simpan di hari latihan ini untuk sesi berikutnya",
+"sx.needName": "Ketik atau pilih latihan dulu.",
+"sx.added": "{name} ditambahkan ke latihan ini",
+"sx.addedPlan": "{name} ditambahkan ke latihan ini dan rencana Anda",
 "__ex": {
 "Barbell Bench Press": "Bench press barbel",
 "Incline Barbell Bench Press": "Bench press barbel miring",

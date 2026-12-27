@@ -1042,6 +1042,11 @@ I18N.add('pt',{
 "ph.photo": "Foto",
 "ph.close": "Fechar",
 "ph.storedNote": "Comprimida e sincronizada com segurança com sua conta",
+"sx.savePlan": "Salvar no plano",
+"sx.savePlanHint": "Manter neste dia de treino nas próximas sessões",
+"sx.needName": "Digite ou escolha um exercício primeiro.",
+"sx.added": "{name} adicionado a este treino",
+"sx.addedPlan": "{name} adicionado a este treino e ao seu plano",
 "__ex": {
 "Barbell Bench Press": "Supino reto com barra",
 "Incline Barbell Bench Press": "Supino inclinado com barra",

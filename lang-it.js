@@ -1042,6 +1042,11 @@ I18N.add('it',{
 "ph.photo": "Foto",
 "ph.close": "Chiudi",
 "ph.storedNote": "Compressa e sincronizzata in modo sicuro con il tuo account",
+"sx.savePlan": "Salva nel piano",
+"sx.savePlanHint": "Mantieni in questo giorno di allenamento per le prossime sessioni",
+"sx.needName": "Prima scrivi o scegli un esercizio.",
+"sx.added": "{name} aggiunto a questo allenamento",
+"sx.addedPlan": "{name} aggiunto a questo allenamento e al tuo piano",
 "__ex": {
 "Barbell Bench Press": "Panca piana con bilanciere",
 "Incline Barbell Bench Press": "Panca inclinata con bilanciere",

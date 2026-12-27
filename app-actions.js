@@ -62,6 +62,9 @@ const ACT={
    if(v==='pair'&&WATCH_ENABLED)go('pair');
    else if(v==='discard'&&await ask(t('s.discardQ'),t('s.discardMsg'),t('s.discard'),'bad',t('fin.keep'))){if(typeof Live!=='undefined')Live.drop();endSession();toast(t('s.discarded'));tab('home')}},
  finish:()=>finishFlow(),
+ sessAddEx:()=>sessAddExFlow(),
+ // Save to plan: flip the chip in place (no redraw, so nothing flashes)
+ sxSaveT:b=>{sxSavePlan=!sxSavePlan;b.classList.toggle('on',sxSavePlan);b.setAttribute('aria-pressed',String(sxSavePlan));b.textContent=sxSavePlan?t('on'):t('off')},
  // v22: Today's empty screen also opens sign-in / sign-up; after signing in we return to Today (sync pulls the account's data)
  account:b=>{if(route.v!=='account')authFrom=b.dataset.from||'';go('account',{mode:b.dataset.mode||'in'},route.v!=='account')},
  acSubmit:async b=>{const e=$('#acEmail').value.trim(),p=$('#acPw').value,n=$('#acNote'),pw=$('#acPw');

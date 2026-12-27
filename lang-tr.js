@@ -1042,6 +1042,11 @@ I18N.add('tr',{
 "ph.photo": "Fotoğraf",
 "ph.close": "Kapat",
 "ph.storedNote": "Sıkıştırıldı ve hesabınızla güvenle eşitlendi",
+"sx.savePlan": "Plana kaydet",
+"sx.savePlanHint": "Gelecek seanslar için bu antrenman gününde tut",
+"sx.needName": "Önce bir egzersiz yazın veya seçin.",
+"sx.added": "{name} bu antrenmana eklendi",
+"sx.addedPlan": "{name} bu antrenmana ve planınıza eklendi",
 "__ex": {
 "Barbell Bench Press": "Barbell bench press",
 "Incline Barbell Bench Press": "Eğimli barbell bench press",

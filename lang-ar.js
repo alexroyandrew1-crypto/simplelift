@@ -1126,6 +1126,11 @@ I18N.add('ar',{
 "ph.photo": "صورة",
 "ph.close": "إغلاق",
 "ph.storedNote": "مضغوطة وتتم مزامنتها بأمان مع حسابك",
+"sx.savePlan": "حفظ في الخطة",
+"sx.savePlanHint": "الاحتفاظ به في يوم التمرين هذا للجلسات القادمة",
+"sx.needName": "اكتب تمرينًا أو اختره أولًا.",
+"sx.added": "تمت إضافة {name} إلى هذا التمرين",
+"sx.addedPlan": "تمت إضافة {name} إلى هذا التمرين وخطتك",
 "__ex": {
 "Barbell Bench Press": "ضغط البنش بالبار",
 "Incline Barbell Bench Press": "ضغط البنش المائل بالبار",

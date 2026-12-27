@@ -1042,6 +1042,11 @@ I18N.add('fr',{
 "ph.photo": "Photo",
 "ph.close": "Fermer",
 "ph.storedNote": "Compressée et synchronisée en toute sécurité avec votre compte",
+"sx.savePlan": "Enregistrer dans le programme",
+"sx.savePlanHint": "Garder pour ce jour d’entraînement lors des prochaines séances",
+"sx.needName": "Saisissez ou choisissez d’abord un exercice.",
+"sx.added": "{name} ajouté à cette séance",
+"sx.addedPlan": "{name} ajouté à cette séance et à votre programme",
 "__ex": {
 "Barbell Bench Press": "Développé couché barre",
 "Incline Barbell Bench Press": "Développé incliné barre",

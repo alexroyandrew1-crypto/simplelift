@@ -1021,6 +1021,11 @@ I18N.add('ja',{
 "ph.photo": "写真",
 "ph.close": "閉じる",
 "ph.storedNote": "圧縮してアカウントに安全に同期されます",
+"sx.savePlan": "プランに保存",
+"sx.savePlanHint": "今後のセッションのため、このトレーニング日に残す",
+"sx.needName": "先に種目を入力するか選択してください。",
+"sx.added": "{name}をこのワークアウトに追加しました",
+"sx.addedPlan": "{name}をこのワークアウトとプランに追加しました",
 "__ex": {
 "Barbell Bench Press": "バーベルベンチプレス",
 "Incline Barbell Bench Press": "インクラインバーベルベンチプレス",

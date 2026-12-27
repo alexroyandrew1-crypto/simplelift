@@ -303,3 +303,77 @@ async function wipeLocalAppData(){
   try{if(typeof applyFs==='function')applyFs()}catch(e){}
 }
 function localReset(){wipeLocalAppData()}
+
+// v52: + Add exercise inside an active workout. The sheet reuses the Edit day exercise box (library suggestions + any custom name).
+// "Save to plan" defaults to OFF every time the sheet opens; ON also appends the exercise to the saved plan day.
+function sessPlanDay(a){
+  if(!a||!a.planId)return null;
+  const p=Store.plan(a.planId);if(!p||!Array.isArray(p.days))return null;
+  let d=null;
+  if(a.dayId)d=p.days.find(x=>x&&x.id===a.dayId)||null;
+  if(!d&&a.dayIndex!=null&&p.days[a.dayIndex])d=p.days[a.dayIndex];
+  if(!d&&a.dayName){const m=p.days.filter(x=>x&&x.name===a.dayName);if(m.length===1)d=m[0]}
+  return d&&!d.rest&&Array.isArray(d.exercises)?{p,d}:null}
+let sxSavePlan=false,sxPicked='';
+function sxSaveRowHTML(){const on=sxSavePlan;
+  return '<div class="between sx-save" id="sxSaveRow"><div class="grow"><b id="sxSaveL">'+esc(t('sx.savePlan'))+'</b><div class="mut">'+esc(t('sx.savePlanHint'))+'</div></div>'
+    +'<button type="button" class="chip '+(on?'on':'')+'" data-act="sxSaveT" aria-pressed="'+on+'" aria-labelledby="sxSaveL">'+(on?t('on'):t('off'))+'</button></div>'}
+function sxSheetHTML(canSave){
+  return '<div class="ac sx-ac"><label for="sxName">'+esc(t('day.exercise'))+'</label><input id="sxName" name="sxName" type="text" autocomplete="off" enterkeyhint="done" placeholder="'+tA('day.exPh')+'"><div class="aclist" id="sxAc" hidden></div></div>'
+    +(canSave?sxSaveRowHTML():'')}
+function sxShowAC(q){const box=$('#sxAc');if(!box)return;q=String(q||'').trim().toLowerCase();
+  if(!q){box.hidden=true;return}
+  const words=q.split(/\s+/);
+  const m=LIBRARY.filter(x=>{const loc=I18N.exName(x.name);const s=(x.name+' '+loc+' '+x.muscle+' '+x.equip).toLowerCase();return words.every(w=>s.includes(w))}).slice(0,8);
+  if(!m.length||(m.length===1&&(m[0].name.toLowerCase()===q||I18N.exName(m[0].name).toLowerCase()===q))){box.hidden=true;return}
+  box.innerHTML=m.map(x=>'<div data-sxpick="'+esc(x.name)+'">'+esc(I18N.exName(x.name))+' <small>· '+esc(x.muscle)+' · '+esc(x.equip)+'</small></div>').join('');box.hidden=false}
+// Adds to the workout in progress; with savePlan, also to the matching saved plan day. Returns the new exercise index or -1.
+function sessAddExercise(raw,savePlan){
+  const a=db().active;if(!a)return -1;
+  const typed=String(raw||'').trim();if(!typed)return -1;
+  const key=String(I18N.exKey(typed)||typed).trim();
+  const L=libFind(key)||libFind(typed);
+  const name=L?L.name:key;
+  const rest=restFor(name),id=Store.uid();
+  const g=suggest({name}),last=g.last;
+  const lastTxt=last?last.sets.map(s=>(fmtW(s.w)||0)+'×'+s.r).join(', '):'';
+  a.exercises.push({id,type:exType({name}),name,lower:exType({name})==='lower',repMin:8,repMax:10,rest,note:'',last:lastTxt,
+    sets:[0,1,2].map(()=>({w:'',sw:'',r:8,done:false,ws:'s'}))});
+  if(Array.isArray(a.order)&&!a.order.includes(a.exercises.length-1))a.order.push(a.exercises.length-1);
+  if(savePlan){const hit=sessPlanDay(a);
+    if(hit){hit.d.exercises.push({id,name,sets:3,repMin:8,repMax:10,weight:'',rest,restAuto:true,note:''});hit.p.updatedAt=Date.now()}}
+  Store.save();
+  if(typeof Live!=='undefined')Live.push();
+  return a.exercises.length-1}
+function sxFocusNew(j){const card=document.querySelector('.ex-card[data-ex="'+j+'"]');if(!card)return;
+  const hdr=($('header')||{getBoundingClientRect:()=>({bottom:0})}).getBoundingClientRect().bottom;
+  const reduce=matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  scrollTo({top:Math.max(0,scrollY+card.getBoundingClientRect().top-hdr-8),behavior:reduce?'auto':'smooth'});
+  card.classList.add('sx-new');setTimeout(()=>card.classList.remove('sx-new'),1600)}
+async function sessAddExFlow(){
+  const a=db().active;if(!a||route.v!=='session')return;
+  sxSavePlan=false;sxPicked=''; // always starts OFF
+  const canSave=!!sessPlanDay(a);
+  const readName=o=>{const i=o.querySelector('#sxName');return i?i.value:''};
+  const p=sheet({title:t('day.addEx').replace(/^\+\s*/,''),html:sxSheetHTML(canSave),actions:[
+    {v:'add',label:t('alt.add'),cls:'acc',run:o=>readName(o).trim()?true:t('sx.needName')},
+    {v:null,label:t('cancel')}]});
+  const sh=document.querySelector('.sheet-bg .sheet');let name='';
+  if(sh){sh.classList.add('sx-sheet');
+    const inp=sh.querySelector('#sxName');
+    inp.addEventListener('input',()=>sxShowAC(inp.value));
+    sh.addEventListener('click',e=>{const pk=e.target.closest('[data-sxpick]');if(pk){inp.value=I18N.exName(pk.dataset.sxpick);sxPicked=pk.dataset.sxpick;const box=sh.querySelector('#sxAc');if(box)box.hidden=true;return}
+      if(!e.target.closest('.ac')){const box=sh.querySelector('#sxAc');if(box)box.hidden=true}});
+    inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const b=sh.querySelector('[data-sv="0"]');if(b)b.click()}});
+  }
+  const v=await p;
+  if(v!=='add')return;
+  name=String(sheetVals.sxName||'').trim();
+  // a picked suggestion keeps its canonical library name even when the shown text is translated
+  if(sxPicked&&I18N.exName(sxPicked)===name)name=sxPicked;
+  const save=canSave&&sxSavePlan;
+  const j=sessAddExercise(name,save);
+  if(j<0)return;
+  render();
+  toast(save?t('sx.addedPlan',{name:I18N.exName(I18N.exKey(name)||name)}):t('sx.added',{name:I18N.exName(I18N.exKey(name)||name)}));
+  setTimeout(()=>sxFocusNew(j),60)}

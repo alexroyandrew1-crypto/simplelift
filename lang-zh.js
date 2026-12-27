@@ -1021,6 +1021,11 @@ I18N.add('zh',{
 "ph.photo": "照片",
 "ph.close": "关闭",
 "ph.storedNote": "已压缩并安全同步到你的账户",
+"sx.savePlan": "保存到计划",
+"sx.savePlanHint": "保留在此训练日，供以后的训练使用",
+"sx.needName": "请先输入或选择一个动作。",
+"sx.added": "已将{name}添加到本次训练",
+"sx.addedPlan": "已将{name}添加到本次训练和你的计划",
 "__ex": {
 "Barbell Bench Press": "杠铃平板卧推",
 "Incline Barbell Bench Press": "杠铃上斜卧推",

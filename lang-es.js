@@ -1042,6 +1042,11 @@ I18N.add('es',{
 "ph.photo": "Foto",
 "ph.close": "Cerrar",
 "ph.storedNote": "Comprimida y sincronizada de forma segura con tu cuenta",
+"sx.savePlan": "Guardar en el plan",
+"sx.savePlanHint": "Mantener en este día de entrenamiento para próximas sesiones",
+"sx.needName": "Escribe o elige primero un ejercicio.",
+"sx.added": "{name} añadido a este entrenamiento",
+"sx.addedPlan": "{name} añadido a este entrenamiento y a tu plan",
 "__ex": {
 "Barbell Bench Press": "Press de banca con barra",
 "Incline Barbell Bench Press": "Press de banca inclinado con barra",
