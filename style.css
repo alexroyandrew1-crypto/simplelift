@@ -1163,3 +1163,9 @@ html[dir="rtl"] .ph-arrow{display:inline-block;transform:scaleX(-1)}
 @keyframes sxNew{0%{box-shadow:0 0 0 2px var(--acc)}100%{box-shadow:0 0 0 2px transparent}}
 .ex-card.sx-new{animation:sxNew 1.6s ease-out}
 @media (prefers-reduced-motion:reduce){.ex-card.sx-new{animation:none;box-shadow:0 0 0 2px var(--acc)}}
+/* v52: weight PR badge in Progress > Tracked exercises history */
+.wpr-side{display:inline-flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:3px 0;max-width:68%;text-align:end}
+.wpr{display:inline-flex;align-items:center;gap:3px;margin-inline-start:6px;padding:1px 7px 1px 5px;border-radius:999px;color:var(--gold,#f5c542);background:rgba(245,197,66,.14);border:1px solid rgba(245,197,66,.5);font-size:calc(11px*var(--fs));font-weight:800;letter-spacing:.03em;line-height:1.35;white-space:nowrap;vertical-align:middle}
+.wpr svg{display:block;flex:none}
+.wpr b{font-weight:800}
+.wpr-set{flex-basis:100%;font-size:calc(12px*var(--fs));color:var(--gold,#f5c542);font-weight:650;white-space:nowrap}

@@ -158,6 +158,49 @@ async function main() {
     check(await page.evaluate(() => !document.querySelector('#pgSummary') && !document.querySelector('#pinCard') && document.body.textContent.includes('Bench Press')), 'an exercise track page opens without the dashboard above it');
     await page.close();
 
+    // v52: weight PR badge in Tracked exercises history
+    const prDay = (id, daysAgo, sets, units = 'lb', name = 'Bench Press') => ({id, date: NOW - daysAgo * DAY, planId: 'p1', planName: 'PPL', dayName: 'Push', units,
+      exercises: [{name, sets}]});
+    const openTrack = async (pg, name) => {
+      await pg.click('#tabs button[data-tab="history"]'); await pg.waitForSelector('.seg [data-act="trackKind"]');
+      await pg.evaluate((n) => go('history', {kind: 'exercises', ex: n}), name);
+      await pg.waitForSelector('.card h3');
+    };
+    const prRows = pg => pg.evaluate(() => [...document.querySelectorAll('.card .lrow')].map(r => ({txt: r.textContent.replace(/\s+/g, ' ').trim(), pr: !!r.querySelector('.wpr'), trophy: !!r.querySelector('.wpr svg'), set: (r.querySelector('.wpr-set') || {}).textContent || ''})));
+    // sessions newest first in the list: 3 days ago 185x5 (PR, repeated later), 10 days ago 185x3 (first time at 185), 20 days ago 175x5, 30 days ago 155x5
+    const prHist = [prDay('p4', 3, [{w: 185, r: 5}]), prDay('p3', 10, [{w: 175, r: 8}, {w: 185, r: 3}]), prDay('p2', 20, [{w: 175, r: 5}]), prDay('p1', 30, [{w: 155, r: 5}])];
+    const pp = await openApp(browser, {hist: prHist, settings: {track: {days: [], exercises: ['Bench Press']}}});
+    await openTrack(pp, 'Bench Press');
+    let rows = await prRows(pp);
+    check(rows.length === 4 && rows.filter(r => r.pr).length === 1, 'weight PR: exactly one PR badge in the exercise history (' + rows.filter(r => r.pr).length + ')');
+    check(rows[1] && rows[1].pr && rows[1].trophy && /185 lb × 3/.test(rows[1].txt), 'weight PR badge (gold trophy + PR) is on the session that first reached the heaviest weight, not the later repeat (' + JSON.stringify(rows.map(r => r.txt)) + ')');
+    check(rows[1] && /PR: 185 lb × 3/.test(rows[1].set), 'when the row shows a higher-volume lighter set, the PR set is named under it (' + (rows[1] && rows[1].set) + ')');
+    check(await pp.evaluate(() => { const b = document.querySelector('.wpr'); if (!b) return false; const c = getComputedStyle(b).color; return c === 'rgb(245, 197, 66)' && b.textContent.trim() === 'PR' && document.documentElement.scrollWidth <= innerWidth; }), 'PR badge is gold and the page does not overflow at 390 px');
+    await pp.screenshot({path: path.join(ART, 'weight-pr.png'), fullPage: true});
+    check(await pp.evaluate(() => { go('history', {kind: 'exercises'}); return !document.querySelector('.wpr'); }), 'the Tracked exercises list itself has no PR badge');
+    // active workout screen never shows the badge
+    await pp.evaluate(() => startWorkout(0)); await sleep(200);
+    check(await pp.evaluate(() => route.v === 'session' && !document.querySelector('.wpr') && !document.querySelector('.wpr-set')), 'no weight PR badge on the active workout screen');
+    await pp.evaluate(() => endSession()); await sleep(150); // closing a page with a workout in progress saves it back over the next page's data
+    await pp.close();
+    // tie across units: 100 kg (220.46 lb) beats 220 lb; the older kg session holds the PR
+    const pu = await openApp(browser, {hist: [prDay('u2', 2, [{w: 220, r: 5}]), prDay('u1', 9, [{w: 100, r: 5}], 'kg')], settings: {track: {days: [], exercises: ['Bench Press']}}});
+    await openTrack(pu, 'Bench Press');
+    rows = await prRows(pu);
+    check(rows.length === 2 && !rows[0].pr && rows[1].pr, 'weight PR compares mixed lb/kg logs in one unit (100 kg beats 220 lb) (' + JSON.stringify(rows.map(r => [r.txt, r.pr])) + ')');
+    await pu.close();
+    // bodyweight only (0 / empty weight): no badge
+    const pbw = await openApp(browser, {hist: [prDay('b2', 2, [{w: 0, r: 12}, {w: '', r: 10}], 'lb', 'Pull Up'), prDay('b1', 9, [{w: 0, r: 8}], 'lb', 'Pull Up')], settings: {track: {days: [], exercises: ['Pull Up']}}});
+    await openTrack(pbw, 'Pull Up');
+    rows = await prRows(pbw);
+    check(rows.length === 2 && !rows.some(r => r.pr) && !(await pbw.evaluate(() => !!document.querySelector('.wpr'))), 'no PR badge when every logged weight is 0 or empty');
+    await pbw.close();
+    // tracked exercise with no logs: no badge
+    const pnl = await openApp(browser, {hist: sampleLog(), settings: {track: {days: [], exercises: ['Barbell Row']}}});
+    await openTrack(pnl, 'Barbell Row');
+    check(await pnl.evaluate(() => !document.querySelector('.wpr') && document.body.textContent.includes('Barbell Row')), 'no PR badge for a tracked exercise with 0 logs');
+    await pnl.close();
+
     // kg: volume is converted, not just relabelled
     const pk = await openApp(browser, {hist: sampleLog(), settings: {units: 'kg', unitsChosen: true}});
     st = await pk.evaluate(() => { const S = pgStats(); return [S.vol, S.recs.find(r => r.name === 'Squat').w]; });

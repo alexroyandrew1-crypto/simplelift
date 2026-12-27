@@ -113,10 +113,17 @@ function exSeries(name){const key=String(name||'').toLowerCase(),rows=[];
   db().history.slice().sort((a,b)=>a.date-b.date).forEach(w=>(w.exercises||[]).forEach(e=>{
     if(String(e.name||'').toLowerCase()!==key)return;
     const sets=e.sets||[],top=sets.reduce((b,s)=>{const score=(+s.w||0)*(+s.r||0),bs=b?(+b.w||0)*(+b.r||0):-1;return score>bs?s:b},null);
-    rows.push({date:w.date,day:w.dayName,w:+(top&&top.w)||0,r:+(top&&top.r)||0,sets:sets.length,units:w.units||U(),notes:[...new Set(sets.map(setNote).filter(Boolean))],rpes:sets.map(rpeOf).filter(v=>v!=null)})}));
+    const hw=sets.reduce((b,s)=>(+s.w||0)>(+((b&&b.w))||0)?s:b,null); // v52: heaviest set of this session (weight PR)
+    rows.push({date:w.date,day:w.dayName,w:+(top&&top.w)||0,r:+(top&&top.r)||0,sets:sets.length,units:w.units||U(),hw:hw&&+hw.w>0?+hw.w:0,hr:hw&&+hw.w>0?(+hw.r||0):0,notes:[...new Set(sets.map(setNote).filter(Boolean))],rpes:sets.map(rpeOf).filter(v=>v!=null)})}));
   let best=-1;return rows.map((r,i)=>{const score=r.w*r.r;let mark=i===0?'baseline':'';if(i>0&&score>best)mark='best';if(i===0||score>best)best=score;return Object.assign({},r,{mark})})}
-function exerciseTrack(name){const rows=exSeries(name);
-  const body=rows.length?rows.slice().reverse().map(r=>`<div class="between lrow"><span><span class="mut">${fmtDate(r.date)}</span><br>${esc(r.day||'')}${r.notes&&r.notes.length?`<br><span class="mut hnote"><span aria-hidden="true">📝</span> ${esc(r.notes.join(' · '))}</span>`:''}</span><span>${esc(num(fmtW(r.w)))} ${esc(r.units)} × ${esc(r.r)}${r.rpes&&r.rpes.length?` <span class="rpe-hist">${esc(t('rpe.hist',{v:r.rpes.map(rpeTxt).join(' · ')}))}</span>`:''}${r.mark?` <span class="tag">${t(r.mark==='baseline'?'h.baseline':'h.best')}</span>`:''}</span></div>`).join(''):`<div class="mut mt2">${t('h.noneHint')}</div>`;
+// v52: weight PR = the heaviest logged set (> 0) across every session of the exercise, compared in the current units.
+// Ties: the session where that weight was first reached (oldest) carries the badge; later repeats of the same weight do not.
+const WPR_ICO='<svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6 3h12v2h3v3a4 4 0 0 1-4 4h-.3A6 6 0 0 1 13 14.9V17h3v2H8v-2h3v-2.1A6 6 0 0 1 7.3 12H7a4 4 0 0 1-4-4V5h3V3zm0 4H5v1a2 2 0 0 0 1 1.7V7zm12 0v2.7A2 2 0 0 0 19 8V7h-1zM8 21h8v1H8v-1z"/></svg>';
+function weightPrIndex(rows){const u=U();let best=0,idx=-1;
+  rows.forEach((r,i)=>{if(!(r.hw>0))return;const w=r2(convW(r.hw,r.units,u));if(w>best+1e-9){best=w;idx=i}});
+  return idx} // rows are oldest first, so the first strict improvement is the earliest session at the max weight
+function exerciseTrack(name){const rows=exSeries(name),pr=weightPrIndex(rows);
+  const body=rows.length?rows.map((r,i)=>Object.assign({},r,{pr:i===pr})).reverse().map(r=>`<div class="between lrow${r.pr?' wpr-row':''}"><span><span class="mut">${fmtDate(r.date)}</span><br>${esc(r.day||'')}${r.notes&&r.notes.length?`<br><span class="mut hnote"><span aria-hidden="true">📝</span> ${esc(r.notes.join(' · '))}</span>`:''}</span><span class="wpr-side">${esc(num(fmtW(r.w)))} ${esc(r.units)} × ${esc(r.r)}${r.pr&&r2(convW(r.hw,r.units,U()))>r2(convW(r.w,r.units,U()))+1e-9?`<span class="wpr-set">${esc(t('pg.pr'))}: ${esc(num(fmtW(r.hw)))} ${esc(r.units)} × ${esc(r.hr)}</span>`:''}${r.rpes&&r.rpes.length?` <span class="rpe-hist">${esc(t('rpe.hist',{v:r.rpes.map(rpeTxt).join(' · ')}))}</span>`:''}${r.mark?` <span class="tag">${t(r.mark==='baseline'?'h.baseline':'h.best')}</span>`:''}${r.pr?` <span class="wpr" role="img" aria-label="${tA('pg.pr')}">${WPR_ICO}<b>${esc(t('pg.pr'))}</b></span>`:''}</span></div>`).join(''):`<div class="mut mt2">${t('h.noneHint')}</div>`;
   return `<div class="card"><h3>${esc(I18N.exName(name))}</h3><div class="mut">${t('h.exCount',{n:rows.length})}</div>${body}</div>`}
 function linkLabel(){const n=typeof netInfo==='function'?netInfo():{on:navigator.onLine!==false,kind:'unknown'};
   if(!n.on)return t('net.offlineTitle');if(n.kind==='wifi')return t('net.viaWifi');if(n.kind==='cell')return t('net.viaCell');return t('net.viaUnknown')}
