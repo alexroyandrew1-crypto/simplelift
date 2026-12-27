@@ -18,8 +18,6 @@ const ACT={
  addDay:()=>{draft.days.push({id:Store.uid(),name:t('dayN',{n:draft.days.filter(d=>!d.rest).length+1}),rest:false,exercises:[newEx()]});go('day',{i:draft.days.length-1})},
  addRest:()=>{draft.days.push({id:Store.uid(),name:t('rest'),rest:true,exercises:[]});render()},
  // v48 builder
- planSched:b=>{const v=b.dataset.v;if(v==='week'||v==='rotate'){draft.schedule=v;render()}},
- padWeek:()=>{while(draft.days.length<7)draft.days.push({id:Store.uid(),name:t('rest'),rest:true,exercises:[]});draft.schedule='week';render()},
  tplSet:b=>{const k=b.dataset.k,v=b.dataset.v,T=tplOf(draft);
    if(k==='split'&&TPL_SPLITS.includes(v))T.split=v;else if(k==='days')T.days=Math.max(2,Math.min(7,+v||3));
    else if(k==='schedule'&&(v==='week'||v==='rotate'))T.schedule=v;else return;draft._tpl=T;draft._tplOpen=1;render()},
@@ -32,7 +30,7 @@ const ACT={
  repAll:b=>{const v=b.dataset.v,r=REP_STYLES[v];if(!r)return;let n=0;
    draft.days.forEach(d=>{if(d.rest)return;d.exercises.forEach(e=>{if(/plank/i.test(e.name))return;e.repMin=r[0];e.repMax=r[1];n++})});
    draft._tpl=Object.assign(tplOf(draft),{style:v});draft._tplOpen=1;render();toast(t('tpl.repsDone',{n}))},
- savePlan:()=>{if(typeof Paywall!=='undefined'&&Paywall&&Paywall.gateSave())return;if(!draft.name.trim())draft.name=t('ed.namePh');tidyDays(draft);draft.days.forEach(d=>d.exercises=d.exercises.filter(e=>e.name.trim()));autoRests(draft);
+ savePlan:()=>{if(typeof Paywall!=='undefined'&&Paywall&&Paywall.gateSave())return;if(!draft.name.trim())draft.name=t('ed.namePh');tidyDays(draft);draft.schedule=autoSchedule(draft);draft.days.forEach(d=>d.exercises=d.exercises.filter(e=>e.name.trim()));autoRests(draft);
    if(!draft.days.length){toast(t('ed.oneDay'));return}
    const isNew=draft._new;if(draft._flow){flowSet(draft._flow==='ai'?{ai:null,at:null}:{paste:null,at:null});if(draft._flow==='ai')ai=null}delete draft._flow;delete draft._new;delete draft._issues;delete draft._cr;delete draft._ai;delete draft._tpl;delete draft._tplDone;delete draft._tplOpen;if(draft._planChat){delete draft._planChat;planChat=null}Store.upsertPlan(draft);if(isNew)Store.setActive(draft.id);draftSnap=snap(draft);
    toast(t('ed.saved'));stack=[];go(isNew?'home':'plans',{},false)},
@@ -222,7 +220,7 @@ const ACT={
    if(v==='all'){endSession();Store.wipeEverywhere();localStorage.removeItem(BG_KEY);applyBg();draft=null;await Sync.now();tab('home');toast(Sync.a.err?t('rst.later'):t('rst.allDone'))}
    else if(v==='local'){await Sync.signOut();localReset();tab('home');toast(t('rst.localDone'))}}
 };
-function commitDay(sel){tidyDays(draft);draft.days.forEach(d=>d.exercises=d.exercises.filter(e=>e.name.trim()));autoRests(draft);Store.upsertPlan(draft);draftSnap=snap(draft);
+function commitDay(sel){tidyDays(draft);draft.schedule=autoSchedule(draft);draft.days.forEach(d=>d.exercises=d.exercises.filter(e=>e.name.trim()));autoRests(draft);Store.upsertPlan(draft);draftSnap=snap(draft);
   pop();if(route.v==='home'){route.p.sel=Math.min(sel,draft.days.length-1);render();scrollTo(0,0)}}
 // Press-and-hold on +/- : one step on press, repeat after 350ms every 120ms, faster over time, double step after 3s.
 let holdUntil=0,holdT=null;

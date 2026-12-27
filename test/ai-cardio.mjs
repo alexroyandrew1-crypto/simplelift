@@ -216,8 +216,8 @@ async function main() {
     // ---------- manual builder: split template, weekdays/rotate, rep style, alternates (no cardio days) ----------
     page = await openApp(browser);
     await page.evaluate(() => { ACT.newPlan(); });
-    r = await page.evaluate(() => ({tpl: !!document.querySelector('#tplCard[open]'), add: !document.querySelector('[data-act="addCardio"],[data-k="cardio"]'), seg: document.querySelectorAll('[data-act="planSched"]').length}));
-    check(r.tpl && r.add && r.seg === 2, 'Build your own: "Start from a split" card is open, no cardio day button or cardio chips, Weekdays / Rotate');
+    r = await page.evaluate(() => ({tpl: !!document.querySelector('#tplCard[open]'), add: !document.querySelector('[data-act="addCardio"],[data-k="cardio"]'), seg: document.querySelectorAll('[data-act="planSched"],[data-act="padWeek"]').length}));
+    check(r.tpl && r.add && r.seg === 0, 'Build your own: "Start from a split" card is open, no cardio day button or cardio chips, no Weekdays / Rotate toggle');
     await clickAct(page, 'tplSet', '[data-k="split"][data-v="upper"]'); await clickAct(page, 'tplSet', '[data-k="days"][data-v="4"]');
    
     await clickAct(page, 'tplFill');
@@ -229,10 +229,7 @@ async function main() {
     await clickAct(page, 'addRest');
     r = await page.evaluate(() => { const d = draft.days[draft.days.length - 1]; return {cardio: !!d.cardio, rest: d.rest, n: draft.days.length}; });
     check(!r.cardio && r.rest === true && r.n === 8, '+ Rest day adds a rest day');
-    await clickAct(page, 'planSched', '[data-v="rotate"]');
-    check(await page.evaluate(() => draft.schedule === 'rotate'), 'Rotate sets the plan schedule');
-    await clickAct(page, 'planSched', '[data-v="week"]');
-    check(await page.evaluate(() => /has 8/.test(document.querySelector('#view').textContent)), 'Weekdays with 8 days says a weekday plan has 7');
+    check(await page.evaluate(() => !document.querySelector('[data-act="planSched"],[data-act="padWeek"]')), 'the builder has no Weekdays / Rotate toggle or Fill the week button');
     // day editor: first lifting day, cardio toggle and alternates
     await page.evaluate(() => ACT.openDay({dataset: {i: 0}}));
     await page.waitForSelector('#exalt0');
@@ -247,7 +244,18 @@ async function main() {
     await page.screenshot({path: path.join(ART, 'builder.png'), fullPage: true});
     await clickAct(page, 'savePlan');
     r = await page.evaluate(() => { const p = Store.activePlan(); return {c: p.days.filter(d => 'cardio' in d || 'cardioMin' in d).length, tmp: '_tpl' in p, sched: p.schedule, rest: p.days.filter(d => d.rest).length}; });
-    check(r.c === 0 && !r.tmp && r.sched === 'week' && r.rest === 4, 'saved plan has no cardio fields, keeps the schedule, and drops builder-only fields');
+    check(r.c === 0 && !r.tmp && r.sched === 'rotate' && r.rest === 4, 'saved 8-day plan has no cardio fields, gets the automatic rotate schedule, and drops builder-only fields');
+    // ---------- Edit plan: no "Start from a split", no Weekdays / Rotate; saving sets the schedule from the day count ----------
+    r = await page.evaluate(() => { const p = Store.activePlan(); p.schedule = 'week'; Store.upsertPlan(p); ACT.edit({dataset: {id: p.id}});
+      return {v: route.v, title: document.querySelector('#title').textContent, tpl: !!document.querySelector('#tplCard'), split: /Start from a split/.test(document.querySelector('#view').textContent), seg: document.querySelectorAll('[data-act="planSched"],[data-act="padWeek"]').length, n: draft.days.length}; });
+    check(r.v === 'editor' && !r.tpl && !r.split && r.seg === 0 && r.n === 8, 'Edit plan: no "Start from a split" section and no Weekdays / Rotate toggle (' + r.title + ')');
+    await clickAct(page, 'savePlan');
+    r = await page.evaluate(() => Store.activePlan().schedule);
+    check(r === 'rotate', 'Edit plan save: an 8-day plan is saved as rotate (' + r + ')');
+    await page.evaluate(() => { const p = Store.activePlan(); p.days = p.days.slice(0, 7); p.schedule = 'rotate'; Store.upsertPlan(p); ACT.edit({dataset: {id: p.id}}); });
+    await clickAct(page, 'savePlan');
+    r = await page.evaluate(() => Store.activePlan().schedule);
+    check(r === 'week', 'Edit plan save: a 7-day plan is saved as weekdays (' + r + ')');
     await page.close();
 
     // ---------- Today: + Add cardio on every day (rest or workout), logger sheet, streak, history ----------

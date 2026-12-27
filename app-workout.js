@@ -218,10 +218,8 @@ function tplCard(p){const T=tplOf(p),open=p._new&&!p._flow&&!p._tplDone;
   <div class="mixrow"><div class="mut">${t('wiz.sched')}</div><div class="chips">${c('tplSet','schedule','week',t('wiz.weekdays'),T.schedule==='week')}${c('tplSet','schedule','rotate',t('wiz.rotate'),T.schedule==='rotate')}</div></div>
   <button type="button" class="btn acc full mt3" data-act="tplFill">${t('tpl.fill')}</button>
   <div class="mixrow mt3"><div class="mut">${t('tpl.reps')}</div><div class="chips">${Object.keys(REP_STYLES).map(v=>c('repAll','style',v,t('tpl.rep.'+v),T.style===v)).join('')}</div></div></details>`}
-function schedCard(p){const sch=p.schedule||(p.days.length===7?'week':'rotate'),wk=sch==='week';
-  return `<div class="seg two mt2" role="radiogroup" aria-label="${tA('wiz.sched')}"><button type="button" role="radio" data-act="planSched" data-v="week" aria-checked="${wk}" aria-pressed="${wk}">${t('wiz.weekdays')}</button><button type="button" role="radio" data-act="planSched" data-v="rotate" aria-checked="${!wk}" aria-pressed="${!wk}">${t('wiz.rotate')}</button></div>
-  <div class="mut mt2">${wk?(p.days.length===7?t('ed.weekOk'):t('ed.weekN',{n:p.days.length})):t('wiz.rotHint')}</div>
-  ${wk&&p.days.length<7?`<button type="button" class="btn full mt2" data-act="padWeek">${t('ed.padWeek')}</button>`:''}`}
+// The editor no longer asks weekdays vs rotate: a 7-day plan follows Mon-Sun weekdays, any other length rotates.
+const autoSchedule=p=>p.days.length===7?'week':'rotate';
 // before saving: an old cardio day becomes a rest day (v50), and an alternate typed without a main exercise becomes the exercise
 function tidyDays(p){p.days.forEach(d=>{if(d.cardio){d.rest=true;d.exercises=[]}delete d.cardio;delete d.cardioType;delete d.cardioMin;
   d.exercises.forEach(e=>{if(!exPrimary(e.name).trim()&&exAltPart(e.name).trim())e.name=exAltPart(e.name).trim()})})}
