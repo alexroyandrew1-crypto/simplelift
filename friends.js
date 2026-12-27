@@ -269,13 +269,23 @@ const Friends = (() => {
     try { const d = await call('POST', '/friends/' + kind, { id }); setData(d); rerender(); }
     catch (e) { toast(isOffline(e) ? tt('fr.offline', null, "You're offline. Friends need a connection.") : e.message, 'err'); }
   }
+  function patchBumpBtn(id, on, count) {
+    const btns = document.querySelectorAll('button.fr-bump[data-id]');
+    for (const b of btns) {
+      if (b.dataset.id !== id) continue;
+      b.classList.toggle('on', !!on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.innerHTML = '<i aria-hidden="true">👊</i>' + esc(n(count || 0));
+    }
+  }
   async function bump(id) {
     const it = S.data && (S.data.feed || []).find(x => x.id === id); if (!it) return;
     const was = !!it.bumped, wasN = it.bumps || 0;
-    it.bumped = !was; it.bumps = Math.max(0, wasN + (was ? -1 : 1)); rerender();
+    it.bumped = !was; it.bumps = Math.max(0, wasN + (was ? -1 : 1));
+    patchBumpBtn(id, it.bumped, it.bumps);
     try { const j = await call('POST', '/friends/bump', { event: id }); it.bumped = !!j.bumped; it.bumps = j.bumps | 0; writeCache(S.data); }
     catch (e) { it.bumped = was; it.bumps = wasN; toast(isOffline(e) ? tt('fr.offline', null, "You're offline. Friends need a connection.") : e.message, 'err'); }
-    rerender();
+    patchBumpBtn(id, it.bumped, it.bumps);
   }
   async function loadProfile(id) {
     S.profErr[id] = '';
