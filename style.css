@@ -1147,3 +1147,8 @@ html[dir="rtl"] .ph-arrow{display:inline-block;transform:scaleX(-1)}
 .ph-fields{grid-template-columns:minmax(0,1fr)}
 .ph-src .btn{font-size:calc(13.5px*var(--fs))}
 }
+
+/* v52: Start workout sits at the top of the Today card; + Add cardio inside an active workout, under the warm-up tip */
+.daycard .startbtn{margin-top:var(--s3)}
+.sess-cardio .add-cardio-btn{margin:0 0 var(--s3)}
+.wu-tip + .sess-cardio .add-cardio-btn{margin-top:calc(-1*var(--s2))}

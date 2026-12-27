@@ -187,6 +187,7 @@ session(){
   ${linkLine()}${typeof RestAlert!=='undefined'?RestAlert.banner():''}
   <div class="progress"><i style="width:${tot?done/tot*100:0}%"></i></div>
   ${typeof warmupCardHTML==='function'?warmupCardHTML(a,done):''}
+  ${typeof cardioBtn==='function'?`<div class="sess-cardio">${cardioBtn()}</div>`:''}
   ${a.exercises.map((e,j)=>{const all=e.sets.length&&e.sets.every(x=>x.done);const name=I18N.exName(e.name);
     return `<div class="card ex-card${rpe?' rpe-on':''}" data-ex="${j}" data-mode="${mode}"><div class="between exhead${typeof altTitle==='function'&&altTitle(e,j)?' hasalt':''}">${(typeof altTitle==='function'&&altTitle(e,j))||`<h3>${esc(name)}</h3>`}<span class="exmeta"><span class="mut">${t('s.repsRest',{reps:repTxt(e),rest:restTxt(e.rest)})}</span><span class="xh-grp">${howToPill(e)}<button class="btn sm" data-act="restEdit" data-j="${j}">${t('s.editRest')}</button></span></span>${mode==='exercise'?`<button class="done exdone ${all?'on':''}" data-act="exDone" data-j="${j}" aria-pressed="${!!all}" aria-label="${tA('cm.exDone',{name:name})}">✓</button>`:''}</div>
     ${typeof altChips==='function'?altChips(e,j):''}${e.note?`<div class="mut">${esc(e.note)}</div>`:''}${e.last?`<div class="mut">${t('s.last',{v:esc(e.last)})}</div>`:''}

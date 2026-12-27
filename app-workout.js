@@ -99,8 +99,9 @@ function todayHTML(plan){
   else if(!d.exercises.length)body+=`<div class="mut pad">${t('t.noEx')}</div></div>`;
   else body+=`<div class="mut">${t('n.exercise',{n:d.exercises.length})} · ${t('n.set',{n:d.exercises.reduce((s,e)=>s+(+e.sets||0),0)})}</div>
     ${live?`<div class="mut">${t('home.inProgress',{day:esc(cur.dayName)})} · ${t('s.progress',{done:liveDone,tot:liveTot})}</div>`:''}
+    <button class="btn acc full startbtn" data-act="start" data-i="${sel}">${live?t('home.resume'):t('t.start')}</button>
     <div class="exlist">${d.exercises.map(e=>`<div class="between lrow"><span>${esc(I18N.exName(e.name))}</span><span class="right">${e.sets}×${repTxt(e)}</span></div>`).join('')}</div>
-    <button class="btn acc full startbtn" data-act="start" data-i="${sel}">${live?t('home.resume'):t('t.start')}</button>${cardioBtn()}</div>`;
+    ${cardioBtn()}</div>`;
   return tabs+body;
 }
 function uniqueNames(list){const out=[];list.forEach(n=>{const s=String(n||'').trim();if(!s)return;if(!out.some(x=>x.toLowerCase()===s.toLowerCase()))out.push(s)});return out}

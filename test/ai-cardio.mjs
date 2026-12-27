@@ -261,7 +261,12 @@ async function main() {
     // ---------- Today: + Add cardio on every day (rest or workout), logger sheet, streak, history ----------
     page = await openApp(browser);
     r = await page.evaluate(() => ({chip: !!document.querySelector('.daytabs .add-cardio'), btn: document.querySelector('.daycard .add-cardio-btn') && document.querySelector('.daycard .add-cardio-btn').textContent, start: !!document.querySelector('[data-act="start"]')}));
-    check(!r.chip && r.btn === '+ Add cardio' && r.start, 'Today (workout day): "+ Add cardio" button under Start workout, no cardio chip in the day picker');
+    check(!r.chip && r.btn === '+ Add cardio' && r.start, 'Today (workout day): "+ Add cardio" button at the bottom of the card, no cardio chip in the day picker');
+    r = await page.evaluate(() => { const card = document.querySelector('.daycard'), start = card.querySelector('[data-act="start"]'), list = card.querySelector('.exlist'), cd = card.querySelector('.add-cardio-btn');
+      const before = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+      return {startBeforeList: before(start, list), listBeforeCardio: before(list, cd), startTop: start.getBoundingClientRect().top, listTop: list.getBoundingClientRect().top, cdTop: cd.getBoundingClientRect().top}; });
+    check(r.startBeforeList && r.startTop < r.listTop, 'Today (workout day): Start workout is above the exercise list (' + JSON.stringify(r) + ')');
+    check(r.listBeforeCardio && r.cdTop > r.listTop, 'Today (workout day): + Add cardio stays below the exercise list');
     await page.screenshot({path: path.join(ART, 'today-workout-day.png')});
     await clickAct(page, 'selDay', '[data-i="1"]');
     r = await page.evaluate(() => ({rest: !!document.querySelector('.restbox'), btn: !!document.querySelector('.daycard .add-cardio-btn')}));
@@ -312,6 +317,56 @@ async function main() {
     await page.evaluate(() => document.querySelector('.hrow .tag.cardio').closest('.hrow').click());
     r = await page.evaluate(() => ({h: document.querySelector('#view h2').textContent, txt: document.querySelector('#view').textContent}));
     check(r.h === 'Cardio' && /25:30|1:1\d/.test(r.txt) && /Delete this cardio log/.test(r.txt), 'cardio detail page shows the time, and can be deleted');
+    await page.close();
+
+    // ---------- active workout: warm-up tip on by default, + Add cardio under it, cardio logged without losing the workout ----------
+    page = await openApp(browser);
+    await clickAct(page, 'selDay', '[data-i="0"]');
+    await clickAct(page, 'start');
+    await page.waitForSelector('.ex-card');
+    const sessTop = () => page.evaluate(() => { const v = document.querySelector('#view'), tip = v.querySelector('#wuTip'), cd = v.querySelector('.sess-cardio .add-cardio-btn'), ex = v.querySelector('.ex-card'), bar = v.querySelector('.progress');
+      const before = (a, b) => !!(a && b && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING));
+      return {tip: tip && tip.textContent, cd: cd && cd.textContent, n: v.querySelectorAll('.add-cardio-btn').length, tipBeforeCd: before(tip, cd), cdBeforeEx: before(cd, ex), barBeforeCd: before(bar, cd),
+        cdTop: cd && cd.getBoundingClientRect().top, exTop: ex && ex.getBoundingClientRect().top, view: route.v, active: !!db().active, setting: db().settings.showWarmup}; });
+    r = await sessTop();
+    check(r.view === 'session' && r.tip === 'Start each session warmed up' && r.setting === undefined, 'active workout: the warm-up suggestion is on by default for a new user (' + JSON.stringify(r) + ')');
+    check(r.cd === '+ Add cardio' && r.n === 1 && r.tipBeforeCd && r.cdBeforeEx && r.cdTop < r.exTop, 'active workout: one "+ Add cardio" right under the warm-up suggestion, above the first exercise');
+    await page.screenshot({path: path.join(ART, 'session-cardio-top.png')});
+    // type a weight, then log cardio from inside the workout
+    const wIn = await page.$('.ex-card [data-bind="set.0.0.w"]');
+    await wIn.click({clickCount: 3}); await page.keyboard.type('185'); await page.keyboard.press('Tab'); await sleep(150);
+    const before = await page.evaluate(() => ({id: db().active.id, w: db().active.exercises[0].sets[0].w, n: db().history.filter(h => h.kind === 'cardio').length}));
+    await page.evaluate(() => document.querySelector('.sess-cardio .add-cardio-btn').click());
+    await page.waitForSelector('.sheet.cardio-sheet #cardioLog');
+    await page.type('#cdMin', '12'); await page.type('#cdSec', '05');
+    await page.evaluate(() => [...document.querySelectorAll('.sheet [data-sv]')].find(b => /Save cardio/.test(b.textContent)).click());
+    await sleep(300);
+    r = await page.evaluate(() => { const c = db().history.filter(h => h.kind === 'cardio').slice(-1)[0]; return {n: db().history.filter(h => h.kind === 'cardio').length, sec: c && c.cardio.sec, sheet: !!document.querySelector('.sheet-bg'),
+      view: route.v, id: db().active && db().active.id, w: db().active && db().active.exercises[0].sets[0].w, shown: document.querySelector('.ex-card [data-bind="set.0.0.w"]').value, cd: !!document.querySelector('.sess-cardio .add-cardio-btn')}; });
+    check(r.n === before.n + 1 && r.sec === 725 && !r.sheet, '+ Add cardio inside the workout: manual 12:05 saved as a cardio log (' + JSON.stringify(r) + ')');
+    check(r.view === 'session' && r.id === before.id && String(r.w) === '185' && r.shown === '185' && r.cd, 'saving cardio keeps the active workout (same session, typed weight 185 kept, still on the workout screen)');
+    // Settings > Workout: the warm-up reminder can be turned off; + Add cardio stays near the top
+    await page.evaluate(() => go('settings', {sec: 'workout'})); await page.waitForSelector('[data-act="toggleWarmupSetting"]');
+    r = await page.evaluate(() => { const b = document.querySelector('[data-act="toggleWarmupSetting"]'); return {on: b.classList.contains('on'), pressed: b.getAttribute('aria-pressed')}; });
+    check(r.on && r.pressed === 'true', 'Settings > Workout: Show warm-up reminder is on by default');
+    await clickAct(page, 'toggleWarmupSetting'); await sleep(150);
+    check(await page.evaluate(() => db().settings.showWarmup === false && !document.querySelector('[data-act="toggleWarmupSetting"]').classList.contains('on')), 'Settings > Workout: the warm-up reminder can be turned off');
+    await page.evaluate(() => go('session')); await page.waitForSelector('.ex-card');
+    r = await sessTop();
+    check(!r.tip && r.cd === '+ Add cardio' && r.n === 1 && r.barBeforeCd && r.cdBeforeEx && r.cdTop < r.exTop, 'warm-up off: no tip, and + Add cardio still sits near the top of the workout (' + JSON.stringify(r) + ')');
+    await page.screenshot({path: path.join(ART, 'session-cardio-warmup-off.png')});
+    await page.evaluate(() => go('settings', {sec: 'workout'})); await page.waitForSelector('[data-act="toggleWarmupSetting"]');
+    await clickAct(page, 'toggleWarmupSetting'); await sleep(150);
+    await page.evaluate(() => go('session')); await page.waitForSelector('.ex-card');
+    r = await sessTop();
+    check(r.tip === 'Start each session warmed up' && r.tipBeforeCd, 'turning the warm-up reminder back on shows the tip again, with + Add cardio under it');
+    // after the first set is checked off the tip goes away, but + Add cardio stays at the top
+    await page.evaluate(() => { const b = document.querySelector('.ex-card [data-act="setDone"]'); if (b) b.click(); else { db().active.exercises[0].sets[0].done = true; Store.save(); render(); } });
+    await sleep(200);
+    r = await sessTop();
+    check(!r.tip && r.cd === '+ Add cardio' && r.cdBeforeEx, 'after the first set is checked the tip hides and + Add cardio stays at the top (' + JSON.stringify(r) + ')');
+    // closing a page with a workout in progress flushes it to storage, which can land after the next page seeds its data
+    await page.evaluate(() => { db().active = null; Store.save(true); });
     await page.close();
 
     // ---------- old data: plan without cardio/schedule and history without kind ----------
