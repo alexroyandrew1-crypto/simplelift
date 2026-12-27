@@ -334,7 +334,7 @@ function pcFitInput(){
  const el=document.getElementById('pcInput')||document.getElementById('pgAiInput');if(!el)return;
  if(!el.value){el.style.height='';el.style.overflowY='hidden';el.scrollTop=0;return}
  const cs=getComputedStyle(el),scroll=el.scrollTop;
- const min=parseFloat(cs.minHeight)||62,max=parseFloat(cs.maxHeight)||112;
+ const min=parseFloat(cs.minHeight)||42,max=parseFloat(cs.maxHeight)||112;
  const borders=(parseFloat(cs.borderTopWidth)||0)+(parseFloat(cs.borderBottomWidth)||0);
  el.style.height='auto';
  const full=el.scrollHeight+borders;
@@ -402,6 +402,13 @@ function pcTakeQuota(c,r,action){
  if(r&&!r.ok&&r.j&&r.j.error==='limit')return pcLimitText(c,action,r.j.limitType||'global');
  return '';
 }
+// v52 test7: anything the user highlighted (multi-select chips) or typed but has not sent yet.
+function pcPendingText(c,inputId){
+ const input=document.getElementById(inputId);if(input)c.text=input.value;
+ const picked=(c.multiSelect&&Array.isArray(c.selected))?c.selected.filter(x=>typeof x==='string'&&x.trim()):[];
+ const typed=String(c.text||'').trim();
+ return [picked.join(', '),typed].filter(Boolean).join(', ').slice(0,1500);
+}
 async function pcSend(overrideText){
  const c=pcState();if(c.busy)return;
  const input=document.getElementById('pcInput');
@@ -415,7 +422,7 @@ async function pcSend(overrideText){
  if(input&&typeof overrideText!=='string'){input.value='';pcFitInput()}
  const ctl=new AbortController();c.ctl=ctl;c.busy='chat';pcRender();
  let r;
- try{r=await aiRequest('/ai/plan-chat',{action:'chat',messages:pcTranscript(c)},ctl.signal)}catch(e){r={ok:false}}
+ try{r=await aiChatRequest('/ai/plan-chat',{action:'chat',messages:pcTranscript(c)},ctl.signal)}catch(e){r={ok:false}}
  if(planChat!==c||c.ctl!==ctl||c.owner!==pcOwner())return;
  c.busy='';c.ctl=null;
  const limitMsg=pcTakeQuota(c,r,'chat');
@@ -444,15 +451,15 @@ Object.assign(ACT,{
  pcCancel:()=>{const c=pcState();if(c.ctl)c.ctl.abort();c.ctl=null;c.busy='';pcRender()},
  pcBuild:async()=>{
   const c=pcState();if(c.busy)return;
-  const input=document.getElementById('pcInput');if(input)c.text=input.value;
-  const pending=c.text.trim().slice(0,1500);
+  const pending=pcPendingText(c,'pcInput');
   if(!pending&&!c.messages.some(m=>m.role==='user'))return;
   const pre=aiPrecheck();if(pre){c.error=pcError(pre);pcRender();return}
   const q=pcQuota(c);if(q&&q.build.remaining<=0){c.error='';pcPaintQuota(c);return}
-  if(pending){c.messages.push({role:'user',content:pending});c.text='';c.planCurrent=false}
+  if(pending){c.messages.push({role:'user',content:pending});c.text='';c.planCurrent=false;c.selected=[];c.options=[];c.multiSelect=false;
+   const inp=document.getElementById('pcInput');if(inp){inp.value='';pcFitInput()}}
   const ctl=new AbortController();c.ctl=ctl;c.busy='build';c.error='';pcRender();
   let r;
-  try{r=await aiRequest('/ai/plan-chat',{action:'build',messages:pcTranscript(c)},ctl.signal)}catch(e){r={ok:false}}
+  try{r=await aiChatRequest('/ai/plan-chat',{action:'build',messages:pcTranscript(c)},ctl.signal)}catch(e){r={ok:false}}
   if(planChat!==c||c.ctl!==ctl||c.owner!==pcOwner())return;
   c.busy='';c.ctl=null;
   const limitMsg=pcTakeQuota(c,r,'build');
@@ -511,21 +518,14 @@ Object.assign(ACT,{
 });
 
 /* ---------- Pre-workout warm-up reminder ---------- */
-let warmupToggle=null;
+// v52: a subtle one-line tip under the progress bar, shown only until the first set is checked off.
 function warmupCardHTML(a,done){
  if(!a||!a.exercises||!a.exercises.length)return '';
  if(db().settings&&db().settings.showWarmup===false)return '';
- const ex1=I18N.exName(a.exercises[0].name);
- const open=(warmupToggle&&warmupToggle.id===a.started)?warmupToggle.open:(done===0);
- return '<div class="card wu-card'+(open?' open':'')+'" id="wuCard">'+
-  '<button type="button" class="wu-head" data-act="toggleWarmup" aria-expanded="'+open+'">'+
-   '<span>🔥 '+esc(t('wu.title'))+'</span><span class="wu-chev" aria-hidden="true">'+(open?'▾':'▸')+'</span>'+
-  '</button>'+
-  (open?'<div class="wu-body">'+esc(t('wu.body',{ex:ex1}))+'</div>':'')+
- '</div>';
+ if(done>0)return '';
+ return '<div class="wu-tip" id="wuTip">'+esc(t('wu.tip'))+'</div>';
 }
 Object.assign(ACT,{
- toggleWarmup:()=>{const a=db().active;if(!a)return;const done=a.exercises.reduce((s,e)=>s+e.sets.filter(x=>x.done).length,0);const cur=(warmupToggle&&warmupToggle.id===a.started)?warmupToggle.open:(done===0);warmupToggle={id:a.started,open:!cur};render()},
  toggleWarmupSetting:()=>{db().settings.showWarmup=db().settings.showWarmup===false;Store.save();render()}
 });
 
@@ -645,7 +645,7 @@ async function pgAiSend(overrideText){
  if(input&&typeof overrideText!=='string'){input.value='';pcFitInput()}
  const ctl=new AbortController();c.ctl=ctl;c.busy='chat';pgAiRender();
  let r;
- try{r=await aiRequest('/ai/progress-chat',{action:'chat',messages:c.messages.slice(-24),summary:pgAiSummary()},ctl.signal)}catch(e){r={ok:false}}
+ try{r=await aiChatRequest('/ai/progress-chat',{action:'chat',messages:c.messages.slice(-24),summary:pgAiSummary()},ctl.signal)}catch(e){r={ok:false}}
  if(pgAi!==c||c.ctl!==ctl||c.owner!==pcOwner())return;
  c.busy='';c.ctl=null;
  const limitMsg=pcTakeQuota(c,r,'chat');
@@ -672,11 +672,14 @@ Object.assign(ACT,{
  },
  pgAiAdjust:async()=>{
   const c=pgAiState(),ap=Store.activePlan();if(!ap||c.busy)return;
+  const pending=pcPendingText(c,'pgAiInput');
   const pre=aiPrecheck();if(pre){c.error=pcError(pre);pgAiRender();return}
   const q=pcQuota(c);if(q&&q.build.remaining<=0){c.error='';pgAiRender();return}
+  if(pending){c.messages.push({role:'user',content:pending});c.text='';c.selected=[];c.options=[];c.multiSelect=false;
+   const inp=document.getElementById('pgAiInput');if(inp){inp.value='';pcFitInput()}}
   const ctl=new AbortController();c.ctl=ctl;c.busy='adjust';c.error='';pgAiRender();
   let r;
-  try{r=await aiRequest('/ai/progress-chat',{action:'adjust',messages:c.messages.slice(-24),summary:pgAiSummary()},ctl.signal)}catch(e){r={ok:false}}
+  try{r=await aiChatRequest('/ai/progress-chat',{action:'adjust',messages:c.messages.slice(-24),summary:pgAiSummary()},ctl.signal)}catch(e){r={ok:false}}
   if(pgAi!==c||c.ctl!==ctl||c.owner!==pcOwner())return;
   c.busy='';c.ctl=null;
   const limitMsg=pcTakeQuota(c,r,'build');

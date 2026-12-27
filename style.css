@@ -968,7 +968,7 @@ main:has(>.pc){padding-bottom:88px;animation:none}
 .pc-bottom .btn.full{margin:0}
 .pc-build{min-height:48px}
 .pc-compose{display:flex;align-items:flex-end;gap:8px;margin:0}
-.pc-compose textarea{display:block;box-sizing:border-box;scroll-margin:0;flex:1;width:100%;min-width:0;height:calc(44px * max(1,var(--fs)) + 18px);min-height:calc(44px * max(1,var(--fs)) + 18px);max-height:calc(112px * max(1,var(--fs)));margin:0;padding:8px 14px;border-radius:18px;background:var(--surf);font-family:inherit;font-size:max(16px,calc(16px*var(--fs)));line-height:calc(22px * max(1,var(--fs)));white-space:pre-wrap;overflow-wrap:anywhere;overflow-x:hidden;overflow-y:auto;resize:none}
+.pc-compose textarea{display:block;box-sizing:border-box;scroll-margin:0;flex:1;width:100%;min-width:0;height:42px;min-height:42px;max-height:112px;margin:0;padding:9px 14px;border-radius:18px;background:var(--surf);font-family:inherit;font-size:max(16px,calc(16px*var(--fs)));line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere;overflow-x:hidden;overflow-y:auto;resize:none}
 .pc-send{flex:none;min-width:64px;min-height:46px;padding:10px 18px;border-radius:18px}
 .pc-note{display:block;color:var(--mut);font-size:calc(12.5px*var(--fs));margin-top:3px}
 .pc-plan-notes{white-space:pre-wrap}
@@ -1005,7 +1005,8 @@ body.kb-open .pc-log{padding-bottom:2px}
 .pgai-disc{font-size:calc(12px*var(--fs));color:var(--mut);background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:6px 10px;line-height:1.35}
 .pgai-prev{margin:4px 0}
 .pgai-undo{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--acc) 14%,var(--surf));border:1px solid color-mix(in srgb,var(--acc) 45%,var(--line));font-size:calc(13px*var(--fs))}
-.wu-card{padding:0;overflow:hidden;border-color:color-mix(in srgb,var(--acc) 35%,var(--line))}
-.wu-head{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 14px;background:transparent;border:0;color:var(--txt);font:inherit;font-weight:700;text-align:left;cursor:pointer}
-.wu-chev{color:var(--mut);font-size:15px}
-.wu-body{padding:0 14px 12px;color:var(--mut);font-size:calc(13.5px*var(--fs));line-height:1.45}
+.wu-tip{margin:calc(-1*var(--s4) + 6px) 2px var(--s3);color:var(--mut);font-size:12.5px;line-height:1.35}
+/* v52 test7: option chips live inside the chat log; keyboard-open chat shows only messages + slim composer */
+.pc-log>.pc-chips{flex:none;padding:0 0 2px;align-self:stretch}
+body.kb-open .pc>.pc-top,body.kb-open .pc>.pgai-disc,body.kb-open .pc-bottom>.pc-quota,body.kb-open .pc-bottom>.pc-build,body.kb-open .pc-bottom>.pc-view{display:none!important}
+body.kb-open .pc-bottom{padding-top:6px}

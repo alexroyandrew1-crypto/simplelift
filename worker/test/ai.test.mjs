@@ -57,8 +57,8 @@ r = await call('/ai/plan', tv3, answers); ok(r.s === 429 && r.j.error === 'limit
 ok(sdb.exec("SELECT count FROM ai_usage WHERE user_id='v3'")[0].values[0][0] === 0, 'user not charged when global cap hit');
 console.log('spend');
 const sp = () => sdb.exec('SELECT total_usd_micros,calls FROM ai_spend')[0].values[0];
-ok(sp()[1] === 5, 'spend calls = 5 billed responses'); const exp = Math.ceil((1500 * 1.25 + 2000 * 2.5) * 1.2);
-ok(sp()[0] === exp * 5, `token-priced cost ${exp} micros/call (with 20% margin)`);
+ok(sp()[1] === 6, 'spend calls = 6 billed responses (an unusable Grok answer is retried once)'); const exp = Math.ceil((1500 * 1.25 + 2000 * 2.5) * 1.2);
+ok(sp()[0] === exp * 6, `token-priced cost ${exp} micros/call (with 20% margin)`);
 ok(AI.costMicros({ cost_in_usd_ticks: 1e8 }, {}) === 12000, 'cost_in_usd_ticks used when present (1e8 ticks = $0.01 +20%)');
 ok(AI.costMicros({ prompt_tokens: 1000, completion_tokens: 100, total_tokens: 1600, completion_tokens_details: { reasoning_tokens: 500 }, prompt_tokens_details: { cached_tokens: 400 } }, {}) === Math.ceil((600 * 1.25 + 400 * 0.2 + 600 * 2.5) * 1.2), 'reasoning + cached tokens priced');
 console.log('budget cap');
@@ -69,7 +69,7 @@ ok(AI.worstMicros(env) < 50000, 'worst case per call < $0.05: ' + AI.worstMicros
 console.log('/ai/budget');
 ok((await call('/ai/budget', null, null, env, 'GET')).s === 404, 'disabled without ADMIN_TOKEN');
 const e3 = { ...env, ADMIN_TOKEN: 'adm' }; ok((await call('/ai/budget', 'nope', null, e3, 'GET')).s === 404, 'wrong token -> 404');
-r = await call('/ai/budget', 'adm', null, e3, 'GET'); ok(r.s === 200 && r.j.cap_usd === 20 && r.j.calls === 6 && r.j.today_calls >= 5 && r.j.remaining_usd > 0, 'budget status ' + JSON.stringify(r.j));
+r = await call('/ai/budget', 'adm', null, e3, 'GET'); ok(r.s === 200 && r.j.cap_usd === 20 && r.j.calls === 7 && r.j.today_calls >= 5 && r.j.remaining_usd > 0, 'budget status ' + JSON.stringify(r.j));
 console.log('owner alerts');
 const subj = r => mails.filter(m => m.subject.includes(r)).length;
 ok(subj('cap reached') === 1, 'cap alert sent once (budget refusal) to ' + (mails[0] && mails[0].to));

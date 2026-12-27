@@ -169,5 +169,39 @@ console.log('progress chat');
   ok(pr.s === 200 && pr.j.plan && pr.j.plan.days.length >= 2 && pr.j.quota.build.remaining === 4, 'progress adjust returns validated plan and shares build quota');
 }
 
+// v52 test7: transient Workers AI failures retry, and a failed chat/build does not use up the daily allowance.
+{
+  const status = async tok => (await W.fetch(new Request('https://a/ai/plan-chat', { headers: { Authorization: 'Bearer ' + tok } }), wonly)).json();
+  const wonly = { ...base, AI_PROVIDER: 'workers' };
+  const t1 = mkUser();
+  cfQueue = [{ throw: 'network glitch' }, { response: JSON.stringify({ reply: 'Recovered', ready: false, options: [], multiSelect: false }), usage }];
+  let before = cfSeen.length;
+  let r = await call('/ai/plan-chat', t1, { action: 'chat', messages: [{ role: 'user', content: 'hi' }] }, wonly);
+  ok(r.s === 200 && r.j.reply === 'Recovered' && cfSeen.length - before === 2, 'Workers AI error is retried once and succeeds');
+
+  const t2 = mkUser();
+  cfQueue = [{ throw: 'workers ai timeout' }];
+  r = await call('/ai/plan-chat', t2, { action: 'chat', messages: [{ role: 'user', content: 'hi' }] }, wonly);
+  let q = await status(t2);
+  ok(r.s === 502 && q.quota.chat.remaining === 25, 'failed chat is refunded (workers-only) ' + JSON.stringify(q.quota));
+
+  cfQueue = [{ response: '', usage }];
+  r = await call('/ai/plan-chat', t2, { action: 'build', messages: [{ role: 'user', content: 'hi' }] }, wonly);
+  q = await status(t2);
+  ok(r.s === 502 && q.quota.build.remaining === 5, 'failed build with empty responses is refunded');
+
+  cfQueue = [{ response: JSON.stringify({ reply: 'Ok', ready: false, options: [], multiSelect: false }), usage }];
+  r = await call('/ai/plan-chat', t2, { action: 'chat', messages: [{ role: 'user', content: 'hi' }] }, wonly);
+  q = await status(t2);
+  ok(r.s === 200 && q.quota.chat.remaining === 24, 'successful chat still counts');
+
+  // Grok fallback: Workers AI fails twice, Grok answers.
+  const t3 = mkUser();
+  cfQueue = [{ throw: 'boom' }];
+  grokReply = { content: JSON.stringify({ reply: 'From Grok', ready: false, options: [], multiSelect: false }), status: 200 };
+  r = await call('/ai/plan-chat', t3, { action: 'chat', messages: [{ role: 'user', content: 'hi' }] });
+  ok(r.s === 200 && r.j.reply === 'From Grok', 'Workers AI errors fall back to Grok');
+}
+
 console.log(n + ' checks, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

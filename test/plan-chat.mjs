@@ -148,7 +148,7 @@ try{
  check(await page.evaluate(()=>!!document.querySelector('.pc-error')&&document.getElementById('pcInput').value==='Add some core work.'),'failed message is restored with an error');
  await page.evaluate(()=>{document.getElementById('pcInput').value='';pcState().text='';});
 
- await page.evaluate(()=>{window.__hold=true;});
+ await page.evaluate(()=>{window.__hold=true;document.activeElement&&document.activeElement.blur();});await sleep(100); // v52 test7: Build plan is hidden while the keyboard is open
  await page.click('.pc-build');
  await page.waitForSelector('.pc-build.busy');
  check(await page.$eval('.pc-build',e=>e.querySelectorAll('.ai-dots i').length===3&&!document.querySelector('.pc-loading')),'Build plan button shows three bouncing dots');
@@ -276,6 +276,29 @@ try{
  check(await page.evaluate(()=>getComputedStyle(document.querySelector('#ocrDots .ai-dots i')).animationName==='none'),'reduced motion disables dot animation');
  await page.evaluate(()=>{picCtl.abort();window.__hold=false;window.__release();imageToJpeg=window.__origJpeg;});
  await sleep(200);
+
+ // v52 test7: highlighted multi-select chips + unsent composer text are included when Build plan is tapped directly.
+ await page.evaluate(()=>{
+   planChat=pcFresh();const c=pcState();
+   c.messages=[{role:'user',content:'I want to build muscle, 4 days a week, full gym.'},{role:'assistant',content:'What muscles do you want to focus on most?'}];
+   c.options=['None / balanced','Chest','Back','Legs','Shoulders','Arms'];c.multiSelect=true;c.selected=[];c.ready=true;c.text='';
+   go('planChat',{},false);
+ });
+ await sleep(150);
+ const chipSel=async label=>{const i=await page.$$eval('.pc-chip',(els,l)=>els.findIndex(e=>e.innerText.trim()===l),label);return `.pc-chip[data-i="${i}"]`;};
+ await page.click(await chipSel('Chest'));
+ await page.click(await chipSel('Arms'));
+ check(await page.evaluate(()=>JSON.stringify(pcState().selected)==='["Chest","Arms"]'&&document.querySelectorAll('.pc-chip.on').length===2),'multi-select chips Chest and Arms highlighted');
+ check(await page.evaluate(()=>!!document.querySelector('#pcLog > .pc-chips')&&!document.querySelector('.pc-bottom .pc-chips')),'option chips render inside the scrollable chat log');
+ await page.type('#pcInput','keep sessions to 45 min');
+ await page.evaluate(()=>document.activeElement&&document.activeElement.blur());await sleep(100);
+ const callsBefore=await page.evaluate(()=>window.__calls.length);
+ await page.click('.pc-build');
+ await page.waitForFunction(()=>route.v==='planChatPreview',{timeout:5000}).catch(()=>{});
+ const buildCall=await page.evaluate(n=>window.__calls.slice(n).find(x=>x.b&&x.b.action==='build'),callsBefore);
+ const lastUser=buildCall&&buildCall.b.messages.filter(m=>m.role==='user').pop();
+ check(!!buildCall&&!!lastUser&&lastUser.content.includes('Chest')&&lastUser.content.includes('Arms')&&lastUser.content.includes('keep sessions to 45 min'),'Build plan sends highlighted chips and unsent text: '+JSON.stringify(lastUser));
+ check(await page.evaluate(()=>pcState().selected.length===0&&pcState().text===''),'pending selection and composer are cleared after Build plan');
 
  check(errors.length===0,'no page errors '+errors.join(' | '));
 }finally{

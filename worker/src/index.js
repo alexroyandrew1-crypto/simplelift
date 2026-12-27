@@ -360,6 +360,16 @@ async function aiCall(req, env, kind) {
     if (chatAction) throw new HttpError(429, 'Daily AI limit reached', 'limit', { remaining: 0, limitType: 'global', resetsAt: resetsAt(), quota: await planChatQuota(env, a.userId) });
     throw limit();
   }
+  // v52 test7: a failed chat/build must not use up the daily allowance; refund the up-front count on any failure.
+  let aiSucceeded = false;
+  const refundChat = async () => {
+    if (!chatAction || aiSucceeded) return;
+    try {
+      await env.DB.prepare('UPDATE ai_usage SET count=count-1 WHERE user_id=? AND day=? AND count>0').bind(usageKey, day).run();
+      await env.DB.prepare('UPDATE ai_usage SET count=count-1 WHERE user_id=? AND day=? AND count>0').bind('*global*', day).run();
+    } catch (e) { console.error('quota refund failed'); }
+  };
+  try {
   const remaining = Math.max(0, userLim - u.count);
   const quota = chatAction ? await planChatQuota(env, a.userId) : null;
   const isChat = kind === 'chat' || kind === 'chat-build';
@@ -416,8 +426,16 @@ async function aiCall(req, env, kind) {
         catch (e) {
           const why = isNeuronLimitError(e) ? 'neuron_limit' : 'error';
           console.error('workers ai ' + why + ': ' + String((e && (e.code || e.name)) || '').slice(0, 40));
-          await cfRecord(env, day, 0, 0, 0, grok ? 1 : 0);
-          break;
+          await cfRecord(env, day, 0, 0, 0, grok && (why === 'neuron_limit' || attempt === 1) ? 1 : 0);
+          if (why === 'neuron_limit') break; // retrying will not help; go to the fallback
+          invalid = true;
+          continue; // transient error/timeout: try Workers AI once more
+        }
+        if (got && (got.content == null || (typeof got.content === 'string' && !got.content.trim()))) {
+          console.error('workers ai empty response');
+          await cfRecord(env, day, 0, 1, 0, 0);
+          invalid = true;
+          continue;
         }
         const usage = got.usage || estimateUsage(attemptMsgs, got.content, kind === 'image' ? input.length : 0);
         const neurons = neuronsFor(usage, env, got.model);
@@ -430,7 +448,7 @@ async function aiCall(req, env, kind) {
         } catch { parsed = null; val = null; }
         const needsRetry = !!(parsed && val && !val.ok && attempt === 0);
         await cfRecord(env, day, neurons, 1, neuronsToMicros(neurons), !parsed && attempt === 1 && grok ? 1 : 0);
-        if (parsed && !needsRetry) return finish(parsed, got.model, 'workers-ai', val);
+        if (parsed && !needsRetry) { aiSucceeded = true; return finish(parsed, got.model, 'workers-ai', val); }
         if (needsRetry) {
           bestFallback = { parsed, model: got.model, val };
           attemptMsgs = [...msgs, { role: 'assistant', content: got.content.slice(0, 4000) }, buildRetryMessage(val.majorIssues)];
@@ -438,7 +456,7 @@ async function aiCall(req, env, kind) {
         }
         invalid = true;
       }
-      if (bestFallback) return finish(bestFallback.parsed, bestFallback.model, 'workers-ai', bestFallback.val);
+      if (bestFallback) { aiSucceeded = true; return finish(bestFallback.parsed, bestFallback.model, 'workers-ai', bestFallback.val); }
       if (invalid) console.error('workers ai invalid output twice');
     } else { console.error('workers ai daily neuron budget used'); await cfRecord(env, day, 0, 0, 0, grok ? 1 : 0); }
     if (!grok) {
@@ -450,25 +468,35 @@ async function aiCall(req, env, kind) {
   // ---- fallback (or only provider when there is no AI binding): xAI Grok ----
   if (!grokBudgetOk) { await ownerAlert(env, 'cap'); throw aiOff('budget'); }
   const f = env.FETCH || fetch, model = kind === 'image' ? (env.AI_VISION_MODEL || env.AI_MODEL || 'grok-4.3') : (env.AI_MODEL || 'grok-4.3');
-  let r, j;
-  try {
-    r = await f(env.XAI_URL || 'https://api.x.ai/v1/chat/completions', { method: 'POST', signal: AbortSignal.timeout(AI_TIMEOUT_MS),
-      headers: { Authorization: 'Bearer ' + env.XAI_API_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model, max_tokens: AI_MAX_TOKENS, temperature: 0.4, messages: msgs,
-        response_format: { type: 'json_schema', json_schema: { name: kind === 'chat' ? 'simple_lift_chat' : kind === 'progress-chat' ? 'simple_lift_progress_chat' : isPlanOut ? 'simple_lift_plan' : 'simple_lift_parse', strict: true, schema } } }) });
-    j = await r.json().catch(() => null);
-  } catch (e) { console.error('ai fetch failed: ' + (e && e.name)); throw new HttpError(502, 'AI request failed', 'ai_failed', { remaining }); }
-  // record spend for every billed response (even if the content is unusable)
-  const cost = j && j.usage ? costMicros(j.usage, env) : (r && r.ok ? worst : 0);
-  if (cost) {
-    const t = await env.DB.prepare('UPDATE ai_spend SET total_usd_micros=total_usd_micros+?,calls=calls+1,updated_at=? WHERE id=1 RETURNING total_usd_micros').bind(cost, now()).first();
-    const tot = t ? t.total_usd_micros : 0, cap = capMicros(env);
-    if (tot + worst >= cap) await ownerAlert(env, 'cap'); else if (tot >= cap * 0.8) await ownerAlert(env, 'low');
+  let r, j, grokErr = null;
+  for (let gAttempt = 0; gAttempt < 2; gAttempt++) {
+    grokErr = null; r = null; j = null;
+    try {
+      r = await f(env.XAI_URL || 'https://api.x.ai/v1/chat/completions', { method: 'POST', signal: AbortSignal.timeout(AI_TIMEOUT_MS),
+        headers: { Authorization: 'Bearer ' + env.XAI_API_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model, max_tokens: AI_MAX_TOKENS, temperature: 0.4, messages: msgs,
+          response_format: { type: 'json_schema', json_schema: { name: kind === 'chat' ? 'simple_lift_chat' : kind === 'progress-chat' ? 'simple_lift_progress_chat' : isPlanOut ? 'simple_lift_plan' : 'simple_lift_parse', strict: true, schema } } }) });
+      j = await r.json().catch(() => null);
+    } catch (e) { console.error('ai fetch failed: ' + (e && e.name)); grokErr = 'fetch'; continue; }
+    const cost = j && j.usage ? costMicros(j.usage, env) : (r && r.ok ? worst : 0);
+    if (cost) {
+      const t = await env.DB.prepare('UPDATE ai_spend SET total_usd_micros=total_usd_micros+?,calls=calls+1,updated_at=? WHERE id=1 RETURNING total_usd_micros').bind(cost, now()).first();
+      const tot = t ? t.total_usd_micros : 0, cap = capMicros(env);
+      if (tot + worst >= cap) await ownerAlert(env, 'cap'); else if (tot >= cap * 0.8) await ownerAlert(env, 'low');
+    }
+    if (!r.ok) {
+      console.error('ai http ' + r.status);
+      if ([401, 402, 403].includes(r.status) || /credit|balance|billing|payment|permission|quota|spend/i.test(JSON.stringify(j || ''))) { await ownerAlert(env, 'credit', { status: r.status }); grokErr = 'fatal'; break; }
+      grokErr = 'http'; if (r.status >= 500 || r.status === 429 || r.status === 408) continue; break;
+    }
+    let gp = null;
+    try { gp = JSON.parse(j.choices[0].message.content); } catch { gp = null; }
+    if (gp == null && typeof (j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) === 'object') gp = j.choices[0].message.content;
+    if (gp == null) { grokErr = 'parse'; continue; }
+    try { const out = finish(gp, model, 'xai'); aiSucceeded = true; return out; } catch { grokErr = 'shape'; continue; }
   }
-  if (!r.ok) { console.error('ai http ' + r.status); if ([401, 402, 403].includes(r.status) || /credit|balance|billing|payment|permission|quota|spend/i.test(JSON.stringify(j || ''))) await ownerAlert(env, 'credit', { status: r.status }); throw new HttpError(502, 'AI request failed', 'ai_failed', { remaining }); }
-  let parsed;
-  try { parsed = JSON.parse(j.choices[0].message.content); } catch { throw new HttpError(502, 'AI gave an unusable answer', 'ai_failed', { remaining }); }
-  try { return finish(parsed, model, 'xai'); } catch { throw new HttpError(502, 'AI gave an unusable answer', 'ai_failed', { remaining }); }
+  throw new HttpError(502, grokErr === 'parse' || grokErr === 'shape' ? 'AI gave an unusable answer' : 'AI request failed', 'ai_failed', { remaining });
+  } finally { await refundChat(); }
 }
 
 // Workers AI usage per UTC day: neurons, calls, estimated USD micros (paid rate), and how often Grok had to answer instead.

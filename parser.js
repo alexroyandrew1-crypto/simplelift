@@ -36,7 +36,10 @@ async function aiRequest(path,body,signal){
   try{
     const why=aiPrecheck();if(why){lastAI=aiNote(null,why);return{ok:false}}
     const a=Sync.a;
-    const ctl=typeof AbortController==='function'?new AbortController():null;const t=ctl&&setTimeout(()=>ctl.abort(),50000);
+    // v52 test7: plan builds/adjustments can take a full generation + validator retry + fallback, so allow longer.
+    const chatPath=path==='/ai/plan-chat'||path==='/ai/progress-chat';
+    const timeoutMs=chatPath?((body&&(body.action==='build'||body.action==='adjust'))?75000:60000):50000;
+    const ctl=typeof AbortController==='function'?new AbortController():null;const t=ctl&&setTimeout(()=>ctl.abort(),timeoutMs);
     if(ctl&&signal){if(signal.aborted)ctl.abort();else signal.addEventListener('abort',()=>ctl.abort())}
     const r=await fetch(API_URL.replace(/\/+$/,'')+path,{method:'POST',signal:ctl&&ctl.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+a.token},body:JSON.stringify(Object.assign({},body,{lang:typeof I18N==='object'?I18N.lang():'en'}))}).finally(()=>t&&clearTimeout(t));
     const j=await r.json().catch(()=>({}));
@@ -44,6 +47,32 @@ async function aiRequest(path,body,signal){
     if(r.ok&&j&&j.plan&&Array.isArray(j.plan.days)){lastAI=aiNote(j.remaining,null);return{ok:true,j}}
     if(j.error==='not_paid'&&Sync.set)Sync.set({plan:'free'});lastAI=aiNote(j.remaining,r.status===429&&j.error==='limit'?'limit':j.error==='not_paid'?'paid':j.error==='unverified'?'verify':r.status===401?'signin':j.error==='ai_unavailable'?'':'bad');return (path==='/ai/plan-chat'||path==='/ai/progress-chat')?{ok:false,j}:{ok:false}
   }catch(e){lastAI=aiNote(null,typeof navigator!=='undefined'&&navigator.onLine===false?'offline':'bad');return{ok:false}}}
+// v52 test7: Android can drop an in-flight request when the app is briefly backgrounded. If the request failed
+// while the app was hidden (or right after it came back) and the user did not cancel, retry it once in the foreground.
+let aiHiddenAt=0,aiWasHidden=false;
+if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){aiWasHidden=true;aiHiddenAt=Date.now()}else aiHiddenAt=Date.now()});
+function aiWaitVisible(signal){
+  if(document.visibilityState!=='hidden')return Promise.resolve(true);
+  return new Promise(res=>{
+    const done=v=>{document.removeEventListener('visibilitychange',f);signal&&signal.removeEventListener&&signal.removeEventListener('abort',g);res(v)};
+    const f=()=>{if(document.visibilityState==='visible')done(true)};
+    const g=()=>done(false);
+    document.addEventListener('visibilitychange',f);signal&&signal.addEventListener&&signal.addEventListener('abort',g);
+  });
+}
+async function aiChatRequest(path,body,signal){
+  aiWasHidden=document.visibilityState==='hidden';
+  const r=await aiRequest(path,body,signal);
+  if(r.ok||(signal&&signal.aborted))return r;
+  if(r.j&&(r.j.error==='limit'||r.j.error==='not_paid'||r.j.error==='unverified'))return r;
+  const interrupted=aiWasHidden||document.visibilityState==='hidden'||(aiHiddenAt&&Date.now()-aiHiddenAt<5000);
+  if(!interrupted||typeof navigator!=='undefined'&&navigator.onLine===false)return r;
+  if(!await aiWaitVisible(signal))return r;
+  if(signal&&signal.aborted)return r;
+  await new Promise(res=>setTimeout(res,400));
+  if(signal&&signal.aborted)return r;
+  return aiRequest(path,body,signal);
+}
 // Server plan (already validated + clamped there) -> exact Store plan shape. Library names are used when they match; missing rest -> library default.
 function aiToPlan(p,extra){
   const n=(v,lo,hi,d)=>{v=Math.round(+v);return isFinite(v)?Math.max(lo,Math.min(hi,v)):d};

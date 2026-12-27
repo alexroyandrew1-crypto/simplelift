@@ -295,14 +295,14 @@ VIEWS.planChat=()=>{
    loading+
    (c.error?'<div class="pc-error warn-txt" role="alert">'+esc(c.error)+'</div>':'')+
    (!c.error&&pre?'<div class="pc-error warn-txt">'+esc(pcError(pre))+'</div>':'')+
+   (typeof pcChipsHTML==='function'?pcChipsHTML(c):'')+
   '</div>'+
   '<div class="pc-bottom">'+
-   (typeof pcChipsHTML==='function'?pcChipsHTML(c):'')+
    '<div class="pc-quota" id="pcQuota">'+pcQuotaHTML(c)+'</div>'+
    (c.plan&&!c.busy&&c.planCurrent?'<button type="button" class="btn full pc-view" data-act="pcView">'+esc(t('pb.preview'))+'</button>':'')+
    (c.ready||hasUser?'<button type="button" class="btn acc full pc-build'+(c.busy==='build'?' busy':'')+'" data-act="pcBuild"'+(c.busy||(pcQuota(c)&&pcQuota(c).build.remaining<=0)?' disabled':'')+(c.busy==='build'?' aria-busy="true" aria-label="'+tA('wiz.building')+'">'+aiDots('sm'):'>'+esc(t('pc.build')))+'</button>':'')+
    '<form class="pc-compose" id="pcForm" autocomplete="off">'+
-    '<textarea id="pcInput" rows="2" maxlength="1500" autocomplete="off" enterkeyhint="'+(kbMobile()?'enter':'send')+'" dir="auto" aria-label="'+tA('pc.placeholder')+'" placeholder="'+tA('pc.placeholder')+'">\n'+esc(c.text)+'</textarea>'+
+    '<textarea id="pcInput" rows="1" maxlength="1500" autocomplete="off" enterkeyhint="'+(kbMobile()?'enter':'send')+'" dir="auto" aria-label="'+tA('pc.placeholder')+'" placeholder="'+tA('pc.placeholder')+'">\n'+esc(c.text)+'</textarea>'+
     '<button type="submit" class="btn acc pc-send"'+(c.busy||(pcQuota(c)&&pcQuota(c).chat.remaining<=0)?' disabled':'')+'>'+esc(t('pc.send'))+'</button>'+
    '</form>'+
   '</div>'+
@@ -354,13 +354,13 @@ VIEWS.progressAi=()=>{
    undoBar+
    (c.error?'<div class="pc-error warn-txt" role="alert">'+esc(c.error)+'</div>':'')+
    (!c.error&&pre?'<div class="pc-error warn-txt">'+esc(pcError(pre))+'</div>':'')+
+   (typeof pgAiChipsHTML==='function'?pgAiChipsHTML(c):'')+
   '</div>'+
   '<div class="pc-bottom">'+
-   (typeof pgAiChipsHTML==='function'?pgAiChipsHTML(c):'')+
    '<div class="pc-quota" id="pcQuota">'+pcQuotaHTML(c)+'</div>'+
    (hasPlan&&!c.preview&&(c.canAdjust||c.messages.some(m=>m.role==='user'))?'<button type="button" class="btn acc full pc-build'+(c.busy==='adjust'?' busy':'')+'" data-act="pgAiAdjust"'+(c.busy||(pcQuota(c)&&pcQuota(c).build.remaining<=0)?' disabled':'')+(c.busy==='adjust'?' aria-busy="true" aria-label="'+tA('wiz.building')+'">'+aiDots('sm'):'>'+esc(t('pgai.previewBtn')))+'</button>':'')+
    '<form class="pc-compose" id="pgAiForm" autocomplete="off">'+
-    '<textarea id="pgAiInput" rows="2" maxlength="1500" autocomplete="off" enterkeyhint="'+(kbMobile()?'enter':'send')+'" dir="auto" aria-label="'+tA('pgai.placeholder')+'" placeholder="'+tA('pgai.placeholder')+'">\n'+esc(c.text)+'</textarea>'+
+    '<textarea id="pgAiInput" rows="1" maxlength="1500" autocomplete="off" enterkeyhint="'+(kbMobile()?'enter':'send')+'" dir="auto" aria-label="'+tA('pgai.placeholder')+'" placeholder="'+tA('pgai.placeholder')+'">\n'+esc(c.text)+'</textarea>'+
     '<button type="submit" class="btn acc pc-send"'+(c.busy||(pcQuota(c)&&pcQuota(c).chat.remaining<=0)?' disabled':'')+'>'+esc(t('pc.send'))+'</button>'+
    '</form>'+
   '</div>'+
