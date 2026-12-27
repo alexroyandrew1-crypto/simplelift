@@ -1188,9 +1188,7 @@ html[dir="rtl"] .ph-arrow{display:inline-block;transform:scaleX(-1)}
 .lrow.has-cardio{flex-wrap:wrap;row-gap:6px}
 .lrow.has-cardio>span:first-child{min-width:0;overflow-wrap:anywhere}
 .ex-cardio{display:block;flex:0 0 100%;min-width:0;max-width:100%;font-size:calc(12.5px*var(--fs));line-height:1.4;color:#5eead4;overflow-wrap:anywhere}
-.cd-trend{min-width:0;max-width:100%}
-.cd-trend .pgstats{grid-template-columns:repeat(3,minmax(0,1fr))}
-.cd-trend-sub{margin-top:14px;font-size:calc(13px*var(--fs))}
-.cd-trend .pgwk span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cd-trend .pgwk i{background:linear-gradient(180deg,rgba(94,234,212,.9),rgba(45,212,191,.5))}
-.cd-trend .pgwk .cur i{background:repeating-linear-gradient(135deg,#5eead4 0 5px,#2dd4bf 5px 10px);box-shadow:0 0 0 1.5px #5eead4}
+/* v52: four Trends tabs stay on one row; longer labels get more of the available width */
+.seg.modes.pgseg{display:flex;flex-wrap:nowrap;gap:2px;padding:3px;min-width:0}
+.seg.modes.pgseg button{flex:1 1 auto;min-width:0;white-space:nowrap;padding:6px 3px;min-height:44px;font-size:calc(12px*var(--fs));letter-spacing:0}
+@media (max-width:375px){.seg.modes.pgseg button{padding-inline:2px;font-size:calc(11px*var(--fs))}}

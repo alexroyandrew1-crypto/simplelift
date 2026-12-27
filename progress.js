@@ -48,9 +48,12 @@ function pgRecords(S,p){
       <span class="pgrn"><b>${esc(I18N.exName(x.name))}${fresh?` <span class="pgpill">${t('pg.new')}</span>`:''}</b><span class="mut">${esc(fmtDate(x.date))}${x.day?' · '+esc(x.day):''}</span></span>
       <span class="pgrw">${esc(fmtN(x.w))} × ${esc(x.r)}<small>${u}${e?' · '+t('pg.e1rm',{v:num(Math.round(e))}):''}</small></span></button>`}).join('');
   return `<h2 class="sec">${t('pg.records')}</h2><div class="card" id="pgRecords">${rows}${S.recs.length>5?`<button type="button" class="btn full" data-act="recAll">${all?t('pg.fewer'):t('pg.seeAll')}</button>`:''}</div>`}
-const PG_M={v:{k:'vol',u:'pg.uVol'},w:{k:'n',u:'pg.uWk'},m:{k:'min',u:'pg.uTime'}};
+const PG_M={v:{k:'vol',u:'pg.uVol'},w:{k:'n',u:'pg.uWk'},m:{k:'min',u:'pg.uTime'},c:{k:'cardio',u:'cd.minTotal'}};
 function pgTrends(S,p){
   const m=PG_M[p.trend]?p.trend:'v',cur=S.thisNo,rows=[];
+  const seg=[['v','pg.mVol'],['w','pg.mWk'],['m','pg.mTime'],['c','g.cardio']].map(([x,l])=>`<button type="button" data-act="pgTrend" data-v="${x}" aria-pressed="${x===m}">${t(l)}</button>`).join('');
+  const head=`<h2 class="sec">${t('pg.trends')}</h2><div class="card" id="pgTrends"><div class="seg modes pgseg" role="group" aria-label="${tA('pg.trends')}">${seg}</div>`;
+  if(m==='c')return head+pgCardioTrend(S)+'</div>';
   const val=(o,k)=>!o?0:k==='min'?(o.minN?o.min/o.minN:0):o[k];
   for(let i=7;i>=0;i--){const no=cur-i,d=new Date(S.mon);d.setDate(d.getDate()-7*i);rows.push({no,o:S.wks.get(no),ts:d.getTime()})}
   const k=PG_M[m].k,vals=rows.map(r=>val(r.o,k)),mx=Math.max(...vals,1e-9);
@@ -64,8 +67,7 @@ function pgTrends(S,p){
   const lab=r=>r.no===cur?t('pg.now'):new Date(r.ts).toLocaleDateString(I18N.locale(),{month:'short',day:'numeric'});
   const fv=v=>k==='vol'?pgCompact(Math.round(v)):k==='min'?num(Math.round(v)):num(Math.round(v*10)/10);
   const bars=rows.map((r,i)=>`<div class="${r.no===cur?'cur':''}"><span>${v0(vals[i])?fv(vals[i]):''}</span><i style="height:${vals[i]>0?Math.max(4,Math.round(vals[i]/mx*78)):2}px"></i><em>${esc(lab(r))}</em></div>`).join('');
-  const seg=[['v','pg.mVol'],['w','pg.mWk'],['m','pg.mTime']].map(([x,l])=>`<button type="button" data-act="pgTrend" data-v="${x}" aria-pressed="${x===m}">${t(l)}</button>`).join('');
-  return `<h2 class="sec">${t('pg.trends')}</h2><div class="card" id="pgTrends"><div class="seg modes pgseg" role="group" aria-label="${tA('pg.trends')}">${seg}</div>
+  return head+`
     <div class="pgbig">${big} <small>${unit}</small></div><div class="mut">${sub}</div><div class="pgwk" role="img" aria-label="${tA('pg.chartAria',{m:t(['pg.mVol','pg.mWk','pg.mTime'][['v','w','m'].indexOf(m)])})}">${bars}</div></div>`}
 const v0=v=>v>0;
 // history rows: a heading per month and the records set in that workout
@@ -79,7 +81,12 @@ function pgRows(list,S,p){
     return head+`<button class="card plain hrow" data-act="openHist" data-id="${esc(w.id)}"><div class="between"><div><div class="mut">${fmtDate(w.date)}</div><h3>${esc(w.dayName)}</h3></div><span aria-hidden="true">›</span></div>
     <div class="mut">${t('n.exercise',{n:w.exercises.length})} · ${t('n.set',{n:sets(w)})} · ${t('h.volume',{v:num(Math.round(vol(w))),u:esc(w.units)})}${w.minutes?` · ${t('unit.min',{n:w.minutes})}`:''}</div>${pr}</button>`}).join('');
   return html+(list.length>n?`<button type="button" class="btn full" data-act="histMore">${t('pg.showMore')}</button>`:'')}
-ACT.pgTrend=b=>{route.p=Object.assign({},route.p,{trend:b.dataset.v});render()};
+ACT.pgTrend=b=>{route.p=Object.assign({},route.p,{trend:b.dataset.v});
+  const card=route.v==='history'?document.querySelector('#pgTrends'):null;
+  if(!card){render();return}
+  const focused=document.activeElement===b,tmp=document.createElement('div');
+  tmp.innerHTML=pgTrends(pgStats(),route.p);card.replaceWith(tmp.querySelector('#pgTrends'));
+  if(focused){const n=document.querySelector('#pgTrends [data-act="pgTrend"][aria-pressed="true"]');if(n)n.focus({preventScroll:true})}};
 ACT.recAll=()=>{route.p=Object.assign({},route.p,{recAll:!route.p.recAll});render()};
 ACT.histMore=()=>{route.p=Object.assign({},route.p,{n:(Math.max(PG_ROWS,+route.p.n||PG_ROWS))+PG_ROWS});render()};
 
@@ -204,21 +211,22 @@ ACT.sessCardioDel=async b=>{const id=b.dataset.id,w=cdLogs().find(x=>String(x.id
   Store.deleteHistory(cur.id);toast(t('cd.deleted'));cdRefreshView();
   const add=route.v==='session'&&document.querySelector('.sess-cardio .add-cardio-btn');if(add)add.focus({preventScroll:true})};
 
-function pgCardioTrend(){
-  const list=cdLogs(),head='<h2 class="sec">'+esc(t('cd.trend'))+'</h2>';
-  if(!list.length)return head+'<div class="card cd-trend" id="pgCardio"><div class="mut">'+esc(t('cd.empty'))+'</div></div>';
-  const mon=pgMonday(Date.now()),cur=pgWeekNo(mon),weeks=new Map();
-  let total=0;
-  for(const w of list){const s=cdSeconds(w),no=pgWeekNo(pgMonday(w.date));total+=s;weeks.set(no,(weeks.get(no)||0)+s)}
-  const rows=[];for(let i=7;i>=0;i--){const d=new Date(mon);d.setDate(d.getDate()-7*i);rows.push({no:cur-i,ts:d.getTime(),v:(weeks.get(cur-i)||0)/60})}
+// Cardio tab of the main Trends card: total cardio time and sessions over the same 8 weeks.
+function cdTrendMin(sec){sec=+sec||0;if(sec<=0)return num(0);if(sec<60)return '<'+num(1);return num(Math.round(sec/60))}
+function pgCardioTrend(S){
+  const list=cdLogs();
+  if(!list.length)return '<div class="mut" id="pgCardio">'+esc(t('cd.empty'))+'</div>';
+  const cur=S.thisNo,weeks=new Map();
+  let total=0,sessions=0;
+  for(const w of list){const no=pgWeekNo(pgMonday(w.date));if(no<cur-7||no>cur)continue;
+    const sec=cdSeconds(w);total+=sec;sessions++;weeks.set(no,(weeks.get(no)||0)+sec)}
+  const rows=[];for(let i=7;i>=0;i--){const d=new Date(S.mon);d.setDate(d.getDate()-7*i);rows.push({no:cur-i,ts:d.getTime(),v:weeks.get(cur-i)||0})}
   const mx=Math.max(...rows.map(r=>r.v),1e-9);
-  const mins=v=>v<=0?num(0):num(Math.max(.1,Math.round(v*10)/10));
-  const compact=v=>v<=0?'':v<1000?mins(v):pgCompact(Math.round(v));
   const lab=r=>r.no===cur?t('pg.now'):new Date(r.ts).toLocaleDateString(I18N.locale(),{month:'short',day:'numeric'});
-  const bars=rows.map(r=>'<div class="'+(r.no===cur?'cur':'')+'" title="'+esc(new Date(r.ts).toLocaleDateString(I18N.locale(),{month:'short',day:'numeric'})+': '+t('unit.min',{n:mins(r.v)}))+'"><span>'+esc(compact(r.v))+'</span><i style="height:'+(r.v>0?Math.max(4,Math.round(r.v/mx*78)):2)+'px"></i><em>'+esc(lab(r))+'</em></div>').join('');
-  const aria=t('cd.trend')+'. '+t('pg.last8')+'. '+t('cd.weekly')+': '+rows.map(r=>new Date(r.ts).toLocaleDateString(I18N.locale(),{month:'short',day:'numeric'})+' '+t('unit.min',{n:mins(r.v)})).join('; ');
-  const stat=(v,k,id)=>'<div class="pgst"><div class="pgv" id="'+id+'">'+esc(v)+'</div><div class="pgl">'+esc(t(k))+'</div></div>';
-  return head+'<div class="card cd-trend" id="pgCardio"><div class="pgstats">'+
-    stat(num(list.length),'cd.totalSessions','cdTotalSessions')+stat(mins(total/60),'cd.totalMin','cdTotalMin')+stat(mins(rows[7].v),'cd.thisWeek','cdThisWeek')+
-    '</div><div class="mut cd-trend-sub">'+esc(t('pg.last8')+' · '+t('cd.weekly'))+'</div><div class="pgwk" role="img" aria-label="'+esc(aria)+'">'+bars+'</div></div>';
+  const barLab=sec=>!sec?'':sec>=60000?pgCompact(Math.round(sec/60)):cdTrendMin(sec);
+  const bars=rows.map(r=>'<div class="'+(r.no===cur?'cur':'')+'"><span><bdi>'+esc(barLab(r.v))+'</bdi></span><i style="height:'+(r.v>0?Math.max(4,Math.round(r.v/mx*78)):2)+'px"></i><em>'+esc(lab(r))+'</em></div>').join('');
+  const aria=t('pg.chartAria',{m:t('g.cardio')})+': '+rows.map(r=>new Date(r.ts).toLocaleDateString(I18N.locale(),{month:'short',day:'numeric'})+' '+t('unit.min',{n:cdTrendMin(r.v)})).join('; ');
+  return '<div id="pgCardio"><div class="pgbig"><bdi id="cdTotalMin">'+esc(cdTrendMin(total))+'</bdi> <small>'+esc(t('cd.minTotal'))+'</small></div>'+
+    '<div class="mut">'+esc(t('pg.last8'))+' · <span id="cdTotalSessions">'+esc(t('cd.sessions',{n:num(sessions)}))+'</span></div>'+
+    '<div class="pgwk" role="img" aria-label="'+esc(aria)+'">'+bars+'</div></div>';
 }

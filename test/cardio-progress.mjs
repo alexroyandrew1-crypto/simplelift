@@ -62,7 +62,7 @@ async function openApp(browser, {hist, settings = {}, lang = 'en', width = 390, 
   return page;
 }
 
-const KEYS = ['cd.trend','cd.day','cd.totalSessions','cd.totalMin','cd.thisWeek','cd.weekly','cd.empty','cd.deleted'];
+const KEYS = ['cd.minTotal','cd.sessions','cd.day','cd.empty','cd.deleted'];
 const langFiles = ['i18n.js', ...fs.readdirSync(ROOT).filter(f => /^lang-\w+\.js$/.test(f))];
 for (const f of langFiles) {
   const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -79,6 +79,18 @@ for (const f of langFiles) {
   check(!bad.length, f + ': new cardio strings translated' + (f === 'i18n.js' ? '' : ' before __ex') + (bad.length ? ' missing ' + bad.join(',') : ''));
 }
 check(langFiles.length === 16, 'all 16 language files checked');
+{
+  const vm = await import('vm');
+  const bad = [];
+  for (const f of langFiles.filter(f => f !== 'i18n.js')) {
+    let d;
+    vm.runInNewContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), {I18N:{add:(l,x)=>{d=x;}}});
+    for (const k of ['g.cardio','cd.t.run','cd.t.bike','cd.t.row','cd.t.walk','cd.t.swim','cd.t.other','cd.add','cd.del','cd.minTotal','cd.sessions']) {
+      if (!d[k]) bad.push(f + ':' + k);
+    }
+  }
+  check(!bad.length, 'cardio labels are active UI translations in every language' + (bad.length ? ' missing ' + bad.join(',') : ''));
+}
 
 const local = (y, m, d, h = 12, min = 0) => new Date(y, m, d, h, min).getTime();
 const workout = (id, date, extra = {}) => Object.assign({id, date, planId:'p1', planName:'PPL', dayName:'Push', units:'lb', minutes:40,
@@ -183,7 +195,7 @@ async function main() {
     r=await overflow(page,'.sess-cardio');
     check(r.ok,'active workout cardio fits at 390px ('+JSON.stringify(r)+')');
 
-    const wid=await page.evaluate(() => { const id=db().active.id; finishWorkout(); return id; });
+    const wid=await page.evaluate(() => { const id=db().active.id; finishWorkout(); document.querySelector('#pgTrends [data-act="pgTrend"][data-v="c"]').click(); return id; });
     r=await page.evaluate(wid => ({
       active:db().active, cardio:db().history.filter(h=>h.kind==='cardio').length,
       workouts:db().history.filter(h=>h.kind!=='cardio').length,
@@ -191,7 +203,7 @@ async function main() {
       mins:document.querySelector('#cdTotalMin')?.textContent,
       week:pgStats().n
     }),wid);
-    check(!r.active && r.cardio===1 && r.workouts===1 && r.total==='1' && r.mins==='20' && r.week===1, 'finishing keeps one cardio entry and counts it once ('+JSON.stringify(r)+')');
+    check(!r.active && r.cardio===1 && r.workouts===1 && r.total==='Sessions: 1' && r.mins==='20' && r.week===1, 'finishing keeps one cardio entry and counts it once ('+JSON.stringify(r)+')');
     await nav(page,'hist',{id:wid});
     check(await page.evaluate(() => /Run/.test(document.querySelector('#histCardio')?.textContent || '')), 'finished workout history shows the same-day cardio');
     await page.close();
@@ -250,49 +262,143 @@ async function main() {
 
     await nav(page,'history');
     await sleep(450);
-    r=await page.evaluate(() => ({
-      title:document.querySelector('#pgCardio')?.previousElementSibling?.textContent,
-      bars:[...document.querySelectorAll('#pgCardio .pgwk > div > span')].map(e=>e.textContent),
-      sessions:document.querySelector('#cdTotalSessions')?.textContent,
-      mins:document.querySelector('#cdTotalMin')?.textContent,
-      week:document.querySelector('#cdThisWeek')?.textContent,
-      cur:document.querySelectorAll('#pgCardio .pgwk .cur').length,
-      after:document.querySelector('#pgTrends').compareDocumentPosition(document.querySelector('#pgCardio'))===Node.DOCUMENT_POSITION_FOLLOWING
-    }));
-    // Total: 20+10+15+25+30+10 = 110 minutes. Some fixed April dates could overlap recent weeks only in April 2026.
-    check(r.title==='Cardio trend' && r.bars.length===8 && r.cur===1 && r.after,'Progress shows an 8-week Cardio trend after the existing trends ('+JSON.stringify(r)+')');
-    check(r.sessions==='6' && r.mins==='110','cardio totals count each cardio log once and exclude lifting workouts');
-    check(r.bars[7]==='25' && r.bars[6]==='30' && r.week==='25','weekly cardio bars show this week and last week');
-    r=await overflow(page,'#pgCardio');
+    const separate=() => page.evaluate(() => {
+      const heads=[...document.querySelectorAll('#view h2')].map(e=>e.textContent.trim());
+      return {cards:document.querySelectorAll('#pgCardio').length,
+        outside:[...document.querySelectorAll('#pgCardio,.cd-trend')].filter(e=>!e.closest('#pgTrends')).length,
+        heading:heads.includes('Cardio trend'),
+        charts:document.querySelectorAll('#view .pgwk').length};
+    });
+    let sep=await separate();
+    check(sep.cards===0 && !sep.heading && sep.charts===1,'default Trends view has no separate cardio section');
+
+    await page.evaluate(() => {
+      document.querySelector('#pgTrends').scrollIntoView({block:'center'});
+      window.__summary=document.querySelector('#pgSummary');
+      window.__anims=[];
+      document.addEventListener('animationstart',e=>{if(e.target.id==='view')window.__anims.push(e.animationName);},true);
+    });
+    await sleep(100);
+    const switched=await page.evaluate(async () => {
+      const y=scrollY;
+      document.querySelector('#pgTrends [data-act="pgTrend"][data-v="c"]').click();
+      const immediate=!!document.querySelector('#pgTrends #pgCardio .pgwk');
+      await new Promise(r=>setTimeout(r,100));
+      const v=document.querySelector('#view');
+      return {immediate,same:window.__summary===document.querySelector('#pgSummary'),scroll:scrollY===y,
+        anims:window.__anims,opacity:getComputedStyle(v).opacity,
+        tabs:[...document.querySelectorAll('#pgTrends [data-act="pgTrend"]')].map(b=>b.textContent.trim()),
+        selected:document.querySelector('#pgTrends [data-act="pgTrend"][aria-pressed="true"]')?.dataset.v};
+    });
+    check(switched.tabs.join('|')==='Volume|Workouts|Avg time|Cardio' && switched.selected==='c','Trends has Cardio as its fourth tab ('+JSON.stringify(switched.tabs)+')');
+    check(switched.immediate && switched.same && switched.scroll && !switched.anims.length && +switched.opacity>0.99,'switching to Cardio updates Trends immediately without flashing ('+JSON.stringify(switched)+')');
+
+    r=await page.evaluate(() => {
+      const c=document.querySelector('#pgTrends #pgCardio');
+      const cur=c?.querySelector('.pgwk .cur i'), other=c?.querySelector('.pgwk div:not(.cur) i');
+      const style=e=>e?getComputedStyle(e).backgroundImage:'';
+      const cardioStyle=[style(cur),style(other)];
+      const out={
+        title:document.querySelector('#pgTrends')?.previousElementSibling?.textContent,
+        bars:[...document.querySelectorAll('#pgTrends #pgCardio .pgwk > div > span')].map(e=>e.textContent),
+        sessions:document.querySelector('#cdTotalSessions')?.textContent,
+        mins:document.querySelector('#cdTotalMin')?.textContent,
+        sub:c?.querySelector('.mut')?.textContent,
+        cur:document.querySelectorAll('#pgTrends #pgCardio .pgwk .cur').length
+      };
+      document.querySelector('#pgTrends [data-act="pgTrend"][data-v="v"]').click();
+      out.sameStyle=JSON.stringify(cardioStyle)===JSON.stringify([style(document.querySelector('#pgTrends .pgwk .cur i')),style(document.querySelector('#pgTrends .pgwk div:not(.cur) i'))]);
+      document.querySelector('#pgTrends [data-act="pgTrend"][data-v="c"]').click();
+      return out;
+    });
+    // Last 8 weeks: 25 + 30 = 55 minutes in 2 sessions. Older cardio and lifting workouts are excluded.
+    check(r.title==='Trends' && r.bars.length===8 && r.cur===1 && r.sameStyle,'Cardio tab shows an 8-week chart in the same style as the other trends ('+JSON.stringify(r)+')');
+    check(r.sessions==='Sessions: 2' && r.mins==='55' && /Last 8 weeks/.test(r.sub),'cardio totals include each recent cardio log once and exclude lifting and older cardio');
+    check(r.bars[7]==='25' && r.bars[6]==='30','weekly cardio bars show this week and last week');
+    sep=await separate();
+    check(sep.cards===1 && sep.outside===0 && !sep.heading && sep.charts===1,'no separate Cardio trend card below Trends');
+    r=await overflow(page,'#pgTrends');
     check(r.ok,'cardio trend fits at 390px ('+JSON.stringify(r)+')');
-    await page.evaluate(() => document.querySelector('#pgCardio').scrollIntoView({block:'center'}));
+    await page.evaluate(() => document.querySelector('#pgTrends').scrollIntoView({block:'center'}));
     await page.screenshot({path:path.join(ART,'cardio-trend.png')});
 
-    await nav(page,'history',{kind:'workouts'});
-    check(await page.evaluate(() => !!document.querySelector('#pgCardio .pgwk')),'cardio trend is also on the Tracked workouts overview');
+    // Duration units and clean formatting.
+    r=await page.evaluate(() => {
+      const saved=db().history;
+      const now=Date.now();
+      const mk=(id,sec)=>({id,date:now,kind:'cardio',minutes:Math.round(sec/60),cardio:{sec,type:'run',notes:''},exercises:[]});
+      const show=list=>{
+        db().history=list;render();
+        return {mins:document.querySelector('#cdTotalMin')?.textContent,sessions:document.querySelector('#cdTotalSessions')?.textContent,
+          bar:[...document.querySelectorAll('#pgCardio .pgwk > div > span')].pop()?.textContent};
+      };
+      const out={
+        short:show([mk('s1',9),mk('s2',9),mk('s3',9),mk('s4',9)]),
+        one:show([mk('s1',60)]),
+        rounded:show([mk('s1',80),mk('s2',80)]),
+        legacy:show([{id:'legacy',date:now,kind:'cardio',minutes:12,exercises:[]}]),
+        notes:show([mk('s1',0)]),
+        sums:[cdSeconds(mk('a',1500)),cdSeconds({kind:'cardio',durationMin:0,minutes:5}),cdSeconds({kind:'cardio',cardio:{sec:0},minutes:0})]
+      };
+      db().history=saved;render();
+      return out;
+    });
+    check(r.short.mins==='<1' && r.short.bar==='<1' && r.short.sessions==='Sessions: 4','four short cardio entries totaling 36 seconds display as <1 min ('+JSON.stringify(r.short)+')');
+    check(r.one.mins==='1' && r.rounded.mins==='3' && r.rounded.bar==='3' && r.legacy.mins==='12' && r.notes.mins==='0','cardio durations sum seconds before rounding to whole minutes, with legacy minute fallback ('+JSON.stringify(r)+')');
+
+    await nav(page,'history',{kind:'workouts',trend:'c'});
+    check(await page.evaluate(() => !!document.querySelector('#pgTrends #pgCardio .pgwk')),'cardio trend is also on the Tracked workouts overview');
 
     // Long notes and translated / RTL layouts.
     await page.evaluate(() => {
       const c=db().history.find(h=>h.id==='c3'); c.cardio.sec=0; c.cardio.type=''; c.cardio.notes='X'.repeat(300);
       Store.save();
     });
-    for (const lang of ['de','ru','ar']) {
+    const langs=['en',...fs.readdirSync(ROOT).filter(f=>/^lang-\w+\.js$/.test(f)).map(f=>f.slice(5,-3))];
+    for (const lang of langs) {
       await page.evaluate(async lang => { await I18N.use(lang); },lang);
-      await nav(page,'history');
-      const a=await overflow(page,'#pgCardio');
-      const translated=await page.evaluate(() => document.querySelector('#pgCardio').previousElementSibling.textContent===t('cd.trend') && t('cd.trend')!=='Cardio trend');
-      await nav(page,'history',{kind:'exercises',ex:'Bench Press'});
-      const b=await overflow(page,'#view .lrow');
-      check(a.ok && b.ok && translated,lang+': translated cardio views fit at 390px, including long notes ('+JSON.stringify({a,b})+')');
+      for (const width of [390,360]) {
+        await page.setViewport({width,height:844,deviceScaleFactor:2});
+        await nav(page,'history',{trend:'c'});
+        const a=await overflow(page,'#pgTrends');
+        const tabs=await page.evaluate(() => {
+          const group=document.querySelector('#pgTrends .pgseg'),g=group.getBoundingClientRect();
+          const bs=[...group.querySelectorAll('button')];
+          const info=bs.map(b=>{
+            const range=document.createRange();range.selectNodeContents(b);
+            const rects=[...range.getClientRects()].filter(x=>x.width>0);
+            const box=b.getBoundingClientRect();
+            const fits=rects.length>0 && rects.every(x=>x.left>=box.left-0.5 && x.right<=box.right+0.5) && box.left>=g.left-0.5 && box.right<=g.right+0.5;
+            const lines=new Set(rects.map(x=>Math.round(x.top))).size;
+            return {text:b.textContent.trim(),fits,lines,top:Math.round(box.top)};
+          });
+          return {ok:bs.length===4 && info.every(x=>x.fits && x.lines===1) && new Set(info.map(x=>x.top)).size===1,
+            translated:bs[3]?.textContent.trim()===(I18N.lang()==='en'?'Cardio':I18N.dict(I18N.lang())?.['g.cardio']),info};
+        });
+        let b={ok:true};
+        if(['de','ru','ar'].includes(lang)){
+          await nav(page,'history',{kind:'exercises',ex:'Bench Press'});
+          b=await overflow(page,'#view .lrow');
+        }
+        check(a.ok && b.ok && tabs.ok && tabs.translated,lang+': four Trends tabs and cardio views fit on one row at '+width+'px ('+JSON.stringify({a,b,tabs:tabs.info})+')');
+        if(width===360 && ['en','de','ru','ar','es'].includes(lang)){
+          await nav(page,'history',{trend:'c'});
+          await page.evaluate(() => document.querySelector('#pgTrends').scrollIntoView({block:'center'}));
+          await sleep(350);
+          await page.screenshot({path:path.join(ART,'tabs-'+lang+'-360.png')});
+        }
+      }
     }
     await page.close();
 
     // ---------- no cardio ----------
     page=await openApp(browser,{hist:[workout('w1',Date.now())]});
     await nav(page,'history');
-    r=await page.evaluate(() => ({text:document.querySelector('#pgCardio')?.textContent,bars:document.querySelectorAll('#pgCardio .pgwk').length}));
-    check(r.text==='Log cardio to see your cardio trend here.' && r.bars===0,'Progress with no cardio shows a clean empty state ('+JSON.stringify(r)+')');
-    r=await overflow(page,'#pgCardio');
+    await page.evaluate(() => document.querySelector('#pgTrends [data-act="pgTrend"][data-v="c"]').click());
+    r=await page.evaluate(() => ({text:document.querySelector('#pgTrends #pgCardio')?.textContent,bars:document.querySelectorAll('#pgCardio .pgwk').length,
+      tabs:document.querySelectorAll('#pgTrends [data-act="pgTrend"]').length,separate:!!document.querySelector('.cd-trend')}));
+    check(r.text==='Log cardio to see your cardio trend here.' && r.bars===0 && r.tabs===4 && !r.separate,'Cardio tab with no cardio shows a clean empty state inside Trends ('+JSON.stringify(r)+')');
+    r=await overflow(page,'#pgTrends');
     check(r.ok,'empty cardio trend fits at 390px');
     await nav(page,'history',{kind:'exercises',ex:'Bench Press'});
     check(await page.evaluate(() => !document.querySelector('.ex-cardio') && !/cardio/i.test(document.querySelector('#view').textContent)),'exercise history with no cardio contains no cardio label');

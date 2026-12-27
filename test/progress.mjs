@@ -101,7 +101,7 @@ async function main() {
     let st = await page.evaluate(() => ({title: document.querySelector('#title').textContent, tab: document.querySelector('#tabs button[data-tab="history"] span').textContent,
       order: [...document.querySelectorAll('#view > *')].map(e => e.id || e.className.split(' ')[0]).filter(x => /^(pgSummary|pinCard|pgRecords|pgTrends|pgCardio|sec|seg)$/.test(x))}));
     check(st.title === 'Progress' && st.tab === 'Progress', 'the tab and its header say Progress');
-    check(st.order.join('>') === 'pgSummary>sec>pgRecords>sec>pgTrends>sec>pgCardio>sec>seg', 'order: summary, records, trends, cardio trend, history (' + st.order.join('>') + ')');
+    check(st.order.join('>') === 'pgSummary>sec>pgRecords>sec>pgTrends>sec>seg', 'order: summary, records, trends, history (' + st.order.join('>') + ')');
     st = await page.evaluate(() => ({tabs: [...document.querySelectorAll('.seg [data-act="trackKind"]')].map(b => b.textContent.trim()), sel: (document.querySelector('.seg [data-act="trackKind"][aria-selected="true"]') || {}).dataset?.v, exPicker: !!document.querySelector('[data-act="openExPicker"]'), dayPicker: !!document.querySelector('[data-act="openDayPicker"]')}));
     check(st.tabs.join('|') === 'Tracked exercises|Tracked workouts', 'History tabs: Tracked exercises first (left), Tracked workouts second (' + st.tabs.join('|') + ')');
     check(st.sel === 'exercises' && st.exPicker && !st.dayPicker, 'Progress opens on Tracked exercises by default (' + st.sel + ')');
@@ -127,6 +127,24 @@ async function main() {
     st = await page.evaluate(() => document.querySelector('.pgbig').textContent.replace(/\s+/g, ' '));
     check(/min \/ workout/.test(st), 'Avg time toggle (' + st + ')');
     await page.evaluate(s => document.querySelector(s).click(), '#pgTrends [data-v="v"]');
+    st = await page.evaluate(() => {
+      const tabs=[...document.querySelectorAll('#pgTrends [data-act="pgTrend"]')].map(b=>b.textContent.trim());
+      document.querySelector('#pgTrends [data-act="pgTrend"][data-v="c"]').click();
+      return {tabs,empty:document.querySelector('#pgTrends #pgCardio')?.textContent,
+        separate:[...document.querySelectorAll('#view h2')].some(h=>h.textContent==='Cardio trend') || !!document.querySelector('.cd-trend'),
+        overflow:document.documentElement.scrollWidth>innerWidth};
+    });
+    check(st.tabs.join('|')==='Volume|Workouts|Avg time|Cardio' && st.empty==='Log cardio to see your cardio trend here.' && !st.separate && !st.overflow,'Cardio is the fourth Trends tab, with an empty state and no separate section ('+JSON.stringify(st)+')');
+    st = await page.evaluate(() => {
+      const c={id:'progress-cardio',date:Date.now(),kind:'cardio',minutes:15,cardio:{sec:900,type:'run',notes:''},exercises:[]};
+      db().history.push(c);render();
+      const out={mins:document.querySelector('#pgTrends #cdTotalMin')?.textContent,bars:document.querySelectorAll('#pgTrends #pgCardio .pgwk > div').length,
+        charts:document.querySelectorAll('#view .pgwk').length,overflow:document.documentElement.scrollWidth>innerWidth};
+      db().history=db().history.filter(h=>h!==c);render();
+      document.querySelector('#pgTrends [data-act="pgTrend"][data-v="v"]').click();
+      return out;
+    });
+    check(st.mins==='15' && st.bars===8 && st.charts===1 && !st.overflow,'Cardio tab in Trends shows logged cardio at 390px ('+JSON.stringify(st)+')');
     // history list
     st = await page.evaluate(() => ({rows: document.querySelectorAll('.hrow').length, months: document.querySelectorAll('.pgmonth').length, pr: document.querySelectorAll('.pgprl').length, firstPr: (document.querySelector('.pgprl') || {}).textContent, hasPicker: !!document.querySelector('[data-act="openDayPicker"]'), inlineChips: document.querySelectorAll('#view [data-act="trackDay"]').length}));
     check(st.rows === 15 && st.months >= 3 && st.pr >= 1, 'history lists every workout (' + st.rows + ') with month headings (' + st.months + ') and PR lines (' + st.pr + ')');
