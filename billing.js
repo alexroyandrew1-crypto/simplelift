@@ -72,7 +72,8 @@ const PaywallLogic = (() => {
   /**
    * product: {productId, offers:[{basePlanId, offerId, offerToken, phases:[...]}]}
    * Returns {monthly, yearly}. For each base plan prefer an offer that starts with a free phase (Play only returns
-   * offers this user is eligible for), otherwise the plain base plan.
+   * offers this user is eligible for), otherwise the plain base plan. Among those, prefer one with an introductory
+   * price. The last phase is always the regular recurring price; phases between the trial and it are introductory.
    */
   function planOptions(product) {
     const out = {};
@@ -83,14 +84,20 @@ const PaywallLogic = (() => {
       const kind = base.billingPeriod === 'P1M' ? 'monthly' : base.billingPeriod === 'P1Y' ? 'yearly' : null;
       if (!kind) continue;
       const trial = ph.length > 1 && isFree(ph[0]) ? ph[0] : null;
+      const intro = ph.slice(trial ? 1 : 0, -1).map(p => ({
+        price: p.formattedPrice || '', priceMicros: micros(p), currency: p.priceCurrencyCode || '',
+        period: p.billingPeriod || '', cycles: Math.max(1, +p.billingCycleCount || 0)
+      }));
       const cand = {
         kind, basePlanId: o.basePlanId || '', offerId: o.offerId || '', offerToken: o.offerToken,
         price: base.formattedPrice || '', priceMicros: micros(base), currency: base.priceCurrencyCode || '',
         period: base.billingPeriod,
         trial: trial ? { period: trial.billingPeriod, days: periodDays(trial.billingPeriod) * Math.max(1, +trial.billingCycleCount || 1) } : null
       };
+      if (intro.length) cand.intro = intro;
       const cur = out[kind];
-      if (!cur || (!cur.trial && cand.trial)) out[kind] = cand;
+      const rank = c => (c.trial ? 2 : 0) + (c.intro ? 1 : 0);
+      if (!cur || rank(cand) > rank(cur)) out[kind] = cand;
     }
     return out;
   }
@@ -280,20 +287,43 @@ const Paywall = (() => {
     return '';
   }
 
+  // Duration of one introductory phase.
+  function introSpan(p) {
+    const units = { Y: 'year', M: 'month', W: 'week', D: 'day' };
+    const m = /^P(\d+)([YMWD])$/.exec(p.period || '');
+    if (!m) return tt('pw.introLabel', null, 'introductory price');
+    const unit = units[m[2]], each = +m[1], total = each * p.cycles;
+    const duration = n => n + ' ' + unit + (n === 1 ? '' : 's');
+    // More than one cycle: the price is charged in every cycle.
+    if (p.cycles > 1) {
+      const every = each === 1 ? 'per ' + unit : 'every ' + duration(each);
+      return tt('pw.introCyclesSpan', { every, duration: duration(total) }, every + ' for ' + duration(total));
+    }
+    return tt('pw.introSpan', { duration: duration(total) }, 'for the first ' + (total === 1 ? unit : duration(total)));
+  }
+  const introText = p => { const span = introSpan(p); return tt('pw.intro', { price: p.price, span }, p.price + ' ' + span); };
+
   function optionCard(kind) {
     const o = state.options[kind];
     const on = state.sel === kind;
     const name = kind === 'yearly' ? tt('pw.yearly', null, 'Yearly') : tt('pw.monthly', null, 'Monthly');
-    const per = kind === 'yearly' ? tt('pw.perYear', null, 'per year') : tt('pw.perMonth', null, 'per month');
-    const price = o ? o.price : '—';
+    const intro = o && o.intro && o.intro.length ? o.intro : null;
+    const per = intro ? introSpan(intro[0]) : kind === 'yearly' ? tt('pw.perYear', null, 'per year') : tt('pw.perMonth', null, 'per month');
+    const price = intro ? intro[0].price : o ? o.price : '—';
     let badge = '';
     if (kind === 'yearly') {
       const pct = L.yearlySavingsPct(state.options.monthly, state.options.yearly);
       badge = '<span class="pw-badge">' + esc2(pct ? tt('pw.save', { pct }, 'Save ' + pct + '%') : tt('pw.best', null, 'Best value')) + '</span>';
     }
     const trial = o && o.trial ? '<span class="pw-trial">' + esc2(tt('pw.trialDays', { n: o.trial.days }, o.trial.days + '-day free trial')) + '</span>' : '';
+    let renewal = '';
+    if (intro) {
+      const regular = kind === 'yearly' ? tt('pw.perYear', null, 'per year') : tt('pw.perMonth', null, 'per month');
+      const rest = intro.slice(1).map(introText).concat([o.price + ' ' + regular]).join(', then ');
+      renewal = '<span class="pw-renewal">' + esc2(tt('pw.thenRenew', { rest }, 'Then ' + rest)) + '</span>';
+    }
     return '<button type="button" class="pw-opt' + (on ? ' on' : '') + (kind === 'yearly' ? ' yr' : '') + '" role="radio" aria-checked="' + on + '" data-pw="sel" data-kind="' + kind + '">' +
-      badge + '<span class="pw-radio" aria-hidden="true"></span><span class="pw-opt-main"><b>' + esc2(name) + '</b>' + trial + '</span>' +
+      badge + '<span class="pw-radio" aria-hidden="true"></span><span class="pw-opt-main"><b>' + esc2(name) + '</b>' + trial + renewal + '</span>' +
       '<span class="pw-opt-price"><b>' + esc2(price) + '</b><small>' + esc2(per) + '</small></span></button>';
   }
 
@@ -301,8 +331,14 @@ const Paywall = (() => {
     const o = state.options[state.sel];
     const per = !o || o.kind === 'yearly' ? tt('pw.perYrShort', null, 'year') : tt('pw.perMoShort', null, 'month');
     const price = o ? o.price : '—';
-    const line = o && !o.trial ? tt('pw.discNoTrial', { price, per }, price + '/' + per + '. Cancel anytime in Google Play.')
+    let line = o && !o.trial ? tt('pw.discNoTrial', { price, per }, price + '/' + per + '. Cancel anytime in Google Play.')
       : tt('pw.discLine', { n: o && o.trial ? o.trial.days : 7, price, per }, 'Free for ' + (o && o.trial ? o.trial.days : 7) + ' days, then ' + price + '/' + per + '. Cancel anytime in Google Play.');
+    if (o && o.intro && o.intro.length) {
+      const intro = o.intro.map(introText).join(', then ');
+      line = o.trial
+        ? tt('pw.discIntroTrial', { n: o.trial.days, intro, price, per }, 'Free for ' + o.trial.days + ' days, then ' + intro + ', then ' + price + '/' + per + '. Cancel anytime in Google Play.')
+        : tt('pw.discIntro', { intro, price, per }, intro + ', then ' + price + '/' + per + '. Cancel anytime in Google Play.');
+    }
     const renew = tt('pw.discRenew', null, 'Payment is charged to your Google Play account. Unless cancelled before the trial ends, the subscription starts automatically and renews until you cancel in Google Play > Payments & subscriptions.');
     return esc2(line) + '<br>' + esc2(renew);
   }

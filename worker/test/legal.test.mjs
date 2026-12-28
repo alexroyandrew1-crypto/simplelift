@@ -16,6 +16,17 @@ ok(!/provided free|Simple Lift is free/.test(t), 'terms no longer say the app is
 const pr = (await get('/privacy')).t; ok(/does not store or log it/.test(pr) && /simpleliftsupport@gmail\.com/.test(pr) && !/alexroyandrew1@gmail/.test(pr), 'privacy kept, support contact');
 ok(/Cloudflare \(Workers AI\)/.test(pr) && /does <strong>not<\/strong> cancel|does not cancel a Google Play subscription/.test(pr) && /Shared plan links/.test(pr) && !/is free/.test(pr), 'privacy: AI providers, subscription note, shared links, not free');
 const app = fs.readFileSync(appLegalPath(), 'utf8'); const L = JSON.parse(app.slice(app.indexOf('{'), app.lastIndexOf('}') + 1));
+for (const [name, page] of [['/privacy', pr], ['/terms', t]]) {
+  ok(!/free app|free workout|completely free|free to use|provided free|Simple Lift is free|no cost/i.test(page), name + ': no free-app wording');
+  ok(/paid subscription/.test(page) && /free trial/i.test(page), name + ': paid subscription and free trial');
+}
+ok(/7-day free trial/.test(pr) && /automatically becomes a paid subscription/.test(pr), '/privacy describes the 7-day free trial and automatic paid conversion');
+const staticPath = path.join(dir, '..', '..', 'privacy.html');
+const staticPrivacy = fs.existsSync(staticPath) ? fs.readFileSync(staticPath, 'utf8') : '';
+const privacyDoc = L.docs.privacy;
+ok(staticPrivacy.includes(privacyDoc) && pr.includes(privacyDoc), 'static privacy.html matches the app and Worker privacy policy');
+ok(!/href="\/(terms|health|privacy)"/.test(staticPrivacy) && /href="delete\.html"/.test(staticPrivacy), 'static privacy.html uses links that work under the GitHub Pages path');
+ok(fs.readFileSync(path.join(dir, '..', '..', 'sw.js'), 'utf8').includes("'privacy.html'"), 'service worker serves static privacy.html instead of falling back to index.html');
 ok(t.includes(L.docs.terms.slice(0, 300)) && pr.includes(L.docs.privacy.slice(0, 200)), 'Worker text matches the app');
 ok(/at least 18 years old/.test(t) && !/13 years|guardian|age of majority/.test(t), 'terms: 18+ only, no 13+/guardian wording');
 ok(/aged 18 and over/.test(pr) && !/under 13/.test(pr), 'privacy: 18+ only');
