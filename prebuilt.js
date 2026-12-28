@@ -274,14 +274,16 @@ ACT.pbNextWeek = () => { PB.S.week++; PB.S.ai = null; render(); };
 function pbGate() { return typeof Paywall !== 'undefined' && Paywall && Paywall.gateSave(); }
 function pbStartPlan(plan) {
   if (pbGate()) return false;
-  Store.upsertPlan(plan); Store.setActive(plan.id);
-  toast(t('ed.saved')); stack = []; go('home', {}, false); return true;
+  return withPlanSwitchConfirm(plan.id, () => {
+    Store.upsertPlan(plan); Store.setActive(plan.id);
+    toast(t('ed.saved')); stack = []; go('home', {}, false); return true;
+  });
 }
 ACT.pbStart = () => {
   const w = PB.work(); if (!w) return;
   const plan = Prebuilt.toPlan(w.meta, PB.S.week);
   if (w.edits) { plan.days = clone(w.edits.days); plan.name = w.edits.name || plan.name; plan.pb.sig = null; plan.pb.custom = true; }
-  pbStartPlan(plan);
+  return pbStartPlan(plan);
 };
 // Edit by hand before starting: open the existing plan editor with this plan as a new draft (saving it goes through the paywall as usual).
 ACT.pbEdit = () => {

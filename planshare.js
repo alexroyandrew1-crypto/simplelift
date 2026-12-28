@@ -96,9 +96,13 @@ const PlanShare = (() => {
     if (R.state !== 'ready' || !R.plan) return;
     if (typeof Paywall !== 'undefined' && Paywall && Paywall.gateSave()) return; // not subscribed: the trial paywall, same as saving any new plan
     const p = toStorePlan(R.plan);
-    Store.upsertPlan(p);
-    toast(tt('ps.added', { name: p.name }, 'Added "' + p.name + '" to your plans'));
-    R.state = 'idle'; stack = []; go('plans', {}, false);
+    // Importing normally only adds the plan; activating it later goes through ACT.activate.
+    const addPlan = discarded => {
+      Store.upsertPlan(p);
+      toast(tt('ps.added', { name: p.name }, 'Added "' + p.name + '" to your plans'));
+      R.state = 'idle'; stack = []; go(discarded ? 'home' : 'plans', {}, false);
+    };
+    return db().activePlanId ? addPlan(false) : withPlanSwitchConfirm(p.id, addPlan);
   }
   function start() {
     const id = idFromUrl(location.href);

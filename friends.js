@@ -357,9 +357,12 @@ const Friends = (() => {
     const f = S.prof[id]; if (!f || !f.plan) return;
     if (typeof Paywall !== 'undefined' && Paywall && Paywall.gateSave()) return; // same paywall rule as saving any new plan
     const p = PlanShare.toStorePlan(f.plan);
-    Store.upsertPlan(p);
-    toast(tt('ps.added', { name: p.name }, 'Added "' + p.name + '" to your plans'));
-    stack = []; go('plans', {}, false);
+    const addPlan = discarded => {
+      Store.upsertPlan(p);
+      toast(tt('ps.added', { name: p.name }, 'Added "' + p.name + '" to your plans'));
+      stack = []; go(discarded ? 'home' : 'plans', {}, false);
+    };
+    return db().activePlanId ? addPlan(false) : withPlanSwitchConfirm(p.id, addPlan);
   }
   async function shareInvite() {
     const d = S.data; if (!d || !d.profile) return;

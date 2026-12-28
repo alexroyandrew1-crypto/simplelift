@@ -10,9 +10,18 @@ const ACT={
  goPlans:()=>tab('plans'),goToday:()=>tab('home'),goHistory:()=>tab('history'),goSettings:()=>tab('settings'),
  newPlan:()=>{openDraft(blankPlan());draft._new=1;go('editor')},
  edit:b=>{openDraft(clone(Store.plan(b.dataset.id)));go('editor')},
- dup:b=>{const p=clone(Store.plan(b.dataset.id));p.id=Store.uid();p.name=t('plans.copyName',{name:p.name});p.days.forEach(d=>{d.id=Store.uid()});Store.upsertPlan(p);toast(t('plans.copied'));render()},
- activate:b=>{Store.setActive(b.dataset.id);toast(t('plans.following'));render()},
- delPlan:async b=>{const p=Store.plan(b.dataset.id);if(await ask(t('plans.delQ'),t('plans.delMsg',{name:p?p.name:''}),t('plans.del'),'bad')){Store.deletePlan(b.dataset.id);toast(t('plans.deleted'));render()}},
+ dup:b=>{const p=clone(Store.plan(b.dataset.id));p.id=Store.uid();p.name=t('plans.copyName',{name:p.name});p.days.forEach(d=>{d.id=Store.uid()});
+   const save=discarded=>{Store.upsertPlan(p);toast(t('plans.copied'));if(discarded){stack=[];go('home',{},false)}else render()};
+   return db().activePlanId?save(false):withPlanSwitchConfirm(p.id,save)},
+ activate:b=>{const id=b.dataset.id;if(!Store.plan(id))return;
+   return withPlanSwitchConfirm(id,discarded=>{if(!Store.plan(id))return;Store.setActive(id);toast(t('plans.following'));
+    if(discarded){stack=[];go('home',{},false)}else render()})},
+ delPlan:async b=>{const id=b.dataset.id,p=Store.plan(id);if(await ask(t('plans.delQ'),t('plans.delMsg',{name:p?p.name:''}),t('plans.del'),'bad')){
+   const deletingActive=db().activePlanId===id,a=db().active;
+   const next=deletingActive?(db().plans.find(x=>x.id!==id)?.id||null):db().activePlanId;
+   let discarded=false;
+   if(a&&(deletingActive||a.planId===id)&&a.planId!==next){if(!await confirmSwitchPlan(next))return;discarded=true}
+   Store.deletePlan(id);toast(t('plans.deleted'));if(discarded){stack=[];go('home',{},false)}else render()}},
  openDay:b=>go('day',{i:+b.dataset.i}),
  dayUp:b=>{swap(draft.days,+b.dataset.i,+b.dataset.i-1);render()},dayDown:b=>{swap(draft.days,+b.dataset.i,+b.dataset.i+1);render()},
  addDay:()=>{draft.days.push({id:Store.uid(),name:t('dayN',{n:draft.days.filter(d=>!d.rest).length+1}),rest:false,exercises:[newEx()]});go('day',{i:draft.days.length-1})},
@@ -32,8 +41,13 @@ const ACT={
    draft._tpl=Object.assign(tplOf(draft),{style:v});draft._tplOpen=1;render();toast(t('tpl.repsDone',{n}))},
  savePlan:()=>{if(typeof Paywall!=='undefined'&&Paywall&&Paywall.gateSave())return;if(!draft.name.trim())draft.name=t('ed.namePh');tidyDays(draft);draft.schedule=autoSchedule(draft);draft.days.forEach(d=>d.exercises=d.exercises.filter(e=>e.name.trim()));autoRests(draft);
    if(!draft.days.length){toast(t('ed.oneDay'));return}
+   const d=draft,commit=()=>{
    const isNew=draft._new;if(draft._flow){flowSet(draft._flow==='ai'?{ai:null,at:null}:{paste:null,at:null});if(draft._flow==='ai')ai=null}delete draft._flow;delete draft._new;delete draft._issues;delete draft._cr;delete draft._ai;delete draft._tpl;delete draft._tplDone;delete draft._tplOpen;if(draft._planChat){delete draft._planChat;planChat=null}Store.upsertPlan(draft);if(isNew)Store.setActive(draft.id);draftSnap=snap(draft);
-   toast(t('ed.saved'));stack=[];go(isNew?'home':'plans',{},false)},
+   toast(t('ed.saved'));stack=[];go(isNew?'home':'plans',{},false)
+   };
+   if(!d._new&&db().activePlanId)return commit();
+   return withPlanSwitchConfirm(d.id,()=>{if(draft!==d)return;commit()});
+ },
  toggleRest:()=>{const d=draft.days[route.p.i];d.rest=!d.rest;if(!d.rest) if(!d.exercises.length)d.exercises.push(newEx());render()},
  exAdd:()=>{draft.days[route.p.i].exercises.push(newEx());render();const ins=document.querySelectorAll('[data-ac]');ins[ins.length-1]?.focus()},
  exDel:b=>{draft.days[route.p.i].exercises.splice(+b.dataset.j,1);render()},
@@ -625,7 +639,9 @@ Object.assign(ACT,{
  pcStart:()=>{
   const c=pcState();if(!c.plan||c.busy||c.edit)return;
   const p=clone(c.plan);tidyDays(p);autoRests(p);
-  if(pbStartPlan(p))planChat=null;
+  const started=pbStartPlan(p);
+  const done=ok=>{if(ok&&planChat===c)planChat=null;return ok};
+  return started&&typeof started.then==='function'?started.then(done):done(started);
  },
  pcHand:()=>{
   const c=pcState();if(!c.plan||c.busy||c.edit)return;

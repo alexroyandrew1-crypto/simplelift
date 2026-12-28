@@ -273,6 +273,29 @@ async function startWorkout(i){
 // Finish, discard and sign-out all go through here so a later sync cannot revive the session.
 function endSession(){markSessionCleared();stopTimer();if(db().active){db().active=null;Store.save()}
   if(typeof Sync!=='undefined'&&Sync.on())Sync.now()} // push active:cleared + history immediately so a second device cannot revive this session
+// Switching to another plan discards an unfinished workout only after the user confirms.
+let planSwitchDialog=null;
+function needsPlanSwitchConfirm(nextPlanId){const a=db().active;return !!a&&a.planId!==nextPlanId}
+async function confirmSwitchPlan(nextPlanId){
+  if(!needsPlanSwitchConfirm(nextPlanId))return true;
+  if(planSwitchDialog&&planSwitchDialog.isConnected)return false;
+  const a=db().active,id=a.id,owner=db();
+  const answer=ask(t('plans.switchQ'),t('plans.switchMsg',{day:a.dayName||a.planName||''}),t('plans.switchDiscard'),'bad',t('plans.switchKeep'));
+  const dialog=document.querySelector('.sheet-bg');planSwitchDialog=dialog;
+  try{
+    if(!await answer)return false;
+    // Do not discard a different workout that arrived through sync while the dialog was open.
+    if(db()!==owner||(db().active&&db().active.id!==id))return false;
+    if(typeof Live!=='undefined')Live.drop();
+    endSession();
+    return true;
+  }finally{if(planSwitchDialog===dialog)planSwitchDialog=null}
+}
+// Keep switches that need no warning synchronous.
+function withPlanSwitchConfirm(nextPlanId,proceed,cancelled=false){
+  if(!needsPlanSwitchConfirm(nextPlanId))return proceed(false);
+  return confirmSwitchPlan(nextPlanId).then(ok=>ok?proceed(true):cancelled);
+}
 // Mark every unticked set done. A blank weight takes the previous set's weight if that one was filled in; otherwise it stays blank (saved as 0). Blank reps take the rep target.
 function fillRemaining(a){const pl=Store.plan(a.planId),day=pl&&pl.days[a.dayIndex];
   a.exercises.forEach(le=>{const pe=day&&day.exercises.find(e=>e.name===le.name);
