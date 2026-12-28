@@ -273,12 +273,14 @@ async function main() {
   await p.close();
 
   // ===== 6. Continue with Google on Android (fake plugin) =====
+  WENV.GOOGLE_CLIENT_IDS = '322886867106-hrhiqhtase72g6n9tu45tq9eku45mcul.apps.googleusercontent.com';
   p = await open({ native: true, subscribed: true, google: { idToken: 'fake-token' } });
   await acceptTerms(p);
   await realTap(p, '#siGoogle', 'Continue with Google');
   await sleep(500);
   const calls = await p.evaluate(() => window.__googleCalls);
   check(calls.length === 1, 'Continue with Google calls the Android GoogleSignIn plugin');
+  check(calls[0] && calls[0].serverClientId === WENV.GOOGLE_CLIENT_IDS, 'Android GoogleSignIn plugin receives the configured web client id');
   check((await state(p)).gate && /could not be verified|not set up/i.test(await p.$eval('#siMsg', e => e.textContent).catch(() => '')), 'a Google token the server cannot verify does not sign in');
   await p.close();
 

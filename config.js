@@ -29,7 +29,7 @@ const SHARE_BASE='';
 // or email + password with a 6-digit emailed code) before using the app. Existing signed-in users stay signed in.
 const SIGNIN_REQUIRED=true;
 // Web client ID for Google sign-in (the OAuth "Web application" client, also used as the Android server client id).
-// Empty = the app asks the server (GET /auth/config, Worker var GOOGLE_CLIENT_IDS). Not a secret.
-const GOOGLE_WEB_CLIENT_ID='';
+// Must match the Worker var GOOGLE_CLIENT_IDS. Empty = the app asks the server (GET /auth/config). Not a secret.
+const GOOGLE_WEB_CLIENT_ID='322886867106-hrhiqhtase72g6n9tu45tq9eku45mcul.apps.googleusercontent.com';
 // Build-time flag for sideloaded test APKs ONLY. Must stay false in production; never read from URL or storage.
 const TEST_BUILD=false;

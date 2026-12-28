@@ -8,7 +8,7 @@ Everyone pays: there is no allowlist or comp account.
 
 ## What Alex chose (Dec 25, 2026)
 - Whole app paid. 7-day free trial that turns into a paid subscription unless cancelled.
-- Monthly or yearly. Current price idea: **CA$2 / month** and **CA$10 / year**. These prices live only in Play
+- Monthly or yearly. Current prices: **CA$3.99 / month** and **CA$24.99 / year**. These prices live only in Play
   Console; the app always shows the prices Google Play returns (`queryProductDetails`), never hardcoded ones.
 - New users go through onboarding and the plan questions and see their matching plan first. The paywall
   ("Start your 7-day free trial to unlock this plan") appears when they save/use that plan, and everything
@@ -22,9 +22,9 @@ Everyone pays: there is no allowlist or comp account.
    - Product ID: `simplelift_pro` (must match `BILLING_PRODUCT_ID` in `config.js` and `BILLING_PRODUCT_ID` in `worker/wrangler.toml`).
    - Name: e.g. "Simple Lift".
 3. **Base plan: monthly.** Add base plan, ID `monthly`, auto-renewing, billing period **Monthly**. Set the price
-   (idea: CA$2.00) for Canada and the other countries, then activate the base plan.
+   (CA$3.99) for Canada and the other countries, then activate the base plan.
 4. **Base plan: yearly.** Add base plan, ID `yearly`, auto-renewing, billing period **Yearly**. Set the price
-   (idea: CA$10.00), then activate.
+   (CA$24.99), then activate.
 5. **Free-trial offer on monthly.** On the monthly base plan > Add offer, ID `trial7` (any ID containing "trial"
    lets the server label it as a trial), eligibility **New customer acquisition: never had this subscription**,
    phase: **Free trial, 7 days**. Activate the offer.

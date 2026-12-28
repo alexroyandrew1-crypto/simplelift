@@ -105,7 +105,9 @@ const SignIn = (() => {
   async function mountGis() {
     const box = document.getElementById('siGis'); if (!box || S.gisReady) return;
     try {
-      await loadGis();
+      await Promise.all([loadGis(), loadCfg()]);
+      if (!clientId() || (S.cfg && !S.cfg.failed && S.cfg.google === false)) return;
+      if (document.getElementById('siGis') !== box || S.gisReady) return;
       google.accounts.id.initialize({ client_id: clientId(), callback: r => { if (r && r.credential) finishGoogle(r.credential); } });
       box.hidden = false; box.innerHTML = '';
       google.accounts.id.renderButton(box, { theme: 'filled_black', size: 'large', text: 'continue_with', shape: 'pill', width: 300 });
@@ -131,6 +133,7 @@ const SignIn = (() => {
       S.err = '';
       const P = plugin();
       await loadCfg();
+      if (S.cfg && !S.cfg.failed && S.cfg.google === false) { fail(tt('sy.google_not_configured', null, 'Google sign-in is not set up yet. Use email for now.')); return; }
       if (!clientId() && !(native() && P && !(S.cfg && S.cfg.failed))) { fail(tt('sy.google_not_configured', null, 'Google sign-in is not set up yet. Use email for now.')); return; }
       if (native()) {
         if (!P) { fail(tt('si.googleUpdate', null, 'Google sign-in needs the latest app version. Use email for now.')); return; }

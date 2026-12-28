@@ -57,3 +57,5 @@ database_id = "f3166958-f537-43ef-a3a4-3ad0e2a2bfdd"
 BILLING_ENABLED = "false"
 GOOGLE_PACKAGE_NAME = "app.simplelift"
 BILLING_PRODUCT_ID = "simplelift_pro"
+# Public OAuth Web application client ID for Google sign-in (not a secret).
+GOOGLE_CLIENT_IDS = "322886867106-hrhiqhtase72g6n9tu45tq9eku45mcul.apps.googleusercontent.com"
