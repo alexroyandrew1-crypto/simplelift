@@ -9,12 +9,21 @@ const get = async p => { const r = await W.fetch(new Request('https://a' + p), e
 for (const [p, re] of [['/terms', /Terms of Use/], ['/health', /Health &amp; Safety Disclaimer/], ['/privacy', /Privacy Policy/]]) {
   const r = await get(p); ok(r.s === 200 && re.test(r.t) && /text\/html/.test(r.h.get('Content-Type')) && /default-src 'none'/.test(r.h.get('Content-Security-Policy')), p + ' served as HTML with strict CSP'); }
 const t = (await get('/terms')).t;
-for (const re of [/not a medical device/, /assume all risks, known and unknown/, /death/, /release, waive and forever discharge/, /"as is"/, /maximum extent permitted by law/, /indemnify/, /18 years old/, /British Columbia/, /non-refundable/, /xAI/, /Garmin/, /simpleliftsupport@gmail\.com/, /Version 2026-12-25/, /mental health/i, /9-8-8/, /CAD \$50/, /shared by other users/, /continue to apply/, /discontinue/i, /does not cancel your subscription|does <strong>not<\/strong> cancel|Deleting your Simple Lift account or uninstalling the App does not cancel/, /Google Play/, /Friends/, /personal, non-exclusive, non-transferable/, /survive|continue to apply/, /Events beyond our control/, /pre-existing/, /rate-capped/, /do not guarantee that the App or any feature will be available/, /handled under Google Play's refund policy/])
+for (const re of [/not a medical device/, /assume all risks, known and unknown/, /death/, /release, waive and forever discharge/, /"as is"/, /maximum extent permitted by law/, /indemnify/, /18 years old/, /British Columbia/, /non-refundable/, /xAI/, /Garmin/, /simpleliftsupport@gmail\.com/, /Version 2026-12-28/, /mental health/i, /9-8-8/, /CAD \$50/, /shared by other users/, /continue to apply/, /discontinue/i, /does not cancel your subscription|does <strong>not<\/strong> cancel|Deleting your Simple Lift account or uninstalling the App does not cancel/, /Google Play/, /Friends/, /personal, non-exclusive, non-transferable/, /survive|continue to apply/, /Events beyond our control/, /pre-existing/, /rate-capped/, /do not guarantee that the App or any feature will be available/, /handled under Google Play's refund policy/])
   ok(re.test(t), 'terms contain ' + re);
+ok(!/If we offer Friends/.test(t), 'terms describe Friends as a live feature');
+ok(/Cloudflare D1/.test(t) && /encrypts/.test(t), 'terms describe progress-photo storage as Cloudflare D1 encryption at rest');
 const h = (await get('/health')).t; ok(/pregnant/.test(h) && /physician/.test(h) && /Stop exercising immediately/.test(h) && /9-8-8/.test(h) && /not a mental health service/.test(h), 'health: physician, pregnancy, stop, mental health');
 ok(!/provided free|Simple Lift is free/.test(t), 'terms no longer say the app is free');
 const pr = (await get('/privacy')).t; ok(/does not store or log it/.test(pr) && /simpleliftsupport@gmail\.com/.test(pr) && !/alexroyandrew1@gmail/.test(pr), 'privacy kept, support contact');
 ok(/Cloudflare \(Workers AI\)/.test(pr) && /does <strong>not<\/strong> cancel|does not cancel a Google Play subscription/.test(pr) && /Shared plan links/.test(pr) && !/is free/.test(pr), 'privacy: AI providers, subscription note, shared links, not free');
+ok(/Version 2026-12-28/.test(pr) && /December 28, 2026/.test(pr), 'privacy version date is 2026-12-28');
+ok(/Continue with Google/.test(pr) && /Google receives/.test(pr) && !/If we add "Continue with Google"/.test(pr), 'privacy describes Google Sign-In as live');
+ok(/<h2>Friends<\/h2>/.test(pr) && /time-zone offset/.test(pr) && /display name/.test(pr) && /friend code/.test(pr) && !/Friends \(if offered\)/.test(pr) && !/before Friends launches/.test(pr), 'privacy describes live Friends data, including time-zone offset');
+ok(/6,000 characters/.test(pr) && /90 days/.test(pr) && /AI content/.test(pr), 'privacy discloses stored AI reports and a 90-day retention period');
+ok(/Cloudflare D1/.test(pr) && /encrypts D1/.test(pr) && !/encrypted in transit \(HTTPS\) and at rest/.test(pr), 'privacy describes D1 infrastructure encryption at rest');
+ok(/does not read heart rate/.test(pr), 'privacy still says the Galaxy Watch app does not read heart rate');
+ok(/do not have a password/.test(pr) && /type DELETE/.test(pr), 'privacy explains deletion for Google-only accounts');
 const app = fs.readFileSync(appLegalPath(), 'utf8'); const L = JSON.parse(app.slice(app.indexOf('{'), app.lastIndexOf('}') + 1));
 for (const [name, page] of [['/privacy', pr], ['/terms', t]]) {
   ok(!/free app|free workout|completely free|free to use|provided free|Simple Lift is free|no cost/i.test(page), name + ': no free-app wording');
@@ -27,6 +36,14 @@ const privacyDoc = L.docs.privacy;
 ok(staticPrivacy.includes(privacyDoc) && pr.includes(privacyDoc), 'static privacy.html matches the app and Worker privacy policy');
 ok(!/href="\/(terms|health|privacy)"/.test(staticPrivacy) && /href="delete\.html"/.test(staticPrivacy), 'static privacy.html uses links that work under the GitHub Pages path');
 ok(fs.readFileSync(path.join(dir, '..', '..', 'sw.js'), 'utf8').includes("'privacy.html'"), 'service worker serves static privacy.html instead of falling back to index.html');
+const del = fs.readFileSync(path.join(dir, '..', '..', 'delete.html'), 'utf8');
+ok(/Friends/.test(del) && /AI content report/.test(del), 'delete.html lists Friends data and AI reports');
+ok(/Cloudflare Workers AI/.test(del) && /xAI/.test(del), 'delete.html names Cloudflare Workers AI and xAI');
+ok(/Continue with Google/.test(del) && /do not have a password|no password|without a password/.test(del), 'delete.html explains Google-only deletion');
+ok(/does <strong>not<\/strong> cancel a Google Play subscription/.test(del), 'delete.html still says deletion does not cancel the subscription');
+const wearManifest = fs.readFileSync(path.join(dir, '..', '..', 'wear/app/src/main/AndroidManifest.xml'), 'utf8');
+ok(!/BODY_SENSORS/.test(wearManifest), 'Wear manifest no longer declares BODY_SENSORS');
+ok(!fs.existsSync(path.join(dir, '..', '..', 'wear/app/src/main/kotlin/app/simplelift/wear/data/HeartRate.kt')), 'Wear HeartRate.kt is gone');
 ok(t.includes(L.docs.terms.slice(0, 300)) && pr.includes(L.docs.privacy.slice(0, 200)), 'Worker text matches the app');
 ok(/at least 18 years old/.test(t) && !/13 years|guardian|age of majority/.test(t), 'terms: 18+ only, no 13+/guardian wording');
 ok(/aged 18 and over/.test(pr) && !/under 13/.test(pr), 'privacy: 18+ only');

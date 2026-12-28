@@ -835,6 +835,7 @@ I18N.add('it',{
 "lg.f1": "Registra ogni serie in pochi secondi",
 "lg.f2": "Schede adatte alla tua palestra",
 "lg.f3": "Orologio e IA, quando vuoi",
+"lg.f3.nw": "Piani IA, quando vuoi",
 "lg.review": "Leggi termini e privacy",
 "lg.langPill": "{name} · cambia in Impostazioni",
 "lg.signupNote": "Creando un account accetti i Termini d'uso, l'Informativa sulla privacy e l'Avvertenza sulla salute.",

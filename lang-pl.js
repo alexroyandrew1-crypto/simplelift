@@ -877,6 +877,7 @@ I18N.add('pl',{
 "lg.f1": "Zapisz każdą serię w kilka sekund",
 "lg.f2": "Plany dopasowane do Twojej siłowni",
 "lg.f3": "Zegarek i AI, kiedy chcesz",
+"lg.f3.nw": "Plany AI, kiedy chcesz",
 "lg.review": "Przejrzyj warunki i prywatność",
 "lg.langPill": "{name} · zmień w Ustawieniach",
 "lg.signupNote": "Tworząc konto, akceptujesz Warunki korzystania, Politykę prywatności i Zastrzeżenie zdrowotne.",

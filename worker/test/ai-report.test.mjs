@@ -70,5 +70,9 @@ ok(r.s === 200 && last.note.length === 1000 && last.input.length === 6000 && las
 
 const before = rows().length;
 ok(before === 15, 'rejected reports were not stored (' + before + ' rows)');
+
+sdb.run('UPDATE ai_reports SET created=? WHERE id=?', [Date.now() - 91 * 864e5, all[0].id]);
+r = await post({ reason: 'other', note: 'fresh' }, { ip: '10.9.0.1' });
+ok(r.s === 200 && !rows().some(x => x.id === all[0].id), 'reports older than 90 days are deleted');
 console.log(fail ? fail + ' failed' : 'ai-report: all ' + n + ' checks passed');
 process.exit(fail ? 1 : 0);

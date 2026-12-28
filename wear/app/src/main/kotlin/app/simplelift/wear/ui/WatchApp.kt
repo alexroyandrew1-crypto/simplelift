@@ -2,12 +2,8 @@ package app.simplelift.wear.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import app.simplelift.wear.EditField
 import app.simplelift.wear.Screen
 import app.simplelift.wear.UiState
 
@@ -49,10 +45,6 @@ fun WatchApp(ui: UiState, act: AppActions) {
                 }
                 Screen.Done -> DoneScreen(session?.title ?: "Workout", ui.syncNote, act.onPlans)
                 Screen.Settings -> SettingsScreen(ui.autoOn, act.onToggleAuto, act.onUnpair, act.onBackFromSettings)
-            }
-            val bpm = ui.bpm
-            if (ui.screen == Screen.Workout && ui.showHr && bpm != null && ui.edit == EditField.None) {
-                HeartChip(bpm, Modifier.align(Alignment.TopCenter).padding(top = 15.dp))
             }
         }
     }

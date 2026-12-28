@@ -835,6 +835,7 @@ I18N.add('tr',{
 "lg.f1": "Her seti saniyeler içinde kaydet",
 "lg.f2": "Salonuna uygun planlar",
 "lg.f3": "İstediğinde saat ve yapay zekâ",
+"lg.f3.nw": "İstediğinde yapay zekâ planları",
 "lg.review": "Şartları ve gizliliği incele",
 "lg.langPill": "{name} · Ayarlar'dan değiştir",
 "lg.signupNote": "Hesap oluşturarak Kullanım Koşulları'nı, Gizlilik Politikası'nı ve Sağlık Uyarısı'nı kabul edersin.",

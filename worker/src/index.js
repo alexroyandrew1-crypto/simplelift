@@ -23,7 +23,7 @@ import { validateAndFixPlan, inferContextFromChat, buildRetryMessage } from './p
 import { workersAiOn, providerMode, cfRun, coercePlan, parseJsonLoose, checkPlanShape, neuronsFor, neuronsToMicros, estimateUsage, isNeuronLimitError, cfDailyNeuronLimit, cfModel } from './workers-ai.js';
 import { googleVerify } from './play-billing.js';
 import { createShare, readShare, sharePage, assetLinks } from './plan-share.js';
-import { saveReport } from './ai-report.js';
+import { saveReport, deleteUserReports, purgeOldReports } from './ai-report.js';
 import { LIVE_MAX_BODY, validateSnap, saveSnap, readSnap, readCheckMode, readAutoDetect, normMode, serverNow } from './live-routes.js';
 import { watchPlanRoutes, activeDayExact } from './watch-plans.js';
 import { verifyGoogleIdToken, googleClientIds } from './google-signin.js';
@@ -714,9 +714,10 @@ const routes = {
     return { ok: true, token: await newToken(env, u.id, 'web'), email: u.email, verified: true };
   },
   // Permanently delete the signed-in account and everything stored for it. Needs a valid web session, the current
-  // password, and the typed confirmation "DELETE". Rows removed: users, tokens (web + watch), data, pairs, results, codes,
-  // ai_usage, admin_log, live_session, watch_settings, and pair_requests claimed by this user.
-  // Kept: anonymous global AI counters and spend, and IP rate-limit rows that are not keyed by the account.
+  // password (unless the account is Google-only), and the typed confirmation "DELETE". Rows removed: users, tokens
+  // (web + watch), data, pairs, results, codes, ai_usage, admin_log, live_session, watch_settings, pair_requests claimed
+  // by this user, Friends data, progress photos, and AI content reports tied to the account. Reports filed about the
+  // deleted user are anonymized. Kept: anonymous global AI counters and spend, and IP rate-limit rows.
   'POST /auth/delete-account': async (req, env) => {
     await rateLimit(env, req, 'delacct');
     const a = await auth(req, env, 'web');
@@ -736,8 +737,10 @@ const routes = {
     await deleteIfPresent(env, 'DELETE FROM pair_requests WHERE claimed_user_id=?', id);
     await deleteIfPresent(env, 'DELETE FROM live_session WHERE user_id=?', id);
     await deleteIfPresent(env, 'DELETE FROM watch_settings WHERE user_id=?', id);
-    await deleteFriendsData(env, id); // Friends: profile, links, blocks, events, fist bumps, reports by this user
+    await deleteFriendsData(env, id); // Friends: profile, links, blocks, events, fist bumps, reports by this user; reports about this user are anonymized
     await deleteUserPhotos(env, id); // v52: progress photos and their deletion markers
+    await deleteUserReports(env, id); // AI content reports filed by this user
+    await purgeOldReports(env, now());
     await env.DB.prepare('DELETE FROM ai_usage WHERE user_id IN (?,?)').bind(planChatKey(id, 'chat'), planChatKey(id, 'build')).run();
     await env.DB.batch(['tokens', 'data', 'pairs', 'results', 'codes', 'ai_usage', 'admin_log', 'users'].map(t =>
       env.DB.prepare(t === 'users' ? 'DELETE FROM users WHERE id=?' : `DELETE FROM ${t} WHERE user_id=?`).bind(id)));

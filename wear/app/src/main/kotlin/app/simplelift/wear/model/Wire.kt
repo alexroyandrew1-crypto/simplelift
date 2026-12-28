@@ -262,11 +262,3 @@ sealed interface Incoming {
     data class Settings(val settings: WatchSettings) : Incoming
     data class Snap(val snap: WireSnap) : Incoming
 }
-
-/** Hide the heart-rate chip when Health Services has no usable reading. */
-fun displayBpm(value: Double?): Int? {
-    if (value == null || value.isNaN()) return null
-    val bpm = value.toInt()
-    if (bpm <= 0 || bpm > 250) return null
-    return bpm
-}
