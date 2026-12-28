@@ -140,24 +140,19 @@ function accountCard(){if(typeof API_URL!=='string'||!API_URL)return '';const a=
   if(a.verified===false)return `<div class="card"><h3>${t('title.account')}</h3><div class="acct-email">${esc(a.email||'')}</div><div class="mut">⚠ ${tw('acc.unverified')}</div>
   <div class="row wrap mt2"><button class="btn sm acc" data-act="account" data-mode="verify">${t('acc.enterCode')}</button><button class="btn sm" data-act="acOut">${t('ac.signOut')}</button><button class="btn sm bad" data-act="delAcct">${t('acc.del')}</button></div></div>`;
   const wifi=!!db().settings.syncWifiOnly;
-  return `<div class="card" id="acctCard"><h3>${t('title.account')}</h3><div class="acct-email">${esc(a.email||'')}</div><div class="sync-line ${syncClass()}" id="syncStatus">${esc(Sync.status())}</div>
-  <div class="mut">${t('net.thisPhone',{v:esc(linkLabel())})}</div>
-  <button class="btn full" data-act="syncNow">${t('acc.syncNow')}</button>
+  return `<div class="card" id="acctCard"><h3>${t('title.account')}</h3><div class="acct-email">${esc(a.email||'')}</div>
+  <button class="btn full mt2" data-act="syncNow">${t('acc.syncNow')}</button>
   <div class="between mt3"><div class="grow"><b>${t('acc.wifiOnly')}</b><div class="mut">${tw('acc.wifiOnlyHint')}</div></div><button class="chip ${wifi?'on':''}" data-act="wifiOnly" aria-pressed="${wifi}">${wifi?t('on'):t('off')}</button></div>
+  <div class="sync-line ${syncClass()} mt2" id="syncStatus" role="status">${esc(Sync.status())}</div>
+  <div class="mut" id="netThisPhone">${t('net.thisPhone',{v:esc(linkLabel())})}</div>
   <div class="mut mt2">${t('acc.syncHint')}</div>
   <div class="row wrap mt2"><button class="btn sm" data-act="acOut">${t('ac.signOut')}</button></div>
   <button class="btn sm bad mt3" data-act="delAcct">${t('acc.del')}…</button></div>`}
-function updateNet(){const bar=$('#netbar'),dot=$('#netdot');if(!bar||!dot)return;
-  const n=typeof netInfo==='function'?netInfo():{on:navigator.onLine!==false,kind:'unknown'};
-  const a=(typeof Sync!=='undefined'&&Sync.a)||{};
-  let mode='',title='',body='';
-  if(!n.on){mode='off';title=t('net.offlineTitle');body=tw('net.offlineBody')}
-  else if(a.token&&a.held==='wifi'){mode='wait';title=t('net.wifiTitle');body=t('net.wifiBody')}
-  else if(a.token&&a.err&&a.held!=='wifi'){mode='err';title=t('net.errTitle');body=String(a.err).replace(/^⚠\s*/,'')}
-  bar.className='netbar'+(mode?' '+mode:'');bar.hidden=!mode;
-  bar.innerHTML=mode?`<b>${esc(title)}</b><span>${esc(body)}</span>`:'';
-  dot.hidden=true;dot.className='netdot '+(!n.on?'off':n.kind==='cell'?'cell':'on');
-  dot.setAttribute('title',linkLabel());dot.setAttribute('aria-label',linkLabel())}
+function updateNet(){const bar=$('#netbar');if(!bar)return;
+  // v52: the top offline / waiting-for-Wi-Fi / couldn't-sync banner is no longer shown, and the header connection
+  // dot (#netdot) is removed. Offline state and failed background syncs stay silent; the status is still kept in
+  // Sync.a and shown inline in Settings > Account, next to the Sync on Wi-Fi only toggle.
+  bar.className='netbar';bar.hidden=true;bar.innerHTML=''}
 // Gentle backup reminder: only without an account, only once workouts exist, at most every 14 days, dismissible.
 const NAG_MS=14*864e5;
 function backupNag(){const s=db().settings,h=db().history;if(Sync.a.token||!h.length)return'';

@@ -90,7 +90,7 @@ async function main() {
     check(st.dot === 'none', 'the header online dot is hidden (' + st.dot + ')');
     await shot(page, 'after-today');
     await page.setOfflineMode(true); await page.evaluate(() => window.dispatchEvent(new Event('offline'))); await sleep(300);
-    check(await page.evaluate(() => { const b = document.querySelector('#netbar'); return !!b && !b.hidden && /no connection/i.test(b.textContent); }), 'the offline banner still shows when offline');
+    check(await page.evaluate(() => { const b = document.querySelector('#netbar'); return !!b && (b.hidden || getComputedStyle(b).display === 'none') && !/no connection/i.test(document.querySelector('#top').innerText); }), 'the offline banner stays hidden when offline (sync runs in the background)');
     await shot(page, 'after-offline-today');
     await page.setOfflineMode(false); await page.evaluate(() => window.dispatchEvent(new Event('online'))); await sleep(200);
 
