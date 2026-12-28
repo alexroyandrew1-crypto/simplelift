@@ -143,6 +143,7 @@ function render(){
   }else if(planShare)planShare.remove();
   const root=v==='watch'&&db().active?'home':ROOT[v];
   document.querySelectorAll('#tabs button').forEach(b=>{const on=b.dataset.tab===root;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  document.body.classList.toggle('session-screen',v==='session'); // v52: the Workout header scrolls away with the page
   const m=$('#view');
   // v52: the fade-in is for opening a screen. Re-drawing the same screen (a settings toggle, a privacy switch,
   // a filter pill) must not replay it, or the whole page flashes. Keep scroll positions of inner strips too.
@@ -188,7 +189,7 @@ function scrollToFocus(){
   const done=(a.exercises||[]).some(e=>(e.sets||[]).some(x=>x.done));
   if(!(a.focus|0)&&!done){scrollTo({top:0,behavior:'auto'});return}
   const card=document.querySelector(`.ex-card[data-ex="${a.focus|0}"]`);if(!card)return;
-  const hdr=($('header')||{getBoundingClientRect:()=>({bottom:0})}).getBoundingClientRect().bottom;
+  const hdr=Math.max(0,($('header')||{getBoundingClientRect:()=>({bottom:0})}).getBoundingClientRect().bottom); // 0 once a non-pinned header has scrolled away
   scrollTo({top:Math.max(0,scrollY+card.getBoundingClientRect().top-hdr-8),behavior:'auto'});
 }
 function noteFocus(j){const a=db().active;if(a&&j>=0&&a.exercises&&j<a.exercises.length)a.focus=j}
