@@ -90,3 +90,26 @@ xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Debug \
 
 The iOS project uses CocoaPods (`ios/App/Podfile`); `npx cap sync ios` runs `pod install`. `ios/App/Pods`,
 `ios/App/App/public` and build output are ignored by `ios/.gitignore`.
+
+## Signed build for TestFlight: what CI will need (later step)
+
+The Apple Developer Program membership is active (Dec 28, 2026). Signing, the App Store Connect app record and
+TestFlight are a later step and are not set up yet. The current workflow stays an unsigned simulator build.
+
+A signed archive + upload job on a macOS runner will need an **App Store Connect API key** (App Store Connect >
+Users and Access > Integrations > App Store Connect API, role App Manager or Admin), stored only as GitHub Actions
+repository secrets, never committed:
+
+| Secret name | Contents |
+| --- | --- |
+| `APP_STORE_CONNECT_API_KEY_ID` | Key ID of the API key |
+| `APP_STORE_CONNECT_API_ISSUER_ID` | Issuer ID shown on the API keys page |
+| `APP_STORE_CONNECT_API_KEY_P8_BASE64` | The downloaded `.p8` private key, base64-encoded (it can only be downloaded once) |
+| `APPLE_TEAM_ID` | 10-character Team ID (Membership details) |
+
+With those, CI can use automatic signing (`xcodebuild -allowProvisioningUpdates -authenticationKeyPath ...
+-authenticationKeyID ... -authenticationKeyIssuerID ...`) to archive for a generic iOS device, export an `.ipa`
+with an App Store distribution profile, and upload it with `xcrun altool --upload-app` or
+`xcrun iTMSTransporter`. Alternatively, store a Distribution certificate as `IOS_DIST_CERT_P12_BASE64` +
+`IOS_DIST_CERT_PASSWORD` and a provisioning profile as `IOS_PROVISIONING_PROFILE_BASE64`.
+Uploading to TestFlight also needs the app record for bundle ID `app.simplelift` in App Store Connect.
