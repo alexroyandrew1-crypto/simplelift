@@ -33,3 +33,10 @@ const SIGNIN_REQUIRED=true;
 const GOOGLE_WEB_CLIENT_ID='322886867106-hrhiqhtase72g6n9tu45tq9eku45mcul.apps.googleusercontent.com';
 // Build-time flag for sideloaded test APKs ONLY. Must stay false in production; never read from URL or storage.
 const TEST_BUILD=false;
+// iOS version (branch ios/v1). Platform checks used to swap Play-only features on iOS.
+// 'ios' / 'android' inside the Capacitor wrapper, 'web' in a browser. Android and web behaviour is unchanged.
+const SL_PLATFORM=(()=>{try{const C=typeof window!=='undefined'&&window.Capacitor;return C&&typeof C.getPlatform==='function'?C.getPlatform():'web'}catch(e){return 'web'}})();
+const isIOSApp=()=>SL_PLATFORM==='ios';
+// App Store product page / app id for the iOS app. Empty until the App Store Connect record exists (see docs/IOS-SETUP.md).
+// While empty, Settings hides "Rate Simple Lift" on iOS and Share sends the text without a store link.
+const APP_STORE_URL='';

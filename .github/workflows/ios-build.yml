@@ -1,0 +1,48 @@
+name: iOS build
+
+# Unsigned iOS Simulator build: proves the Capacitor iOS project compiles. No signing, no upload, no TestFlight.
+on:
+  push:
+    branches: [ios/v1]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - run: npm ci
+
+      - name: Build www/ from the web app files
+        run: node scripts/build-ios-www.mjs
+
+      - name: Capacitor sync (copies web assets, pod install)
+        run: npx cap sync ios
+
+      - name: Show Xcode version
+        run: xcodebuild -version && pod --version
+
+      - name: Build for the iOS Simulator (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -workspace ios/App/App.xcworkspace \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath ios/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build | tail -n 80

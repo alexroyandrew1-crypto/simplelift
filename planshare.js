@@ -20,7 +20,8 @@ const PlanShare = (() => {
   function textVersion(p) {
     const lines = [String(p.name || 'Simple Lift plan')];
     (p.days || []).forEach(d => { lines.push(''); lines.push(d.name + (d.rest ? ': Rest' : '')); if (!d.rest) (d.exercises || []).forEach(e => lines.push('- ' + e.name + ' ' + e.sets + 'x' + (e.repMin === e.repMax ? e.repMin : e.repMin + '-' + e.repMax))); });
-    lines.push('', tt('ps.get', null, 'Get Simple Lift on Google Play:') + ' ' + PLAY);
+    if(typeof isIOSApp==='function'&&isIOSApp()){const u=typeof APP_STORE_URL==='string'?APP_STORE_URL:'';if(u)lines.push('',tt('ps.getIOS',null,'Get Simple Lift on the App Store:')+' '+u)} // iOS: never the Play link
+    else lines.push('', tt('ps.get', null, 'Get Simple Lift on Google Play:') + ' ' + PLAY);
     return lines.join('\n');
   }
   async function createLink(p) {

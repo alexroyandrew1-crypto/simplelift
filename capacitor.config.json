@@ -1,0 +1,14 @@
+{
+  "appId": "app.simplelift",
+  "appName": "Simple Lift",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#0a0828"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "iconColor": "#5EE8B2"
+    }
+  }
+}

@@ -107,7 +107,7 @@ const AIReport = (() => {
       if (!s || s.disabled || !reason) return;
       s.disabled = true; s.textContent = tt('working', 'Working…');
       const rep = { source: snap.source, reason, note: clip(o.querySelector('#airNote').value, 1000), input: clip(snap.input, 6000), output: clip(snap.output, 6000),
-        appVersion: typeof APP_VERSION === 'string' ? APP_VERSION : '', lang: (() => { try { return I18N.lang(); } catch (e) { return ''; } })(), platform: typeof isNativeApp === 'function' && isNativeApp() ? 'android' : 'web', at: Date.now() };
+        appVersion: typeof APP_VERSION === 'string' ? APP_VERSION : '', lang: (() => { try { return I18N.lang(); } catch (e) { return ''; } })(), platform: typeof isIOSApp === 'function' && isIOSApp() ? 'ios' : typeof isNativeApp === 'function' && isNativeApp() ? 'android' : 'web', at: Date.now() };
       const res = await submit(rep);
       if (res === 'drop') { s.disabled = false; s.textContent = tt('air.send', 'Send'); o.querySelector('.sheet-err').textContent = tt('err.generic', 'Something went wrong. Try again.'); return; }
       try { if (typeof toast === 'function') toast(tt('air.thanks', "Thanks, we'll review it")); } catch (e) {}
