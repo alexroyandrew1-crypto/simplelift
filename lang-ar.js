@@ -574,6 +574,8 @@ I18N.add('ar',{
 "wu.tip": "ابدأ كل جلسة بعد الإحماء",
 "s.howTo": "طريقة الأداء",
 "swipe.hint": "اسحب",
+"home.todayOf": "اليوم · {n} من {total}",
+"home.workoutOf": "التمرين {n} من {total}",
 "set.warmup": "إظهار تذكير الإحماء",
 "set.warmupHint": "اعرض نصيحة للإحماء عند البدء.",
 "co.own": "ابنِ خطتك",

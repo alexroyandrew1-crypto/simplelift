@@ -54,7 +54,7 @@ async function main() {
       localStorage.setItem('simplelift_v1', JSON.stringify({version: 1, settings: {units: 'lb', unitsChosen: true}, plans: [plan], activePlanId: 'p1', history: hist, active: null, updatedAt: 1}));
     }, PLAN, HIST);
     await page.reload({waitUntil: 'domcontentloaded'});
-    await page.waitForFunction(() => document.querySelector('#title') && document.querySelector('#title').textContent === 'Today');
+    await page.waitForFunction(() => document.querySelector('#title') && /^Today(?: · [0-9]+ of [0-9]+)?$/.test(document.querySelector('#title').textContent));
     await page.click('[data-act="start"]');
     await page.waitForFunction(() => document.querySelector('#title').textContent === 'Workout');
     const card = () => page.evaluate(() => { const c = document.querySelector('.ex-card[data-ex="0"]'), e = Store.db.active.exercises[0];
@@ -148,7 +148,7 @@ async function main() {
       stack = []; route = {v: 'home', p: {}};
       render();
     }, SINGLE, SINGLE_HIST);
-    await page.waitForFunction(() => document.querySelector('#title') && document.querySelector('#title').textContent === 'Today' && document.querySelector('[data-act="start"]'));
+    await page.waitForFunction(() => document.querySelector('#title') && /^Today(?: · [0-9]+ of [0-9]+)?$/.test(document.querySelector('#title').textContent) && document.querySelector('[data-act="start"]'));
     await page.click('[data-act="start"]');
     await page.waitForFunction(() => document.querySelector('#title').textContent === 'Workout');
     s = await page.evaluate(() => { const c = document.querySelector('.ex-card[data-ex="0"]');

@@ -127,7 +127,7 @@ async function main() {
     check(st.open && st.chk && st.age, 'back from the Privacy Policy keeps both boxes ticked and the terms open');
     await page.screenshot({path: path.join(ART, 'welcome-en-open.png')});
     await page.evaluate(() => document.querySelector('[data-act="gateYes"]').click());
-    await page.waitForFunction(() => document.querySelector('#title').textContent === 'Today');
+    await page.waitForFunction(() => /^Today(?: · [0-9]+ of [0-9]+)?$/.test(document.querySelector('#title').textContent));
     st = await page.evaluate(() => ({terms: JSON.parse(localStorage.getItem('simplelift_terms')).v === LEGAL.v, ack: document.body.classList.contains('need-ack'), tabs: getComputedStyle(document.querySelector('#tabs')).display,
       before: getComputedStyle(document.body, '::before').backgroundImage}));
     check(st.terms && !st.ack && st.tabs !== 'none', 'Accept with both boxes ticked saves the terms and opens Today with the tab bar');

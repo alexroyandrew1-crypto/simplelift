@@ -563,6 +563,8 @@ const D={en:{
 "wu.tip": "Start each session warmed up",
 "s.howTo": "How to",
 "swipe.hint": "Swipe",
+"home.todayOf": "Today · {n} of {total}",
+"home.workoutOf": "Workout {n} of {total}",
 "set.warmup": "Show warm-up reminder",
 "set.warmupHint": "Show a warm-up tip at the start.",
 "set.rpe": "RPE logging",

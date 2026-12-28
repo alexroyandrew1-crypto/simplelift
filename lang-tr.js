@@ -534,6 +534,8 @@ I18N.add('tr',{
 "wu.tip": "Her seansa ısınmış başla",
 "s.howTo": "Nasıl yapılır",
 "swipe.hint": "Kaydır",
+"home.todayOf": "Bugün · {n} / {total}",
+"home.workoutOf": "Antrenman {n} / {total}",
 "set.warmup": "Isınma hatırlatıcısını göster",
 "set.warmupHint": "Başlangıçta bir ısınma önerisi göster.",
 "co.own": "Kendin kur",

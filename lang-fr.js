@@ -534,6 +534,8 @@ I18N.add('fr',{
 "wu.tip": "Commencez chaque séance échauffé",
 "s.howTo": "Comment faire",
 "swipe.hint": "Balayer",
+"home.todayOf": "Aujourd'hui · {n} sur {total}",
+"home.workoutOf": "Séance {n} sur {total}",
 "set.warmup": "Afficher le rappel d’échauffement",
 "set.warmupHint": "Affiche un conseil d’échauffement au début.",
 "co.own": "Créer le mien",

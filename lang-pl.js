@@ -554,6 +554,8 @@ I18N.add('pl',{
 "wu.tip": "Zaczynaj każdy trening rozgrzany",
 "s.howTo": "Jak wykonać",
 "swipe.hint": "Przesuń",
+"home.todayOf": "Dziś · {n} z {total}",
+"home.workoutOf": "Trening {n} z {total}",
 "set.warmup": "Pokaż przypomnienie o rozgrzewce",
 "set.warmupHint": "Pokaż wskazówkę dotyczącą rozgrzewki na początku.",
 "co.own": "Ułóż własny",

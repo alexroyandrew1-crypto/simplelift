@@ -51,7 +51,7 @@ async function seed(page) {
 }
 
 async function startWorkout(page) {
-  await page.waitForFunction(() => document.querySelector('#title') && document.querySelector('#title').textContent === 'Today' && document.querySelector('[data-act="start"]'));
+  await page.waitForFunction(() => document.querySelector('#title') && /^Today(?: · [0-9]+ of [0-9]+)?$/.test(document.querySelector('#title').textContent) && document.querySelector('[data-act="start"]'));
   await page.click('[data-act="start"]');
   await page.waitForFunction(() => document.querySelector('#title') && document.querySelector('#title').textContent === 'Workout');
   await page.evaluate(() => { const later = document.querySelector('[data-act="bnLater"]'); if (later) later.click(); });
@@ -219,7 +219,7 @@ async function main() {
   await page.evaluate(() => { if (typeof finishWorkout === 'function') finishWorkout(); });
   await sleep(250);
   await page.evaluate(() => { if (typeof tab === 'function') tab('home'); });
-  await page.waitForFunction(() => document.querySelector('#title') && document.querySelector('#title').textContent === 'Today');
+  await page.waitForFunction(() => document.querySelector('#title') && /^Today(?: · [0-9]+ of [0-9]+)?$/.test(document.querySelector('#title').textContent));
   await startWorkout(page);
   const next = await page.evaluate(() => {
     const a = Store.db.active, plan = Store.plan(a.planId).days[a.dayIndex].exercises[0];

@@ -534,6 +534,8 @@ I18N.add('hi',{
 "wu.tip": "हर सेशन वार्म-अप के बाद शुरू करें",
 "s.howTo": "कैसे करें",
 "swipe.hint": "स्वाइप करें",
+"home.todayOf": "आज · {n} / {total}",
+"home.workoutOf": "वर्कआउट {n} / {total}",
 "set.warmup": "वार्म-अप रिमाइंडर दिखाएं",
 "set.warmupHint": "शुरुआत में वॉर्म-अप का सुझाव दिखाएँ।",
 "co.own": "खुद बनाएँ",

@@ -51,7 +51,7 @@ async function seed(page) {
 }
 
 async function startWorkout(page) {
-  await page.waitForFunction(() => document.querySelector('#title') && document.querySelector('#title').textContent === 'Today' && document.querySelector('[data-act="start"]'));
+  await page.waitForFunction(() => document.querySelector('#title') && /^Today(?: · [0-9]+ of [0-9]+)?$/.test(document.querySelector('#title').textContent) && document.querySelector('[data-act="start"]'));
   await page.click('[data-act="start"]');
   await page.waitForFunction(() => document.querySelector('#title') && document.querySelector('#title').textContent === 'Workout');
   await page.evaluate(() => { const later = document.querySelector('[data-act="bnLater"]'); if (later) later.click(); });

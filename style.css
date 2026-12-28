@@ -1249,3 +1249,11 @@ body .grouped-list > .fr-feed + .fr-feed{border-top:1px solid var(--line2)}
 .grouped-list .fr-feed .fr-av{width:36px;height:36px;font-size:15px}
 .grouped-list .fr-bump{width:44px;height:44px;flex:none}
 html[dir="rtl"] .fr-frow .go{transform:scaleX(-1)}
+
+/* v52: swipe between workout days on Today; vertical scrolling and pinch zoom stay native */
+body.home-swipe,body.home-swipe #view{touch-action:pan-y pinch-zoom}
+body.home-swipe #view .daytabs{touch-action:pan-x pan-y pinch-zoom}
+body.home-swipe #view{overflow-x:clip}
+body.home-swipe #view .daycard.home-day-in{animation:homeDayIn .22s ease-out}
+@keyframes homeDayIn{from{opacity:.35;transform:translateX(var(--home-slide,28px))}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){body.home-swipe #view .daycard.home-day-in{animation:none}}

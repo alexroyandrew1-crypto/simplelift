@@ -524,6 +524,8 @@ I18N.add('id',{
 "wu.tip": "Mulai setiap sesi dengan pemanasan",
 "s.howTo": "Cara",
 "swipe.hint": "Geser",
+"home.todayOf": "Hari ini · {n} dari {total}",
+"home.workoutOf": "Latihan {n} dari {total}",
 "set.warmup": "Tampilkan pengingat pemanasan",
 "set.warmupHint": "Tampilkan tips pemanasan di awal.",
 "co.own": "Susun sendiri",

@@ -95,7 +95,7 @@ async function openApp(browser) {
     else localStorage.setItem('simplelift_v1', JSON.stringify(db));
   }, PLAN);
   await page.reload({waitUntil:'domcontentloaded'});
-  await page.waitForFunction(() => document.querySelector('#title') && document.querySelector('#title').textContent === 'Today');
+  await page.waitForFunction(() => document.querySelector('#title') && /^Today(?: · [0-9]+ of [0-9]+)?$/.test(document.querySelector('#title').textContent));
   return page;
 }
 
@@ -202,7 +202,7 @@ async function main() {
 
   // Back from the workout itself (empty stack) opens Today, still showing this session.
   await page.evaluate(() => pop());
-  await page.waitForFunction(() => document.querySelector('#title').textContent === 'Today');
+  await page.waitForFunction(() => /^Today(?: · [0-9]+ of [0-9]+)?$/.test(document.querySelector('#title').textContent));
   s = await read();
   check(s.timer, 'timer keeps counting on Today');
   const todayText = await page.$eval('#view', el => el.innerText);
@@ -299,7 +299,7 @@ async function main() {
   await alarm.evaluate(() => [...document.querySelectorAll('.sheet button')].find(x => x.textContent.includes('Discard workout')).click());
   await alarm.waitForFunction(() => document.body.innerText.includes('Discard this workout?'));
   await alarm.evaluate(() => [...document.querySelectorAll('.sheet button')].find(x => x.textContent === 'Discard workout').click());
-  await alarm.waitForFunction(() => !Store.db.active && document.querySelector('#title').textContent === 'Today');
+  await alarm.waitForFunction(() => !Store.db.active && /^Today(?: · [0-9]+ of [0-9]+)?$/.test(document.querySelector('#title').textContent));
   await alarm.evaluate(() => Sync.now());
   const afterDiscard = await alarm.evaluate(() => ({active: Store.db.active, timer: !!document.querySelector('#timer')}));
   check(afterDiscard.active == null && !afterDiscard.timer, 'discard clears the workout and a stale pull does not resurrect it');

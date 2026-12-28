@@ -524,6 +524,8 @@ I18N.add('zh',{
 "wu.tip": "每次训练前先热身",
 "s.howTo": "怎么做",
 "swipe.hint": "滑动",
+"home.todayOf": "今天 · 第 {n} 次，共 {total} 次",
+"home.workoutOf": "第 {n} 次训练，共 {total} 次",
 "set.warmup": "显示热身提醒",
 "set.warmupHint": "开始时显示热身提示。",
 "co.own": "自己搭建",

@@ -75,7 +75,7 @@ async function openSettingsScreen(browser, o) {
     Store.save();
   }, PLAN);
   await page.reload({waitUntil: 'domcontentloaded'});
-  await page.waitForFunction(() => document.querySelector('#title') && document.querySelector('#title').textContent === 'Today', {timeout: 8000});
+  await page.waitForFunction(() => document.querySelector('#title') && /^Today(?: · [0-9]+ of [0-9]+)?$/.test(document.querySelector('#title').textContent), {timeout: 8000});
   await page.click('#tabs button[data-tab="settings"]');
   await page.waitForSelector('#setSec-workout');
   await page.click('#setSec-workout');

@@ -45,7 +45,7 @@ const ACT={
    if(!await ask(t('day.delQ'),t('day.delMsg',{name:draft.days[i].name}),t('day.del'),'bad'))return;
    draft.days.splice(i,1);if(route.p.direct){commitDay(Math.max(0,i-1));toast(t('day.deleted'))}else pop()},
  back:()=>back(),
- selDay:b=>{route.p.sel=+b.dataset.i;render();document.querySelector('.daytab.on')?.scrollIntoView({inline:'center',block:'nearest'})},
+ selDay:b=>selectHomeDay(+b.dataset.i),
  editDay:b=>{openDraft(clone(Store.activePlan()));go('day',{i:+b.dataset.i,direct:1})},
  setColor:b=>{draft.days[route.p.i].color=b.dataset.c;render()},
  colorAll:()=>{const c=dayColor(draft.days[route.p.i]);draft.days.forEach(d=>d.color=c);toast(t('day.colourAllDone'))},
@@ -234,6 +234,124 @@ document.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-act=
   holdT=setTimeout(tick,350)});
 ['pointerup','pointercancel','pointerleave'].forEach(t=>document.addEventListener(t,e=>{if(holdT||holdUntil>Date.now()){holdStop();holdUntil=Date.now()+400}},true));
 document.addEventListener('contextmenu',e=>{if(e.target.closest('[data-act="stp"]'))e.preventDefault()});
+
+/* ---------- v52: swipe between workout days on Today ---------- */
+const homeReducedMotion=()=>!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+function selectHomeDay(i){
+  const plan=Store.activePlan();
+  if(route.v!=='home'||!plan||!plan.days[i]){
+    route.p.sel=i;render();document.querySelector('.daytab.on')?.scrollIntoView({inline:'center',block:'nearest'});return;
+  }
+  const before=homeSelectedDay(plan),changed=before!==i;
+  route.p.sel=i;render();
+  const reduced=homeReducedMotion();
+  const pill=document.querySelector('#view .daytab.on');
+  if(pill){
+    const strip=pill.parentElement,p=pill.getBoundingClientRect(),r=strip.getBoundingClientRect();
+    // Scroll only the pill strip, keeping the page where the user was reading.
+    strip.scrollBy({left:(p.left+p.width/2)-(r.left+r.width/2),behavior:reduced?'auto':'smooth'});
+  }
+  if(changed&&!reduced){
+    const card=document.querySelector('#view .daycard');
+    if(card){
+      const rtl=document.documentElement.getAttribute('dir')==='rtl';
+      const offset=(i>before?1:-1)*(rtl?-1:1)*28;
+      card.style.setProperty('--home-slide',offset+'px');
+      card.classList.add('home-day-in');
+      card.addEventListener('animationend',e=>{if(e.target===card){card.classList.remove('home-day-in');card.style.removeProperty('--home-slide')}},{once:false});
+    }
+  }
+}
+(function(){
+  let g=null,suppressClickUntil=0;
+  const visible=el=>!!el&&el.getClientRects().length>0&&getComputedStyle(el).visibility!=='hidden';
+  function available(){
+    if(route.v!=='home'||!legalOK()||signInNeeded())return false;
+    if(document.body.matches('.gated,.paywalled,.need-ack,.need-signin,.kp-open'))return false;
+    if([...document.querySelectorAll('.sheet-bg,.sheet,[aria-modal="true"],dialog[open]')].some(visible))return false;
+    if(window.visualViewport&&window.visualViewport.scale>1.01)return false;
+    const plan=Store.activePlan();
+    return !!plan&&plan.days.length>1&&!!$('#view .daycard');
+  }
+  function begin(target,x,y,id,kind){
+    g=null;suppressClickUntil=0;
+    if(!available()||!target)return;
+    const el=target.nodeType===1?target:target.parentElement;
+    if(!el)return;
+    const view=$('#view');
+    const inView=view.contains(el);
+    if(!inView){
+      if(el!==document.body&&el!==document.documentElement)return;
+      const top=$('#top');if(top&&y<top.getBoundingClientRect().bottom)return;
+    }
+    if(el.closest('.daytabs,input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="slider"],[role="textbox"],[draggable="true"],canvas,#slkp,#top,#tabs'))return;
+    for(let n=el;n&&n!==view&&view.contains(n);n=n.parentElement){
+      if(n.scrollWidth>n.clientWidth+1){
+        const ox=getComputedStyle(n).overflowX;
+        if(ox==='auto'||ox==='scroll')return;
+      }
+    }
+    const plan=Store.activePlan();
+    g={x,y,id,kind,route,plan:plan.id,sel:homeSelectedDay(plan),scroll:window.scrollY,vertical:false,time:Date.now()};
+  }
+  function move(x,y){
+    if(!g)return;
+    const dx=x-g.x,dy=y-g.y;
+    // Once the gesture becomes a vertical scroll, leave it to the browser.
+    if(Math.abs(dy)>16&&Math.abs(dy)>Math.abs(dx))g.vertical=true;
+  }
+  function end(x,y){
+    const start=g;g=null;
+    if(!start||start.vertical||!available())return;
+    const plan=Store.activePlan();
+    if(route!==start.route||plan.id!==start.plan||homeSelectedDay(plan)!==start.sel)return;
+    const dx=x-start.x,dy=y-start.y;
+    if(Math.abs(dx)<48||Math.abs(dx)<=Math.abs(dy)*1.4)return;
+    if(Math.abs(window.scrollY-start.scroll)>16)return;
+    const selection=window.getSelection&&window.getSelection();
+    if(selection&&!selection.isCollapsed&&selection.toString().trim())return;
+    suppressClickUntil=Date.now()+500;
+    const rtl=document.documentElement.getAttribute('dir')==='rtl';
+    const forward=rtl?dx>0:dx<0;
+    const next=start.sel+(forward?1:-1);
+    if(next>=0&&next<plan.days.length)selectHomeDay(next);
+  }
+  document.addEventListener('touchstart',e=>{
+    if(e.touches.length!==1){g=null;return}
+    const p=e.touches[0];begin(e.target,p.clientX,p.clientY,p.identifier,'touch');
+  },{passive:true});
+  document.addEventListener('touchmove',e=>{
+    if(!g||g.kind!=='touch')return;
+    if(e.touches.length!==1){g=null;return}
+    const p=e.touches[0];move(p.clientX,p.clientY);
+  },{passive:true});
+  document.addEventListener('touchend',e=>{
+    if(!g||g.kind!=='touch')return;
+    const p=[...e.changedTouches].find(p=>p.identifier===g.id);
+    if(p)end(p.clientX,p.clientY);
+  },{passive:true});
+  document.addEventListener('touchcancel',()=>{if(g&&g.kind==='touch')g=null},{passive:true});
+  document.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='touch')return;
+    if(!e.isPrimary||e.button!==0){g=null;return}
+    begin(e.target,e.clientX,e.clientY,e.pointerId,'pointer');
+  },{passive:true});
+  document.addEventListener('pointermove',e=>{
+    if(g&&g.kind==='pointer'&&e.pointerId===g.id)move(e.clientX,e.clientY);
+  },{passive:true});
+  document.addEventListener('pointerup',e=>{
+    if(g&&g.kind==='pointer'&&e.pointerId===g.id)end(e.clientX,e.clientY);
+  },{passive:true});
+  document.addEventListener('pointercancel',e=>{
+    if(g&&g.kind==='pointer'&&e.pointerId===g.id)g=null;
+  },{passive:true});
+  window.addEventListener('click',e=>{
+    if(suppressClickUntil&&Date.now()<suppressClickUntil&&e.detail!==0){
+      suppressClickUntil=0;e.preventDefault();e.stopImmediatePropagation();
+    }
+  },true);
+})();
+
 document.addEventListener('click',e=>{
   const pick=e.target.closest('[data-pick]');
   if(pick){const j=+pick.dataset.pick,ex=draft.days[route.p.i].exercises[j],L=libFind(pick.dataset.name);ex.name=exJoin(L.name,exAltPart(ex.name)); // v48: keep the alternate

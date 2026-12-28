@@ -62,7 +62,7 @@ async function main() {
     Store.reset(); Object.assign(Store.db, {version:1, settings:{units:'lb', unitsChosen:true}, plans:[plan], activePlanId:plan.id, history:[], active:null, updatedAt:1}); Store.save();
   }, PLAN);
   await page.reload({waitUntil: 'domcontentloaded'});
-  await page.waitForFunction(() => document.querySelector('#title') && document.querySelector('#title').textContent === 'Today');
+  await page.waitForFunction(() => document.querySelector('#title') && /^Today(?: · [0-9]+ of [0-9]+)?$/.test(document.querySelector('#title').textContent));
   await page.click('[data-act="start"]');
   await page.waitForFunction(() => document.querySelector('#title').textContent === 'Workout');
   check(await page.evaluate(() => typeof window.__h.message === 'function' && typeof window.__h.status === 'function'), 'plugin listeners are registered');

@@ -534,6 +534,8 @@ I18N.add('pt',{
 "wu.tip": "Comece cada sessão já aquecido",
 "s.howTo": "Como fazer",
 "swipe.hint": "Deslize",
+"home.todayOf": "Hoje · {n} de {total}",
+"home.workoutOf": "Treino {n} de {total}",
 "set.warmup": "Mostrar lembrete de aquecimento",
 "set.warmupHint": "Mostra uma dica de aquecimento no início.",
 "co.own": "Montar o meu",

@@ -166,6 +166,9 @@ function render(){
   if(typeof kbSync==='function')kbSync(false,true);
   if((v==='planChat'||v==='progressAi')&&typeof pcAfterRender==='function')pcAfterRender();
   if(typeof swipeHintsSync==='function')swipeHintsSync(); // v52: Swipe hint under overflowing day strips
+  const homeDays=v==='home'&&route.v==='home'&&legalOK()&&!!m.querySelector('.daycard');
+  document.body.classList.toggle('home-swipe',homeDays);
+  if(homeDays)$('#title').textContent=plainText(homeDayTitle());
   if(v==='history'&&typeof phSyncEntry==='function')phSyncEntry(); // v52: photo count on the Progress photos row
   if(v!=='photos'&&v!=='photoCompare'&&typeof phCloseViewer==='function')phCloseViewer();
   afterNav.v=route.v;

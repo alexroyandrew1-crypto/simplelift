@@ -524,6 +524,8 @@ I18N.add('ko',{
 "wu.tip": "매 세션은 워밍업 후 시작하세요",
 "s.howTo": "하는 법",
 "swipe.hint": "밀어서 보기",
+"home.todayOf": "오늘 · {n} / {total}",
+"home.workoutOf": "운동 {n} / {total}",
 "set.warmup": "워밍업 알림 표시",
 "set.warmupHint": "시작할 때 준비 운동 팁을 표시합니다.",
 "co.own": "직접 만들기",

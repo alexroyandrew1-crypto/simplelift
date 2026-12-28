@@ -67,7 +67,7 @@ async function main() {
       localStorage.setItem('simplelift_v1', JSON.stringify({version: 1, settings: {units: 'lb', unitsChosen: true}, plans: [plan], activePlanId: 'p1', history: hist, active: null, updatedAt: 1}));
     }, PLAN, sampleHistory());
     await page.reload({waitUntil: 'domcontentloaded'});
-    await page.waitForFunction(() => document.querySelector('#title') && document.querySelector('#title').textContent === 'Today');
+    await page.waitForFunction(() => document.querySelector('#title') && /^Today(?: · [0-9]+ of [0-9]+)?$/.test(document.querySelector('#title').textContent));
     await page.click('#tabs button[data-tab="history"]');
     await page.waitForSelector('#pgSummary');
     check(await page.evaluate(() => !document.querySelector('#pinCard') && !document.querySelector('[data-act="pinPick"]') && !/Pinned sets/.test(document.querySelector('#view').textContent)), 'Progress no longer shows the Pinned sets card');

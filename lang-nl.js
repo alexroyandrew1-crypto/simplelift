@@ -534,6 +534,8 @@ I18N.add('nl',{
 "wu.tip": "Begin elke sessie opgewarmd",
 "s.howTo": "Uitleg",
 "swipe.hint": "Veeg",
+"home.todayOf": "Vandaag · {n} van {total}",
+"home.workoutOf": "Training {n} van {total}",
 "set.warmup": "Warming-up herinnering tonen",
 "set.warmupHint": "Toont aan het begin een warming-uptip.",
 "co.own": "Zelf maken",

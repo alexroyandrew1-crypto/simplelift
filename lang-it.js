@@ -534,6 +534,8 @@ I18N.add('it',{
 "wu.tip": "Inizia ogni sessione già riscaldato",
 "s.howTo": "Come fare",
 "swipe.hint": "Scorri",
+"home.todayOf": "Oggi · {n} di {total}",
+"home.workoutOf": "Allenamento {n} di {total}",
 "set.warmup": "Mostra promemoria riscaldamento",
 "set.warmupHint": "Mostra un consiglio di riscaldamento all’inizio.",
 "co.own": "Crea il tuo",

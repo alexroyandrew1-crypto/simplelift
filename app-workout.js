@@ -84,9 +84,27 @@ function setCheckMode(v){if(!CHECK_MODES.includes(v))return;db().settings.checkM
   if(here)a.checkMode=v;Store.save();render();if(here&&typeof Live!=='undefined')Live.push()}
 // v50: cardio is not part of a plan any more: every day (rest or workout) gets this button, which opens the cardio logger (stopwatch or typed time)
 const cardioBtn=()=>'<button type="button" class="btn full add-cardio-btn" data-act="cardioOpen" aria-haspopup="dialog">+ '+t('cd.add')+'</button>';
+// The current day is the workout in progress, or the day Today normally opens on.
+function homeCurrentDay(plan){
+  const a=db().active;
+  if(a&&a.planId===plan.id&&plan.days[a.dayIndex])return a.dayIndex;
+  let i=plan.schedule==='week'&&plan.days.length===7?(new Date().getDay()+6)%7:nextDayIndex(plan);
+  return i<0?0:i;
+}
+function homeSelectedDay(plan){
+  const sel=route.p.sel;
+  return sel==null||!plan.days[sel]?homeCurrentDay(plan):+sel;
+}
+function homeDayTitle(){
+  const plan=Store.activePlan();
+  if(!plan||!plan.days.length)return t('tab.today');
+  if(plan.days.length===1)return t('tab.today');
+  const sel=homeSelectedDay(plan);
+  return t(sel===homeCurrentDay(plan)?'home.todayOf':'home.workoutOf',{n:num(sel+1),total:num(plan.days.length)});
+}
 function todayHTML(plan){
   // v48: a weekday plan (schedule 'week', 7 days) opens on today's weekday; otherwise on the next training day
-  let sel=route.p.sel;if(sel==null||!plan.days[sel]){sel=plan.schedule==='week'&&plan.days.length===7?(new Date().getDay()+6)%7:nextDayIndex(plan);if(sel<0)sel=0}
+  let sel=route.p.sel;if(sel==null||!plan.days[sel])sel=homeCurrentDay(plan);
   const d=plan.days[sel],c=dayColor(d),nx=nextDayIndex(plan);
   const cur=db().active,live=!!(cur&&cur.planId===plan.id&&cur.dayIndex===sel);
   const liveDone=live?cur.exercises.reduce((s,e)=>s+e.sets.filter(x=>x.done).length,0):0;

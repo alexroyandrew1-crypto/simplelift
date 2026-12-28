@@ -524,6 +524,8 @@ I18N.add('ja',{
 "wu.tip": "ウォームアップしてから始めましょう",
 "s.howTo": "やり方",
 "swipe.hint": "スワイプ",
+"home.todayOf": "今日 · {n} / {total}",
+"home.workoutOf": "ワークアウト {n} / {total}",
 "set.warmup": "ウォームアップ案内を表示",
 "set.warmupHint": "開始時にウォームアップのヒントを表示します。",
 "co.own": "自分で作る",

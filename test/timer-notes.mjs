@@ -83,7 +83,7 @@ async function openApp(browser, perm, extra) {
     else localStorage.setItem('simplelift_v1', JSON.stringify(db));
   }, PLAN, extra);
   await page.reload({waitUntil:'domcontentloaded'});
-  await page.waitForFunction(() => document.querySelector('#title') && document.querySelector('#title').textContent === 'Today', {timeout: 8000})
+  await page.waitForFunction(() => document.querySelector('#title') && /^Today(?: · [0-9]+ of [0-9]+)?$/.test(document.querySelector('#title').textContent), {timeout: 8000})
     .catch(async e => { console.log('TITLE', await page.evaluate(() => document.querySelector('#title') && document.querySelector('#title').textContent + ' ' + document.body.innerText.slice(0, 300))); throw e; });
   await page.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, {timeout: 10000}).catch(() => {});
   return page;

@@ -68,7 +68,7 @@ async function main() {
       localStorage.setItem('simplelift_v1', JSON.stringify({version: 1, settings: {units: 'lb', unitsChosen: true, startBuzz: true, pins: ['Bench Press']}, plans: [plan], activePlanId: 'p1', history: hist, active: null, updatedAt: 1}));
     }, PLAN, HIST);
     await page.reload({waitUntil: 'domcontentloaded'});
-    await page.waitForFunction(() => document.querySelector('#title') && document.querySelector('#title').textContent === 'Today');
+    await page.waitForFunction(() => document.querySelector('#title') && /^Today(?: · [0-9]+ of [0-9]+)?$/.test(document.querySelector('#title').textContent));
     const screens = [
       ['today', () => tab('home')],
       ['plans', () => tab('plans')],

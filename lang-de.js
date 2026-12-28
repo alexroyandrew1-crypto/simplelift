@@ -534,6 +534,8 @@ I18N.add('de',{
 "wu.tip": "Starte jede Einheit aufgewärmt",
 "s.howTo": "Ausführung",
 "swipe.hint": "Wischen",
+"home.todayOf": "Heute · {n} von {total}",
+"home.workoutOf": "Training {n} von {total}",
 "set.warmup": "Warm-up-Erinnerung anzeigen",
 "set.warmupHint": "Zeigt zu Beginn einen Aufwärmtipp.",
 "co.own": "Selbst bauen",
