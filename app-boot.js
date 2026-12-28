@@ -54,7 +54,7 @@ function endSet(vib,snd){const v=vib&&snd?'both':vib?'vib':snd?'snd':'off';if(v=
 function alertCard(){const on=restOn(),st=db().settings;if('startDing' in st){delete st.startDing;Store.save()}const e=endGet();
   const sw=(act,k,v,lbl,name)=>`<button class="chip ${v?'on':''}" data-act="${act}" data-k="${k}" aria-pressed="${v}" aria-label="${name||lbl}: ${v?t('on'):t('off')}">${lbl}</button>`;
   const row=(id,title,a,b)=>`<div class="between rtrow" id="${id}"><div>${title}</div><div class="row" style="gap:6px">${a}${b}</div></div>`;
-  return `<div class="card" id="restCard"><div class="between"><div><h3>⏱️ ${t('rt.title')}</h3><div class="mut">${t('rt.hint')}</div></div><button class="chip ${on?'on':''}" data-act="restT" aria-pressed="${on}">${on?t('on'):t('off')}</button></div>`+
+  return `<div class="grouped-row" id="restCard"><div class="between"><div><h3>⏱️ ${t('rt.title')}</h3><div class="mut">${t('rt.hint')}</div></div><button class="chip ${on?'on':''}" data-act="restT" aria-pressed="${on}">${on?t('on'):t('off')}</button></div>`+
    // v43: start chime and start vibration share one row (same saved settings as before: simplelift_chime_start and startBuzz)
    (on?row('rtStart',t('rs.title'),sw('startChime','chime',chimeOn('start'),t('rs.ding'),t('rs.startChime')),sw('startT','startBuzz',!!st.startBuzz,t('rs.buzz'),t('rs.title')+' · '+t('rs.buzz')))+
     row('rtEnd',t('rt.end'),sw('endT','snd',e.snd,t('rs.ding')),sw('endT','vib',e.vib,t('rs.buzz')))+
@@ -88,7 +88,7 @@ const FS_KEY='simplelift_fs',FS={s:.86,m:.93,l:1.06,xl:1.16};
 function fsGet(){const v=localStorage.getItem(FS_KEY);return FS[v]?v:'m'}
 function applyFs(){const h=document.documentElement,v=fsGet();h.style.setProperty('--fs',String(FS[v]));for(const k in FS)h.classList.toggle('fs-'+k,k===v)}
 function fsCard(){const c=fsGet();
-  return `<div class="card" id="fsCard"><h3 id="fsT">🔠 ${t('fs.title')}</h3><div class="seg" role="group" aria-labelledby="fsT">${Object.keys(FS).map(k=>`<button data-act="setFs" data-v="${k}" aria-pressed="${k===c}">${t('fs.'+k)}</button>`).join('')}</div><div class="fs-prev" id="fsPrev">${t('fs.preview')}</div></div>`}
+  return `<div class="card" id="fsCard"><h3 id="fsT">🔠 ${t('fs.title')}</h3><div class="seg" role="group" aria-labelledby="fsT">${Object.keys(FS).map(k=>`<button data-act="setFs" data-v="${k}" aria-pressed="${k===c}">${t('fs.'+k)}</button>`).join('')}</div><div class="fs-prev" id="fsPrev">${t(U()==='lb'?'fs.previewLb':'fs.preview')}</div></div>`}
 ACT.setFs=b=>{const v=b.dataset.v;if(!FS[v])return;if(v==='m')localStorage.removeItem(FS_KEY);else localStorage.setItem(FS_KEY,v);applyFs();
   document.querySelectorAll('#fsCard .seg button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v===v)))};
 /* ---------- language ---------- */

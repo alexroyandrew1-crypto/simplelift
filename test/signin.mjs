@@ -238,7 +238,7 @@ async function main() {
     txt: document.querySelector('#view').innerText }));
   check(!d.export && !d.restore, 'Export backup and Restore from backup are removed');
   check(d.reset && d.mail, 'Reset all data and Email support stay');
-  check(d.out && d.del, 'Data & support has Sign out and Delete account');
+  check(!d.out && !d.del, 'Data & support has no duplicate Sign out or Delete account');
   check(!d.donate && !/completely free|Donate/i.test(d.txt), 'no donation button or "free" message');
   await shot(p, '5-data-support.png');
   // other titles with "&"
@@ -248,8 +248,9 @@ async function main() {
   }
   await p.evaluate(() => I18N.choose('en')); await sleep(200);
 
-  // sign out from Data & support returns to the sign-in screen
-  await p.evaluate(() => go('settings', { sec: 'data' })); await sleep(300);
+  // sign out from Account returns to the sign-in screen
+  await p.evaluate(() => go('settings', { sec: 'account' })); await sleep(300);
+  check(await p.evaluate(() => !!document.querySelector('#acctCard [data-act="acOut"]') && !!document.querySelector('#acctCard [data-act="delAcct"]')), 'Account has Sign out and Delete account');
   await realTap(p, '#view [data-act="acOut"]', 'Sign out');
   await sleep(300);
   const sb = await p.$$('.sheet button');

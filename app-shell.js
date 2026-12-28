@@ -135,6 +135,12 @@ function render(){
   let v=route.v;if(!VIEWS[v]){v=route.v=v==='progress'?'history':'home'}
   $('#title').textContent=plainText(!legalOK()&&v==='home'?'Simple Lift':v==='legal'?t({terms:'lg.terms',health:'lg.health',privacy:'lg.privacy'}[route.p.doc]||'lg.legal'):v==='editor'?t(draft&&draft._new?'title.newPlan':'title.editPlan'):v==='day'&&route.p.direct?t('title.editDay'):v==='settings'&&route.p.sec&&SET_SECS[route.p.sec]?t(SET_SECS[route.p.sec].title):TITLES[v]?t(TITLES[v]):'Simple Lift');
   $('#back').style.visibility=stack.length?'visible':'hidden';
+  const planShare=document.getElementById('planHeaderShare');
+  if(v==='editor'&&draft&&typeof PlanShare!=='undefined'){
+    const html=PlanShare.btn('draft');
+    if(planShare){if(planShare.dataset.html!==html){planShare.innerHTML=html;planShare.dataset.html=html}}
+    else{const w=document.createElement('div');w.id='planHeaderShare';w.innerHTML=html;w.dataset.html=html;document.getElementById('top').appendChild(w)}
+  }else if(planShare)planShare.remove();
   const root=v==='watch'&&db().active?'home':ROOT[v];
   document.querySelectorAll('#tabs button').forEach(b=>{const on=b.dataset.tab===root;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   const m=$('#view');

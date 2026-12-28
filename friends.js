@@ -162,9 +162,11 @@ const Friends = (() => {
       const recentFeed = allFeed.filter(it => (it.at || 0) >= weekCut);
       const olderCount = allFeed.length - recentFeed.length;
       const shownFeed = S.showOlder ? allFeed : recentFeed;
+      h += '<div class="fr-sh" id="frHomeFriends"><h2>' + esc(tt('fr.yourFriends', null, 'Your friends')) + '</h2><span>' + esc(n(d.friends.length)) + '</span></div><div class="card fr-flist">' +
+        d.friends.map(f => '<button type="button" class="fr-frow" data-act="frOpen" data-id="' + esc(f.id) + '">' + avatar(f.name) + '<b>' + esc(f.name) + '</b><span class="go" aria-hidden="true">›</span></button>').join('') + '</div>';
       h += '<div class="fr-sh"><h2>' + esc(tt('fr.recent', null, 'Recent activity')) + '</h2><span>' + esc(tt('fr.last7d', null, 'Past 7 days')) + '</span></div>';
       if (shownFeed.length) {
-        h += shownFeed.map(feedItem).join('');
+        h += '<div class="card grouped-list fr-feed-group" id="frFeedGroup">' + shownFeed.map(feedItem).join('') + '</div>';
       } else if (olderCount) {
         h += '<div class="card center fr-nofeed"><div class="mut">' + esc(tt('fr.noRecent7d', null, 'No friend activity in the past 7 days.')) + '</div></div>';
       } else {

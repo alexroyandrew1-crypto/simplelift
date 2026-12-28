@@ -235,7 +235,7 @@ async function main() {
     await pb.evaluate(s => document.querySelector(s).click(), '[data-act="trackKind"][data-v="workouts"]');
     st = await pb.evaluate(() => { const t0 = performance.now(); for (let i = 0; i < 3; i++) { render(); } return {ms: (performance.now() - t0) / 3, rows: document.querySelectorAll('.hrow').length, recs: document.querySelectorAll('#pgRecords .pgrec').length, all: !!document.querySelector('[data-act="recAll"]'), more: !!document.querySelector('[data-act="histMore"]')}; });
     check(st.ms < 600, 'a log of 4000 workouts renders the Progress tab in ' + Math.round(st.ms) + ' ms');
-    check(st.rows === 30 && st.more && st.recs === 5 && st.all, 'big log: 30 rows with Show more, 5 records with See all');
+    check(st.rows === 30 && st.more && st.recs === 3 && st.all, 'big log: 30 rows with Show more, 3 records with See all');
     await pb.evaluate(s => document.querySelector(s).click(), '[data-act="histMore"]'); await pb.evaluate(s => document.querySelector(s).click(), '[data-act="recAll"]');
     st = await pb.evaluate(() => ({rows: document.querySelectorAll('.hrow').length, recs: document.querySelectorAll('#pgRecords .pgrec').length}));
     check(st.rows === 60 && st.recs === 7, 'Show more adds 30 workouts and See all lists every record (' + st.rows + '/' + st.recs + ')');

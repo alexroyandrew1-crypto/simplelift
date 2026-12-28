@@ -52,7 +52,7 @@ editor(){
     <span class="mut">${d.rest?t('ed.recovery'):d.exercises.length?esc(d.exercises.map(e=>I18N.exName(e.name)).join(', ')):t('ed.noEx')}</span></button>
     <div class="col"><button class="icon-btn sm" data-act="dayUp" data-i="${i}" aria-label="${tA('ed.moveUp',{name:d.name})}">▲</button><button class="icon-btn sm" data-act="dayDown" data-i="${i}" aria-label="${tA('ed.moveDown',{name:d.name})}">▼</button></div></div></div>`).join('')}
   <div class="grid2 dayadd"><button class="btn" data-act="addDay">${t('ed.addDay')}</button><button class="btn" data-act="addRest">${t('ed.addRest')}</button></div>
-  ${req}${typeof PlanShare!=='undefined'?`<div class="right">${PlanShare.btn('draft')}</div>`:''}${foot(`<button class="btn acc" data-act="savePlan">${t('ed.save')}</button>`)}`;
+  ${req}${foot(`<button class="btn acc" data-act="savePlan">${t('ed.save')}</button>`)}`;
 },
 day({i,direct}){
   const d=draft.days[i];if(!d)return'';
@@ -213,7 +213,7 @@ history(p){
     const cnt=prefs.exercises.length?t('h.selectedCount',{n:num(prefs.exercises.length)}):'';
     const pickBtn=`<button type="button" class="btn full h-pick-btn mt2" data-act="openExPicker"><span>${t('h.chooseExercises')}</span><span class="h-pick-meta">${cnt?`<span class="h-pick-cnt">${esc(cnt)}</span>`:''}<span aria-hidden="true">›</span></span></button>`;
     const views=prefs.exercises.map(n=>{const rows=exSeries(n),last=rows[rows.length-1];let sub=`<div class="mut">${t('h.noLogs')}</div>`;if(last){const u=U(),w=convW(last.w,last.units,u),perf=w>0?`${esc(num(fmtW(w)))} ${esc(u)} × ${esc(num(last.r))}`:(last.r>0?`${esc(num(last.r))} ${t('reps')}`:''),st=last.sets?t('n.set',{n:last.sets}):'';sub=`<div class="h-recent">${[perf,st].filter(Boolean).join(' · ')}</div><div class="mut h-recent-meta">${esc(fmtDate(last.date))} · ${t('h.exCount',{n:rows.length})}</div>`}return`<button class="card plain hrow" data-act="openTrack" data-name="${esc(n)}"><div class="between"><h3>${esc(I18N.exName(n))}</h3><span aria-hidden="true">›</span></div>${sub}</button>`}).join('');
-    return seg+pickBtn+(views||`<div class="card mut mt2">${t('h.pickExercises')}</div>`)}
+    return seg+pickBtn+(views?`<div class="card grouped-list mt2" id="trackedExercises">${views}</div>`:`<div class="card mut mt2">${t('h.pickExercises')}</div>`)}
   const cnt=prefs.days.length?t('h.selectedCount',{n:num(prefs.days.length)}):t('h.allWorkouts');
   const pickBtn=`<button type="button" class="btn full h-pick-btn mt2" data-act="openDayPicker"><span>${t('h.chooseWorkouts')}</span><span class="h-pick-meta"><span class="h-pick-cnt">${esc(cnt)}</span><span aria-hidden="true">›</span></span></button>`;
   const list=prefs.days.length?h.filter(w=>prefs.days.some(d=>d.toLowerCase()===String(w.dayName||'').toLowerCase())):h; // nothing picked yet: show every workout
@@ -234,11 +234,11 @@ settings(p){
   const acct=accountCard()||`<div class="card mut">${t('set.noAccounts')}</div>`;
   const units=`<div class="card"><h3>${t('set.units')}</h3><div class="chips"><button class="chip ${U()==='lb'?'on':''}" data-act="units" data-v="lb" aria-pressed="${U()==='lb'}">lb</button><button class="chip ${U()==='kg'?'on':''}" data-act="units" data-v="kg" aria-pressed="${U()==='kg'}">kg</button></div>
     <div class="mut mt2">${t('set.unitsHint')}</div></div>`;
-  const work=`<div class="card" id="checkModeCard"><h3>${t('cm.aria')}</h3><div class="mut">${t('cm.hint')}</div>${modePicker()}</div>
-    <div class="card"><div class="between"><div><h3>${t('set.copyW')}</h3><div class="mut">${t('set.copyWHint')}</div></div><button class="chip ${db().settings.copyWeight!==false?'on':''}" data-act="copyW" aria-pressed="${db().settings.copyWeight!==false}">${db().settings.copyWeight!==false?t('on'):t('off')}</button></div></div>
-    <div class="card" id="keepAwakeCard"><div class="between"><div><h3>${t('set.keepAwake')}</h3><div class="mut">${t('set.keepAwakeHint')}</div></div><button class="chip ${db().settings.keepAwake!==false?'on':''}" data-act="keepAwake" aria-pressed="${db().settings.keepAwake!==false}">${db().settings.keepAwake!==false?t('on'):t('off')}</button></div></div>
-    <div class="card" id="rpeCard"><div class="between"><div><h3>${t('set.rpe')}</h3><div class="mut">${t('set.rpeHint')}</div></div><button class="chip ${db().settings.rpeLogging===true?'on':''}" data-act="toggleRpeSetting" aria-pressed="${db().settings.rpeLogging===true}">${db().settings.rpeLogging===true?t('on'):t('off')}</button></div></div>
-    <div class="card" id="warmupCard"><div class="between"><div><h3>${t('set.warmup')}</h3><div class="mut">${t('set.warmupHint')}</div></div><button class="chip ${db().settings.showWarmup!==false?'on':''}" data-act="toggleWarmupSetting" aria-pressed="${db().settings.showWarmup!==false}">${db().settings.showWarmup!==false?t('on'):t('off')}</button></div></div>`+alertCard();
+  const work=`<div class="card grouped-list" id="workoutSettings"><div class="grouped-row" id="checkModeCard"><h3>${t('cm.aria')}</h3><div class="mut">${t('cm.hint')}</div>${modePicker()}</div>
+    <div class="grouped-row"><div class="between"><div><h3>${t('set.copyW')}</h3><div class="mut">${t('set.copyWHint')}</div></div><button class="chip ${db().settings.copyWeight!==false?'on':''}" data-act="copyW" aria-pressed="${db().settings.copyWeight!==false}">${db().settings.copyWeight!==false?t('on'):t('off')}</button></div></div>
+    <div class="grouped-row" id="keepAwakeCard"><div class="between"><div><h3>${t('set.keepAwake')}</h3><div class="mut">${t('set.keepAwakeHint')}</div></div><button class="chip ${db().settings.keepAwake!==false?'on':''}" data-act="keepAwake" aria-pressed="${db().settings.keepAwake!==false}">${db().settings.keepAwake!==false?t('on'):t('off')}</button></div></div>
+    <div class="grouped-row" id="rpeCard"><div class="between"><div><h3>${t('set.rpe')}</h3><div class="mut">${t('set.rpeHint')}</div></div><button class="chip ${db().settings.rpeLogging===true?'on':''}" data-act="toggleRpeSetting" aria-pressed="${db().settings.rpeLogging===true}">${db().settings.rpeLogging===true?t('on'):t('off')}</button></div></div>
+    <div class="grouped-row" id="warmupCard"><div class="between"><div><h3>${t('set.warmup')}</h3><div class="mut">${t('set.warmupHint')}</div></div><button class="chip ${db().settings.showWarmup!==false?'on':''}" data-act="toggleWarmupSetting" aria-pressed="${db().settings.showWarmup!==false}">${db().settings.showWarmup!==false?t('on'):t('off')}</button></div></div>`+alertCard()+`</div>`;
   const look=langCard()+fsCard()+`<div class="card"><h3>${t('set.bg')}</h3><div class="mut">${t('set.bgHint')}</div>
    <div class="bggrid"><button class="bgopt ${bs.kind==='blue'?'on':''}" data-act="bgBlue" aria-pressed="${bs.kind==='blue'}"><span>${t('bg.blue')}</span></button>
    <button class="bgopt ${bs.kind==='none'?'on':''}" data-act="bgNone" aria-pressed="${bs.kind==='none'}"><span>${t('set.none')}</span></button>
@@ -247,8 +247,7 @@ settings(p){
    <input type="file" id="bgFile" accept="image/*" hidden>
    <label for="dim">${t('set.dim')} <b id="dimv">${Math.round(bs.dim*100)}%</b></label><input type="range" id="dim" class="range" min="0" max="85" value="${Math.round(bs.dim*100)}"></div>`;
   const data=`<div class="card"><div class="mut">${on?t('set.dataSynced',{email:esc(Sync.a.email||'')}):t('set.dataLocal')}</div>
-    <button class="btn bad full" data-act="reset">${t('set.reset')}</button>
-    ${Sync.a.token?`<button class="btn full" data-act="acOut">${t('ac.signOut')}</button><button class="btn bad full" data-act="delAcct">${t('acc.del')}…</button>`:''}</div>`;
+    <button class="btn bad full" data-act="reset">${t('set.reset')}</button></div>`;
   if(WATCH_ENABLED&&on&&Sync.watchList==null){Sync.listWatches().then(()=>{if(route.v==='settings')render()})}
   const wl=Sync.watchList||[];
   const wrows=wl.map(w=>`<div class="between mt2" data-watch="${esc(w.id)}"><div><b>${esc(w.name||w.model||t('watch.unnamed'))}</b>
@@ -274,7 +273,7 @@ settings(p){
     <button type="button" class="card plain hrow setsec" id="setManageSub" data-act="manageSub"><div class="between"><div class="grow"><h3>${t('set.manageSub')}</h3><div class="mut">${t('set.manageSubHint')}</div></div><span class="chev" aria-hidden="true">›</span></div></button>
     <button type="button" class="card plain hrow setsec" id="setRestore" data-act="restoreSub"><div class="between"><div class="grow"><h3>${t('set.restoreBuy')}</h3><div class="mut">${t('set.restoreBuyHint')}</div></div><span class="chev" aria-hidden="true">›</span></div></button>
     <button type="button" class="card plain hrow setsec" id="setShare" data-act="shareApp"><div class="between"><div class="grow"><h3>↗ ${t('set.share')}</h3><div class="mut">${t('set.shareHint')}</div></div><span class="chev" aria-hidden="true">›</span></div></button>`;
-  return `<div class="setlist">${Object.entries(SET_SECS).map(([k,s])=>`<button type="button" class="card plain hrow setsec" id="setSec-${k}" data-act="setSec" data-sec="${k}"><div class="between"><div class="grow"><h3>${t(s.title)}</h3><div class="mut">${t(s.hint)}</div></div><span class="chev" aria-hidden="true">›</span></div></button>`).join('')}${share}</div>`;
+  return `<div class="setlist"><div class="card grouped-list" id="settingsHub">${Object.entries(SET_SECS).map(([k,s])=>`<button type="button" class="card plain hrow setsec" id="setSec-${k}" data-act="setSec" data-sec="${k}"><div class="between"><div class="grow"><h3>${t(s.title)}</h3><div class="mut">${t(s.hint)}</div></div><span class="chev" aria-hidden="true">›</span></div></button>`).join('')}${share}</div></div>`;
 },
 watchSettings(){
   if(!Sync.on())return `<div class="card" id="wsNeed"><div class="mut">${t('pair.signIn')}</div></div>`;

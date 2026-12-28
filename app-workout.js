@@ -128,7 +128,7 @@ function weightPrIndex(rows){const u=U();let best=0,idx=-1;
   rows.forEach((r,i)=>{if(!(r.hw>0))return;const w=r2(convW(r.hw,r.units,u));if(w>best+1e-9){best=w;idx=i}});
   return idx} // rows are oldest first, so the first strict improvement is the earliest session at the max weight
 function exerciseTrack(name){const rows=exSeries(name),pr=weightPrIndex(rows),cdDays=typeof cdByDay==='function'?cdByDay():null;
-  const body=rows.length?rows.map((r,i)=>Object.assign({},r,{pr:i===pr})).reverse().map(r=>{const cd=cdDays?cdDayLine(r,cdDays):'';return `<div class="between lrow${r.pr?' wpr-row':''}${cd?' has-cardio':''}"><span><span class="mut">${fmtDate(r.date)}</span><br>${esc(r.day||'')}${r.notes&&r.notes.length?`<br><span class="mut hnote"><span aria-hidden="true">📝</span> ${esc(r.notes.join(' · '))}</span>`:''}</span><span class="wpr-side">${esc(num(fmtW(r.w)))} ${esc(r.units)} × ${esc(r.r)}${r.pr&&r2(convW(r.hw,r.units,U()))>r2(convW(r.w,r.units,U()))+1e-9?`<span class="wpr-set">${esc(t('pg.pr'))}: ${esc(num(fmtW(r.hw)))} ${esc(r.units)} × ${esc(r.hr)}</span>`:''}${r.rpes&&r.rpes.length?` <span class="rpe-hist">${esc(t('rpe.hist',{v:r.rpes.map(rpeTxt).join(' · ')}))}</span>`:''}${r.mark?` <span class="tag">${t(r.mark==='baseline'?'h.baseline':'h.best')}</span>`:''}${r.pr?` <span class="wpr" role="img" aria-label="${tA('pg.pr')}">${WPR_ICO}<b>${esc(t('pg.pr'))}</b></span>`:''}</span>${cd}</div>`}).join(''):`<div class="mut mt2">${t('h.noneHint')}</div>`;
+  const body=rows.length?rows.map((r,i)=>Object.assign({},r,{pr:i===pr})).reverse().map(r=>{const cd=cdDays?cdDayLine(r,cdDays):'';return `<div class="between lrow${r.pr?' wpr-row':''}${cd?' has-cardio':''}"><span><span class="mut">${fmtDate(r.date)}</span><br>${esc(r.day||'')}${r.notes&&r.notes.length?`<br><span class="mut hnote"><span aria-hidden="true">📝</span> ${esc(r.notes.join(' · '))}</span>`:''}</span><span class="wpr-side">${esc(num(fmtW(r.w)))} ${esc(r.units)} × ${esc(r.r)}${r.pr&&r2(convW(r.hw,r.units,U()))>r2(convW(r.w,r.units,U()))+1e-9?`<span class="wpr-set">${esc(t('pg.pr'))}: ${esc(num(fmtW(r.hw)))} ${esc(r.units)} × ${esc(r.hr)}</span>`:''}${r.rpes&&r.rpes.length?` <span class="rpe-hist">${esc(t('rpe.hist',{v:r.rpes.map(rpeTxt).join(' · ')}))}</span>`:''}${r.mark==='baseline'?` <span class="tag">${t('h.baseline')}</span>`:''}${r.pr?` <span class="wpr" role="img" aria-label="${tA('pg.pr')}">${WPR_ICO}<b>${esc(t('pg.pr'))}</b></span>`:''}</span>${cd}</div>`}).join(''):`<div class="mut mt2">${t('h.noneHint')}</div>`;
   return `<div class="card"><h3>${esc(I18N.exName(name))}</h3><div class="mut">${t('h.exCount',{n:rows.length})}</div>${body}</div>`}
 function linkLabel(){const n=typeof netInfo==='function'?netInfo():{on:navigator.onLine!==false,kind:'unknown'};
   if(!n.on)return t('net.offlineTitle');if(n.kind==='wifi')return t('net.viaWifi');if(n.kind==='cell')return t('net.viaCell');return t('net.viaUnknown')}
@@ -140,14 +140,14 @@ function accountCard(){if(typeof API_URL!=='string'||!API_URL)return '';const a=
   if(a.verified===false)return `<div class="card"><h3>${t('title.account')}</h3><div class="acct-email">${esc(a.email||'')}</div><div class="mut">⚠ ${tw('acc.unverified')}</div>
   <div class="row wrap mt2"><button class="btn sm acc" data-act="account" data-mode="verify">${t('acc.enterCode')}</button><button class="btn sm" data-act="acOut">${t('ac.signOut')}</button><button class="btn sm bad" data-act="delAcct">${t('acc.del')}</button></div></div>`;
   const wifi=!!db().settings.syncWifiOnly;
-  return `<div class="card" id="acctCard"><h3>${t('title.account')}</h3><div class="acct-email">${esc(a.email||'')}</div>
+  return `<div class="card" id="acctCard"><div class="acct-email">${esc(a.email||'')}</div>
   <button class="btn full mt2" data-act="syncNow">${t('acc.syncNow')}</button>
   <div class="between mt3"><div class="grow"><b>${t('acc.wifiOnly')}</b><div class="mut">${tw('acc.wifiOnlyHint')}</div></div><button class="chip ${wifi?'on':''}" data-act="wifiOnly" aria-pressed="${wifi}">${wifi?t('on'):t('off')}</button></div>
   <div class="sync-line ${syncClass()} mt2" id="syncStatus" role="status">${esc(Sync.status())}</div>
   <div class="mut" id="netThisPhone">${t('net.thisPhone',{v:esc(linkLabel())})}</div>
   <div class="mut mt2">${t('acc.syncHint')}</div>
-  <div class="row wrap mt2"><button class="btn sm" data-act="acOut">${t('ac.signOut')}</button></div>
-  <button class="btn sm bad mt3" data-act="delAcct">${t('acc.del')}…</button></div>`}
+  <div class="acct-actions"><button class="btn full" data-act="acOut">${t('ac.signOut')}</button>
+  <button class="btn bad full" data-act="delAcct">${t('acc.del')}…</button></div></div>`}
 function updateNet(){const bar=$('#netbar');if(!bar)return;
   // v52: the top offline / waiting-for-Wi-Fi / couldn't-sync banner is no longer shown, and the header connection
   // dot (#netdot) is removed. Offline state and failed background syncs stay silent; the status is still kept in

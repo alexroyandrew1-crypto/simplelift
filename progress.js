@@ -42,12 +42,12 @@ function pgSummary(S){
       <div class="pgst"><div class="pgv">${pgCompact(Math.round(S.vol))}<small> ${u}</small></div><div class="pgl">${t('pg.tVol')}</div><div class="pgdl">${t('pg.lastWk',{v:pgCompact(Math.round(S.lastVol))})}</div></div></div></div>`}
 function pgRecords(S,p){
   if(!S.recs.length)return '';
-  const all=!!p.recAll,list=all?S.recs:S.recs.slice(0,5),week=Date.now()-7*864e5,u=esc(U());
+  const all=!!p.recAll,list=all?S.recs:S.recs.slice(0,3),week=Date.now()-7*864e5,u=esc(U());
   const rows=list.map(x=>{const fresh=x.sessions>=2&&x.date>=week,e=pgE1rm(x.w,x.r);
     return `<button type="button" class="pgrec" data-act="openPin" data-name="${esc(x.name)}"><span class="pgmedal" aria-hidden="true">${fresh?'🏆':'🥇'}</span>
       <span class="pgrn"><b>${esc(I18N.exName(x.name))}${fresh?` <span class="pgpill">${t('pg.new')}</span>`:''}</b><span class="mut">${esc(fmtDate(x.date))}${x.day?' · '+esc(x.day):''}</span></span>
       <span class="pgrw">${esc(fmtN(x.w))} × ${esc(x.r)}<small>${u}${e?' · '+t('pg.e1rm',{v:num(Math.round(e))}):''}</small></span></button>`}).join('');
-  return `<h2 class="sec">${t('pg.records')}</h2><div class="card" id="pgRecords">${rows}${S.recs.length>5?`<button type="button" class="btn full" data-act="recAll">${all?t('pg.fewer'):t('pg.seeAll')}</button>`:''}</div>`}
+  return `<h2 class="sec">${t('pg.records')}</h2><div class="card" id="pgRecords">${rows}${S.recs.length>3?`<button type="button" class="btn full" data-act="recAll" aria-expanded="${all}">${all?t('pg.fewer'):t('pg.seeAll')}</button>`:''}</div>`}
 const PG_M={v:{k:'vol',u:'pg.uVol'},w:{k:'n',u:'pg.uWk'},m:{k:'min',u:'pg.uTime'},c:{k:'cardio',u:'cd.minTotal'}};
 function pgTrends(S,p){
   const m=PG_M[p.trend]?p.trend:'v',cur=S.thisNo,rows=[];
@@ -80,7 +80,7 @@ function pgRows(list,S,p){
     const prs=S.prW.get(w.id),pr=prs&&prs.length?`<div class="pgprl"><span aria-hidden="true">🏆</span> ${t('pg.newPR',{x:esc(prs.slice(0,2).map(x=>`${I18N.exName(x.name)} ${fmtN(x.w)}×${x.r}`).join(', '))+(prs.length>2?' '+t('pg.more',{n:prs.length-2}):'')})}</div>`:'';
     return head+`<button class="card plain hrow" data-act="openHist" data-id="${esc(w.id)}"><div class="between"><div><div class="mut">${fmtDate(w.date)}</div><h3>${esc(w.dayName)}</h3></div><span aria-hidden="true">›</span></div>
     <div class="mut">${t('n.exercise',{n:w.exercises.length})} · ${t('n.set',{n:sets(w)})} · ${t('h.volume',{v:num(Math.round(vol(w))),u:esc(w.units)})}${w.minutes?` · ${t('unit.min',{n:w.minutes})}`:''}</div>${pr}</button>`}).join('');
-  return html+(list.length>n?`<button type="button" class="btn full" data-act="histMore">${t('pg.showMore')}</button>`:'')}
+  return (html?`<div class="card grouped-list mt2" id="trackedWorkouts">${html}</div>`:'')+(list.length>n?`<button type="button" class="btn full" data-act="histMore">${t('pg.showMore')}</button>`:'')}
 ACT.pgTrend=b=>{route.p=Object.assign({},route.p,{trend:b.dataset.v});
   const card=route.v==='history'?document.querySelector('#pgTrends'):null;
   if(!card){render();return}
