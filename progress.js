@@ -138,7 +138,7 @@ function cdTickNow(){const s=cdState(),c=$('#cdClock');if(!c||!s.t0){clearInterv
   const sec=cdElapsed(s);c.textContent=cdFmt(sec);const mi=$('#cdMin'),se=$('#cdSec');
   if(mi&&document.activeElement!==mi)mi.value=Math.floor(sec/60);if(se&&document.activeElement!==se)se.value=String(sec%60).padStart(2,'0')}
 // render() calls this: run the clock while a logger is on screen and the stopwatch is going
-function cdAfterRender(){if(cdState().t0&&$('#cdClock')){if(!cdTick)cdTick=setInterval(cdTickNow,1000)}else if(cdTick){clearInterval(cdTick);cdTick=null}}
+function cdAfterRender(){cdDaySync();if(cdState().t0&&$('#cdClock')){if(!cdTick)cdTick=setInterval(cdTickNow,1000)}else if(cdTick){clearInterval(cdTick);cdTick=null}}
 // save the log; returns true or an error message
 function cdSave(day){const s=cdSync(),mi=$('#cdMin'),se=$('#cdSec'),no=$('#cdNotes');
   const notes=String(no?no.value:s.notes||'').trim().slice(0,500);
@@ -193,23 +193,49 @@ function cdDayLine(r,m){const list=cdForLog(r,m);if(!list.length)return '';
   return '<span class="ex-cardio"><span aria-hidden="true">♥</span> <bdi>'+esc(t('cd.day',{v:list.map(cdSummary).join(', ')}))+'</bdi></span>'}
 function cdSessionList(a){const d0=pgDayStart(Date.now()),st=a&&+a.started;
   return cdLogs().filter(w=>pgDayStart(w.date)===d0||(st>0&&+w.date>=st))}
-function cdEntryHTML(w,removable){const c=w.cardio||{},d=cdDuration(w),today=pgDayStart(Date.now());
+function cdEntryHTML(w,removable,confirmed=false){const c=w.cardio||{},d=cdDuration(w),today=pgDayStart(Date.now());
   const meta=[d,removable&&pgDayStart(w.date)!==today?fmtDate(w.date):''].filter(Boolean).join(' · ');
-  return '<div class="cd-entry" data-cd="'+esc(w.id)+'"><div class="cd-entry-main"><div class="cd-entry-title"><b>'+esc(cdName(w))+'</b>'+(meta?'<span>'+esc(meta)+'</span>':'')+'</div>'+
+  return '<div class="cd-entry" data-cd="'+esc(w.id)+'">'+(confirmed?'<span class="today-cardio-check" aria-hidden="true">✓</span>':'')+'<div class="cd-entry-main"><div class="cd-entry-title"><b>'+esc(cdName(w))+'</b>'+(meta?'<span>'+esc(meta)+'</span>':'')+'</div>'+
     (c.notes?'<div class="cd-entry-note" dir="auto">'+esc(c.notes)+'</div>':'')+'</div>'+
     (removable?'<button type="button" class="cd-remove" data-act="sessCardioDel" data-id="'+esc(w.id)+'" aria-label="'+esc(t('cd.del')+': '+cdSummary(w))+'"><span aria-hidden="true">×</span></button>':'')+'</div>'}
 function cdSessionHTML(a){const list=cdSessionList(a);if(!list.length)return '';
   return '<div class="card cd-session"><div class="cd-session-head">'+esc(t('g.cardio'))+'</div>'+list.map(w=>cdEntryHTML(w,true)).join('')+'</div>'}
 function cdHistoryHTML(w){const list=cdForLog(w,cdByDay());if(!list.length)return '';
   return '<div class="card cd-session" id="histCardio"><div class="cd-session-head">'+esc(t('g.cardio'))+'</div>'+list.map(c=>cdEntryHTML(c,false)).join('')+'</div>'}
+// v52: Today's separate Cardio card. Entries remain in history after the local day ends.
+const cdLocalDay=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function cdTodayHTML(){const day=cdLocalDay(Date.now()),list=cdLogs().filter(w=>cdLocalDay(w.date)===day);
+  return '<section class="card today-cardio" id="todayCardio" aria-labelledby="todayCardioTitle" data-day="'+day+'">'+
+    '<div class="today-cardio-head"><h3 id="todayCardioTitle">'+esc(t('g.cardio'))+'</h3>'+cardioBtn()+'</div>'+
+    (list.length?'<div class="today-cardio-list">'+list.map(w=>cdEntryHTML(w,true,true)).join('')+'</div>':'')+'</section>'}
+let cdDayTimer=null;
+function cdDaySync(){
+  clearTimeout(cdDayTimer);cdDayTimer=null;
+  const box=document.querySelector('#todayCardio');if(!box)return;
+  if(box.dataset.day!==cdLocalDay(Date.now())){
+    const focused=box.contains(document.activeElement),tmp=document.createElement('div');
+    tmp.innerHTML=cdTodayHTML();const next=tmp.firstElementChild;box.replaceWith(next);
+    if(focused)next.querySelector('.add-cardio-btn').focus({preventScroll:true});
+  }
+  const now=Date.now(),next=new Date(now);next.setDate(next.getDate()+1);next.setHours(0,0,0,0);
+  // Recheck periodically too, in case the device clock or time zone changes.
+  cdDayTimer=setTimeout(cdDaySync,Math.max(50,Math.min(next.getTime()-now+50,60000)));
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')cdDaySync()});
+window.addEventListener('pageshow',cdDaySync);
+window.addEventListener('focus',cdDaySync);
+
 // Update only the cardio list while a workout is open, leaving the exercise inputs and scroll position untouched.
 function cdRefreshView(){const box=route.v==='session'&&db().active?document.querySelector('#sessCardioList'):null;
-  if(box){box.innerHTML=cdSessionHTML(db().active);cdAfterRender();return}render()}
+  if(box){box.innerHTML=cdSessionHTML(db().active);cdAfterRender();return}
+  const today=route.v==='home'&&document.querySelector('#todayCardio');
+  if(today){const tmp=document.createElement('div');tmp.innerHTML=cdTodayHTML();today.replaceWith(tmp.firstElementChild);cdAfterRender();return}
+  render()}
 ACT.sessCardioDel=async b=>{const id=b.dataset.id,w=cdLogs().find(x=>String(x.id)===String(id));if(!w)return;
   if(!await ask(t('cd.del'),cdSummary(w)+' — '+t('h.delMsg'),t('delete'),'bad'))return;
   const cur=cdLogs().find(x=>String(x.id)===String(id));if(!cur)return;
   Store.deleteHistory(cur.id);toast(t('cd.deleted'));cdRefreshView();
-  const add=route.v==='session'&&document.querySelector('.sess-cardio .add-cardio-btn');if(add)add.focus({preventScroll:true})};
+  const add=route.v==='session'?document.querySelector('.sess-cardio .add-cardio-btn'):route.v==='home'?document.querySelector('#todayCardio .add-cardio-btn'):null;if(add)add.focus({preventScroll:true})};
 
 // Cardio tab of the main Trends card: total cardio time and sessions over the same 8 weeks.
 function cdTrendMin(sec){sec=+sec||0;if(sec<=0)return num(0);if(sec<60)return '<'+num(1);return num(Math.round(sec/60))}

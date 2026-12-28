@@ -260,16 +260,16 @@ async function main() {
 
     // ---------- Today: + Add cardio on every day (rest or workout), logger sheet, streak, history ----------
     page = await openApp(browser);
-    r = await page.evaluate(() => ({chip: !!document.querySelector('.daytabs .add-cardio'), btn: document.querySelector('.daycard .add-cardio-btn') && document.querySelector('.daycard .add-cardio-btn').textContent, start: !!document.querySelector('[data-act="start"]')}));
-    check(!r.chip && r.btn === '+ Add cardio' && r.start, 'Today (workout day): "+ Add cardio" button at the bottom of the card, no cardio chip in the day picker');
-    r = await page.evaluate(() => { const card = document.querySelector('.daycard'), start = card.querySelector('[data-act="start"]'), list = card.querySelector('.exlist'), cd = card.querySelector('.add-cardio-btn');
+    r = await page.evaluate(() => ({chip: !!document.querySelector('.daytabs .add-cardio'), btn: document.querySelector('#todayCardio .add-cardio-btn') && document.querySelector('#todayCardio .add-cardio-btn').textContent, start: !!document.querySelector('[data-act="start"]')}));
+    check(!r.chip && r.btn === '+ Add cardio' && r.start, 'Today (workout day): "+ Add cardio" button in a separate Cardio card, no cardio chip in the day picker');
+    r = await page.evaluate(() => { const card = document.querySelector('.daycard'), start = card.querySelector('[data-act="start"]'), list = card.querySelector('.exlist'), cd = document.querySelector('#todayCardio .add-cardio-btn');
       const before = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
       return {startBeforeList: before(start, list), listBeforeCardio: before(list, cd), startTop: start.getBoundingClientRect().top, listTop: list.getBoundingClientRect().top, cdTop: cd.getBoundingClientRect().top}; });
     check(r.startBeforeList && r.startTop < r.listTop, 'Today (workout day): Start workout is above the exercise list (' + JSON.stringify(r) + ')');
     check(r.listBeforeCardio && r.cdTop > r.listTop, 'Today (workout day): + Add cardio stays below the exercise list');
     await page.screenshot({path: path.join(ART, 'today-workout-day.png')});
     await clickAct(page, 'selDay', '[data-i="1"]');
-    r = await page.evaluate(() => ({rest: !!document.querySelector('.restbox'), btn: !!document.querySelector('.daycard .add-cardio-btn')}));
+    r = await page.evaluate(() => ({rest: !!document.querySelector('.restbox'), btn: !document.querySelector('.daycard .add-cardio-btn') && document.querySelectorAll('#todayCardio .add-cardio-btn').length === 1 && document.querySelectorAll('#view .add-cardio-btn').length === 1}));
     check(r.rest && r.btn, 'Today (rest day): the same "+ Add cardio" button');
     await page.screenshot({path: path.join(ART, 'today-rest-day.png')});
     await clickAct(page, 'cardioOpen');

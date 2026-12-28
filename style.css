@@ -1257,3 +1257,14 @@ body.home-swipe #view{overflow-x:clip}
 body.home-swipe #view .daycard.home-day-in{animation:homeDayIn .22s ease-out}
 @keyframes homeDayIn{from{opacity:.35;transform:translateX(var(--home-slide,28px))}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){body.home-swipe #view .daycard.home-day-in{animation:none}}
+
+/* v52: separate compact Cardio card below the workout or rest day on Today */
+.card.today-cardio{padding:12px 14px;margin:12px 0;min-width:0}
+.today-cardio-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px}
+.card .today-cardio-head h3{margin:0;font-size:calc(17px*var(--fs));font-weight:750;color:var(--txt)}
+.today-cardio .add-cardio-btn{width:auto;max-width:100%;margin:0;padding:8px 14px;min-height:44px;font-size:calc(14px*var(--fs))}
+.today-cardio-list{margin-top:10px;border-top:1px solid var(--line2)}
+.today-cardio .cd-entry{padding:6px 0;gap:10px}
+.today-cardio .cd-entry:last-child{padding-bottom:0}
+.today-cardio .cd-remove{margin-inline-end:-8px}
+.today-cardio-check{flex:none;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:rgba(94,232,178,.14);color:var(--acc);font-size:14px;font-weight:800}

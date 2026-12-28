@@ -113,14 +113,14 @@ function todayHTML(plan){
   if(!d)return tabs;
   let body=`<div class="card daycard" style="--dc:${esc(c)}"><div class="between"><div class="grow"><div class="mut">${t('t.plan',{name:esc(plan.name)})}</div><h2 class="dayname">${esc(d.name)} ${sel===nx?`<span class="tag">${t('t.upNext')}</span>`:''}</h2></div>
     <span class="row" style="gap:4px">${typeof PlanShare!=='undefined'?PlanShare.btn(plan.id):''}<button class="btn sm" data-act="editDay" data-i="${sel}">✎ ${t('title.editDay')}</button></span></div>`;
-  if(d.rest)body+=`<div class="center restbox"><div class="empty-ico" aria-hidden="true">💤</div><h3>${t('day.rest')}</h3><div class="mut">${t('t.restHint')}</div></div>${cardioBtn()}</div>`;
+  if(d.rest)body+=`<div class="center restbox"><div class="empty-ico" aria-hidden="true">💤</div><h3>${t('day.rest')}</h3><div class="mut">${t('t.restHint')}</div></div></div>`;
   else if(!d.exercises.length)body+=`<div class="mut pad">${t('t.noEx')}</div></div>`;
   else body+=`<div class="mut">${t('n.exercise',{n:d.exercises.length})} · ${t('n.set',{n:d.exercises.reduce((s,e)=>s+(+e.sets||0),0)})}</div>
     ${live?`<div class="mut">${t('home.inProgress',{day:esc(cur.dayName)})} · ${t('s.progress',{done:liveDone,tot:liveTot})}</div>`:''}
     <button class="btn acc full startbtn" data-act="start" data-i="${sel}">${live?t('home.resume'):t('t.start')}</button>
     <div class="exlist">${d.exercises.map(e=>`<div class="between lrow"><span>${esc(I18N.exName(e.name))}</span><span class="right">${e.sets}×${repTxt(e)}</span></div>`).join('')}</div>
-    ${cardioBtn()}</div>`;
-  return tabs+body;
+    </div>`;
+  return tabs+body+(typeof cdTodayHTML==='function'?cdTodayHTML():'');
 }
 function uniqueNames(list){const out=[];list.forEach(n=>{const s=String(n||'').trim();if(!s)return;if(!out.some(x=>x.toLowerCase()===s.toLowerCase()))out.push(s)});return out}
 function planDayNames(){const names=[];(db().plans||[]).forEach(p=>(p.days||[]).forEach(d=>{if(!d.rest)names.push(d.name)}));return uniqueNames(names)}
