@@ -158,7 +158,7 @@ async function main() {
   // onboarding before paywall still works after sign-in
   await realTap(p, '#tabs button[data-tab="plans"]', 'Plans tab');
   await realTap(p, '[data-act="chooser"]', 'New plan');
-  await realTap(p, '.pb-entry', 'Pre-built plans');
+  await p.evaluate(() => ACT.pbOpenFlow()); await sleep(300); // Pre-built plans card removed from the chooser (df937cb); open the flow directly
   s = await state(p);
   check(s.view === 'pbQ' && !s.wall, 'signed-in new user: plan questions open before the paywall');
   for (const v of ['lose', 'full', '3', 'beginner', 'any']) { await realTap(p, '.pb-opt[data-v="' + v + '"]', 'option ' + v); await realTap(p, '[data-act="pbNext"]', 'Next'); }

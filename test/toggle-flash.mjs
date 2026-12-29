@@ -41,7 +41,7 @@ async function tap(page,sel,scroll){
   const running=v.getAnimations().some(a=>a.animationName==='fade');
   await new Promise(r=>setTimeout(r,400));
   document.removeEventListener('animationstart',h,true);
-  return {anims,op,running,y0,y1:scrollY,was,justAfter,after:now(),route:route.v};
+  return {anims,op,running,y0,y1:scrollY,maxY:Math.max(0,document.documentElement.scrollHeight-innerHeight),was,justAfter,after:now(),route:route.v};
  },sel,scroll??null);
 }
 async function go(page,fn){await page.evaluate(fn);await sleep(450)}
@@ -90,7 +90,9 @@ async function main(){
  for(const sel of ['[data-act="toggleRpeSetting"]','[data-act="copyW"]','[data-act="keepAwake"]','[data-act="toggleWarmupSetting"]','#modePicker button[data-v="none"]','[data-act="endT"][data-k="snd"]','[data-act="startT"]','[data-act="restT"]','[data-act="restT"]']){
   r=await tap(page,sel,250);
   noFlash(r,'Settings Workout '+sel);
-  check(r.y1===r.y0,'Settings Workout '+sel+' keeps the scroll position ('+r.y0+' -> '+r.y1+')');
+  // Turning the rest timer off removes its option rows, so the page gets shorter and the scroll position is clamped to the new bottom; that is not a jump.
+  const clamped=r.y1<r.y0&&Math.abs(r.y1-r.maxY)<=1;
+  check(r.y1===r.y0||clamped,'Settings Workout '+sel+' keeps the scroll position ('+r.y0+' -> '+r.y1+(clamped?', clamped to the shorter page':'')+')');
  }
  // Settings > Customize
  await go(page,()=>{go('settings',{sec:'customize'})});

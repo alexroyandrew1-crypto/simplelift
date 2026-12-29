@@ -69,7 +69,7 @@ for (const goal of P.GOALS) for (const equip of P.EQUIPS) for (const days of P.D
   if (r.plans.some(p => !P.diffs(p, a).length)) badClose.push('no diff');
   if (r.plans.some(p => p.goal !== goal)) badClose.push('other goal');
 }
-ok(zeros > 0, 'some answer combinations have no exact match (' + zeros + ')');
+ok(zeros === 0, 'every answer combination has an exact match since the full 1125-plan grid (' + zeros + ' without)'); // was zeros > 0 before the grid was filled (6a64458)
 ok(!badClose.length, 'closest matches: never empty, sorted by distance, same goal, each lists what differs' + (badClose.length ? ' -> ' + [...new Set(badClose)].join(',') : ''));
 // Exhaustive check: EVERY single 5-answer combination must return > 0 exact matching plans
 let emptyCombos = 0;
