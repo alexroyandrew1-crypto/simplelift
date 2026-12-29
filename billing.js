@@ -1,5 +1,5 @@
-// Simple Lift required subscription (Google Play Billing). Branch swe/required-paywall.
-// The whole app needs an active Simple Lift subscription (or its 7-day free trial). Everyone pays: there is no
+// My Bench Pad required subscription (Google Play Billing). Branch swe/required-paywall.
+// The whole app needs an active My Bench Pad subscription (or its 7-day free trial). Everyone pays: there is no
 // allowlist, comp or free tier. Prices are never written here: they come from Google Play (queryProductDetails).
 //
 // Native side: capacitor/play-billing/PlayBillingPlugin.java (window.Capacitor.Plugins.PlayBilling).
@@ -210,7 +210,7 @@ const Paywall = (() => {
   }
 
   function offlineMsg(reason) {
-    if (reason === 'offline_cache_expired' || reason === 'offline_past_expiry') return tt('pw.offlineOld', null, 'Connect to the internet so Simple Lift can check your subscription with Google Play.');
+    if (reason === 'offline_cache_expired' || reason === 'offline_past_expiry') return tt('pw.offlineOld', null, 'Connect to the internet so My Bench Pad can check your subscription with Google Play.');
     if (reason === 'offline_no_cache') return tt('pw.offline', null, 'Connect to the internet to check your subscription with Google Play.');
     return '';
   }
@@ -237,14 +237,14 @@ const Paywall = (() => {
   async function buy() {
     const P = plugin();
     const o = state.options[state.sel];
-    if (!P) { state.msg = tt('pw.needPlay', null, 'Subscriptions are available in the Simple Lift app from Google Play.'); state.msgKind = 'warn'; renderWall(); return; }
+    if (!P) { state.msg = tt('pw.needPlay', null, 'Subscriptions are available in the My Bench Pad app from Google Play.'); state.msgKind = 'warn'; renderWall(); return; }
     if (!o) { await loadProducts(); if (!state.options[state.sel]) { state.msg = tt('pw.noProducts', null, 'Google Play could not load the subscription options. Check your connection and try again.'); state.msgKind = 'warn'; renderWall(); return; } }
     const opt = state.options[state.sel];
     state.busy = true; state.msg = ''; renderWall();
     try {
       const r = await P.purchase({ productId: cfg().product, basePlanId: opt.basePlanId, offerToken: opt.offerToken });
       if (r && r.cancelled && !r.alreadyOwned) { state.busy = false; renderWall(); return; }
-      if (r && r.pending) { state.msg = tt('pw.pending', null, 'Your payment is pending with Google Play. Simple Lift unlocks as soon as it is confirmed.'); state.msgKind = 'warn'; }
+      if (r && r.pending) { state.msg = tt('pw.pending', null, 'Your payment is pending with Google Play. My Bench Pad unlocks as soon as it is confirmed.'); state.msgKind = 'warn'; }
       if (r && r.purchaseToken) await ackIfNeeded(P, r);
     } catch (e) {
       state.msg = tt('pw.buyFail', null, 'Google Play could not complete the purchase. Please try again.'); state.msgKind = 'bad';
@@ -252,7 +252,7 @@ const Paywall = (() => {
     state.busy = false;
     await refresh();
     if (!state.access && !state.msg) {
-      if (state.sub === 'pending') { state.msg = tt('pw.pending', null, 'Your payment is pending with Google Play. Simple Lift unlocks as soon as it is confirmed.'); state.msgKind = 'warn'; }
+      if (state.sub === 'pending') { state.msg = tt('pw.pending', null, 'Your payment is pending with Google Play. My Bench Pad unlocks as soon as it is confirmed.'); state.msgKind = 'warn'; }
       renderWall();
     }
   }
@@ -264,7 +264,7 @@ const Paywall = (() => {
     await refresh();
     if (state.access) { try { toast(tt('pw.restored', null, 'Subscription restored')); } catch (e) {} return; }
     if (!fresh.ok) state.msg = tt('pw.restoreOffline', null, 'Could not reach Google Play. Check your connection and try again.');
-    else if (fresh.state === 'pending') state.msg = tt('pw.pending', null, 'Your payment is pending with Google Play. Simple Lift unlocks as soon as it is confirmed.');
+    else if (fresh.state === 'pending') state.msg = tt('pw.pending', null, 'Your payment is pending with Google Play. My Bench Pad unlocks as soon as it is confirmed.');
     else if (fresh.state === 'on_hold') state.msg = tt('pw.onHold', null, 'Your subscription is on hold because Google Play could not take payment. Update your payment method in Google Play.');
     else state.msg = tt('pw.noneFound', null, 'No active subscription was found for this Google account.');
     state.msgKind = 'warn';
@@ -280,10 +280,10 @@ const Paywall = (() => {
   function statusNote() {
     const s = state.sub;
     if (state.msg) return '<div class="pw-msg ' + esc2(state.msgKind || '') + '" role="status">' + esc2(state.msg) + '</div>';
-    if (s === 'pending') return '<div class="pw-msg warn" role="status">' + esc2(tt('pw.pending', null, 'Your payment is pending with Google Play. Simple Lift unlocks as soon as it is confirmed.')) + '</div>';
+    if (s === 'pending') return '<div class="pw-msg warn" role="status">' + esc2(tt('pw.pending', null, 'Your payment is pending with Google Play. My Bench Pad unlocks as soon as it is confirmed.')) + '</div>';
     if (s === 'on_hold') return '<div class="pw-msg warn" role="status">' + esc2(tt('pw.onHold', null, 'Your subscription is on hold because Google Play could not take payment. Update your payment method in Google Play.')) + '</div>';
-    if (s === 'expired' || s === 'revoked') return '<div class="pw-msg" role="status">' + esc2(tt('pw.expired', null, 'Your subscription has ended. Subscribe again to keep using Simple Lift.')) + '</div>';
-    if (!plugin() && !preview) return '<div class="pw-msg warn" role="status">' + esc2(tt('pw.update', null, 'Update Simple Lift from Google Play to subscribe.')) + '</div>';
+    if (s === 'expired' || s === 'revoked') return '<div class="pw-msg" role="status">' + esc2(tt('pw.expired', null, 'Your subscription has ended. Subscribe again to keep using My Bench Pad.')) + '</div>';
+    if (!plugin() && !preview) return '<div class="pw-msg warn" role="status">' + esc2(tt('pw.update', null, 'Update My Bench Pad from Google Play to subscribe.')) + '</div>';
     return '';
   }
 
@@ -360,7 +360,7 @@ const Paywall = (() => {
       tt('pw.b3', null, 'Rest timer with alerts, supersets and exercise swaps'),
       tt('pw.b4', null, 'Progress charts, streaks and full workout history')
     ];
-    return '<div class="pw-scroll"><div class="pw-hero"><img class="pw-logo" src="icon.svg" width="72" height="72" alt=""><h2>' + esc2(state.unlockPlan ? tt('pw.unlockTitle', null, 'Start your 7-day free trial to unlock this plan') : tt('pw.title', null, 'Simple Lift')) + '</h2><p class="pw-sub">' + esc2(tt('pw.sub', null, 'Your training log, plans and progress. Try everything free for 7 days.')) + '</p></div>' +
+    return '<div class="pw-scroll"><div class="pw-hero"><img class="pw-logo" src="icon.svg" width="72" height="72" alt=""><h2>' + esc2(state.unlockPlan ? tt('pw.unlockTitle', null, 'Start your 7-day free trial to unlock this plan') : tt('pw.title', null, 'My Bench Pad')) + '</h2><p class="pw-sub">' + esc2(tt('pw.sub', null, 'Your training log, plans and progress. Try everything free for 7 days.')) + '</p></div>' +
       '<ul class="pw-bullets">' + bullets.map(b => '<li><span class="pw-check">' + CHECK + '</span><span>' + esc2(b) + '</span></li>').join('') + '</ul>' +
       statusNote() +
       '<div class="pw-opts" role="radiogroup" aria-label="' + esc2(tt('pw.choose', null, 'Choose a plan')) + '">' + optionCard('yearly') + optionCard('monthly') + '</div>' +
@@ -468,13 +468,13 @@ const Paywall = (() => {
   // Settings > Manage subscription / Restore purchases
   function manage() { openManage(); }
   async function restorePurchases() {
-    if (!plugin()) { try { toast(tt('set.restoreBuyApp', null, 'Restore purchases works in the Simple Lift Android app.')); } catch (e) {} return false; }
+    if (!plugin()) { try { toast(tt('set.restoreBuyApp', null, 'Restore purchases works in the My Bench Pad Android app.')); } catch (e) {} return false; }
     const fresh = await checkPlay();
     await refresh();
     let msg;
     if (state.access) msg = tt('pw.restored', null, 'Subscription restored');
     else if (!fresh.ok) msg = tt('pw.restoreOffline', null, 'Could not reach Google Play. Check your connection and try again.');
-    else if (fresh.state === 'pending') msg = tt('pw.pending', null, 'Your payment is pending with Google Play. Simple Lift unlocks as soon as it is confirmed.');
+    else if (fresh.state === 'pending') msg = tt('pw.pending', null, 'Your payment is pending with Google Play. My Bench Pad unlocks as soon as it is confirmed.');
     else if (fresh.state === 'on_hold') msg = tt('pw.onHold', null, 'Your subscription is on hold because Google Play could not take payment. Update your payment method in Google Play.');
     else msg = tt('pw.noneFound', null, 'No active subscription was found for this Google account.');
     try { toast(msg); } catch (e) {}

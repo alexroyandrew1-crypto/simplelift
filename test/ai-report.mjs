@@ -227,7 +227,7 @@ try {
   {
     const { page, ctx } = await open({ native: false, dev: false });
     const w = await page.evaluate(() => { const el = document.querySelector('#wl'); return el && { text: el.innerText, play: el.querySelector('#wlPlay') && el.querySelector('#wlPlay').href, links: [...el.querySelectorAll('.wl-links a')].map(a => a.textContent + ' ' + a.getAttribute('href')), logo: !!el.querySelector('img'), tabs: getComputedStyle(document.querySelector('#tabs')).display }; });
-    check(w && w.logo && /Simple Lift/.test(w.text) && /Your workout plans, made simple\./.test(w.text), 'website: branded landing page with logo and pitch');
+    check(w && w.logo && /My Bench Pad/.test(w.text) && /Your workout plans, made simple\./.test(w.text), 'website: branded landing page with logo and pitch');
     check(w && /^https:\/\/play\.google\.com\/store\/apps\/details\?id=/.test(w.play) && /Get it on Google Play/.test(w.text), 'website: Get it on Google Play button links to the Play listing'); check(w && w.links.length === 4 && /\/terms$/.test(w.links[0]) && /\/privacy$/.test(w.links[1]) && /\/health$/.test(w.links[2]) && w.links[3].endsWith('delete.html'), 'website: links to Terms, Privacy, Health & Safety and Delete account');
     check(w && w.tabs === 'none' && !(await page.$('#paywall')), 'website: app tabs and paywall are hidden');
     await page.screenshot({ path: path.join(ART, 'web-landing.png') });

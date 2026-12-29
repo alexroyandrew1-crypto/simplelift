@@ -31,7 +31,7 @@ function makeScope({trigger = false} = {}) {
   return {L, shown, closed, focused, opened, send, setClients: c => { clients = c; }};
 }
 
-const msg = (end, extra) => Object.assign({type: 'rest-arm', end, title: 'Simple Lift', body: 'Rest over. Next set!', tag: 'simplelift-rest', icon: 'icon-192.png', badge: 'icon-192.png'}, extra || {});
+const msg = (end, extra) => Object.assign({type: 'rest-arm', end, title: 'My Bench Pad', body: 'Rest over. Next set!', tag: 'simplelift-rest', icon: 'icon-192.png', badge: 'icon-192.png'}, extra || {});
 
 // fires once at the end, with vibration and the rest tag
 { const s = makeScope(); s.setClients([{visibilityState: 'hidden'}]);

@@ -1,7 +1,7 @@
 <strings>
-  <string id="AppName">Simple Lift</string>
+  <string id="AppName">My Bench Pad</string>
   <string id="CodeTitle">Backup workout code (paste from the phone if sync is down)</string>
-  <string id="ResultTitle">Last result code (paste into Simple Lift if it did not sync)</string>
+  <string id="ResultTitle">Last result code (paste into My Bench Pad if it did not sync)</string>
   <string id="ApiTitle">Server address. Change only if support asks.</string>
   <string id="RestAlertTitle">Rest-end alert</string>
   <string id="AlertVibrate">Vibrate</string>

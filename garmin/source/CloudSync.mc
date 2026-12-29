@@ -7,7 +7,7 @@ import Toybox.Timer;
 import Toybox.Math;
 import Toybox.Time;
 
-// Automatic sync with the Simple Lift server (through the phone's Garmin Connect app).
+// Automatic sync with the My Bench Pad server (through the phone's Garmin Connect app).
 // v5 pairing: an unpaired watch asks the server for a 6-digit code, shows it, and polls until
 // the signed-in phone claims it. The watch token lives only in Application.Storage.
 // Existing tokens from v4 (and earlier) keep working. Offline -> cached workout; results are queued.
@@ -125,7 +125,7 @@ class CloudSync {
             pairCode = data["code"] as String;
             Storage.setValue("pairCode", pairCode);
             failed = false;
-            pairNote = "Confirm in Simple Lift";
+            pairNote = "Confirm in My Bench Pad";
             status = "Waiting to pair";
             startPoll();
         } else {
@@ -247,7 +247,7 @@ class CloudSync {
         var q = Storage.getValue("pending");
         if (code == 200 || code == 400) {
             if (q instanceof Array && (q as Array).size() > 0) { Storage.setValue("pending", (q as Array).slice(1, null)); }
-            status = code == 200 ? "Sent to Simple Lift" : "Not accepted. Use the code.";
+            status = code == 200 ? "Sent to My Bench Pad" : "Not accepted. Use the code.";
             flush();
         } else if (code == 401) {
             unpairLocal();

@@ -257,9 +257,9 @@ settings(p){
   const watch=`<div class="card" id="watchCard"><h3>${t('sec.watch')}</h3><div class="mut">${on?t('watch.hintOn'):t('pair.signIn')}</div>
     ${on?`<h3 class="mt3">${t('watch.mine')}</h3>${wrows||`<div class="mut" id="watchNone">${t('watch.none')}</div>`}${wsBtn}`:''}
     <button class="btn acc full" data-act="pair">${t('watch.pair')}</button></div>`;
-  const about=`<div class="card"><h3>Simple Lift</h3><div class="mut">${tw('set.aboutText')}</div>
+  const about=`<div class="card"><h3>My Bench Pad</h3><div class="mut">${tw('set.aboutText')}</div>
     <div class="row wrap mt2">
-    ${/^[^@\s]+@[^@\s]+$/.test(SUPPORT_EMAIL)?`<a class="btn sm" href="mailto:${esc(SUPPORT_EMAIL)}?subject=Simple%20Lift%20support">${t('set.email')}</a>`:''}
+    ${/^[^@\s]+@[^@\s]+$/.test(SUPPORT_EMAIL)?`<a class="btn sm" href="mailto:${esc(SUPPORT_EMAIL)}?subject=My%20Bench%20Pad%20support">${t('set.email')}</a>`:''}
     </div></div>
   <div class="card" id="legalCard"><h3>⚖️ ${t('lg.legal')}</h3>${legalLinks()}<div class="mut mt2" id="legalAcc"><b>${t('lg.yours')}:</b> ${legalAccText()}</div>
     </div>`;
@@ -268,7 +268,7 @@ settings(p){
   if(sec==='account')return acct;
   if(sec==='devices'&&WATCH_ENABLED)return watch;
   if(sec==='data')return S('data',t('sec.data'),data)+S('about',t('sec.about'),about)+errorLogCard();
-  // v50: Rate / Share Simple Lift (tester suggestions), button only: nothing asks for a rating on its own
+  // v50: Rate / Share My Bench Pad (tester suggestions), button only: nothing asks for a rating on its own
   const share=`<button type="button" class="card plain hrow setsec" id="setRate" data-act="rateApp"><div class="between"><div class="grow"><h3>★ ${t('set.rate')}</h3><div class="mut">${t('set.rateHint')}</div></div><span class="chev" aria-hidden="true">›</span></div></button>
     <button type="button" class="card plain hrow setsec" id="setManageSub" data-act="manageSub"><div class="between"><div class="grow"><h3>${t('set.manageSub')}</h3><div class="mut">${t('set.manageSubHint')}</div></div><span class="chev" aria-hidden="true">›</span></div></button>
     <button type="button" class="card plain hrow setsec" id="setRestore" data-act="restoreSub"><div class="between"><div class="grow"><h3>${t('set.restoreBuy')}</h3><div class="mut">${t('set.restoreBuyHint')}</div></div><span class="chev" aria-hidden="true">›</span></div></button>

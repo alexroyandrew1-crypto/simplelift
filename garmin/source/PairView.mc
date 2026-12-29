@@ -30,7 +30,7 @@ class PairView extends WatchUi.View {
 
         dc.setColor(sy.failed ? Theme.WARN : Theme.MUT, Graphics.COLOR_TRANSPARENT);
         var note = sy.pairNote.length() > 0 ? sy.pairNote : "Getting a code…";
-        if (hasCode && note.equals("Enter in Simple Lift")) { note = "Confirm in Simple Lift"; }
+        if (hasCode && note.equals("Enter in My Bench Pad")) { note = "Confirm in My Bench Pad"; }
         var t = Theme.fit(dc, note, [Graphics.FONT_XTINY], (W * 0.84).toNumber());
         dc.drawText(cx, H * 0.54, Graphics.FONT_XTINY, t[0], C);
         var sub = hasCode ? "Phone → Watch → Pair a watch" : "Needs phone link or watch Wi-Fi";

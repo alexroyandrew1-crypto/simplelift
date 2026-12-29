@@ -1,7 +1,7 @@
 // ===== PASTE-PARSER HOOK =====
 // parseTextPlan(text) -> {plan, unparsed:[lines], skipped:[lines]}. Rule-based today.
 // To use a real AI parser later, replace the body with a backend call returning the same shape (caller awaits it).
-// v17: AI first (signed-in + verified accounts, via the Simple Lift server -> xAI Grok API), rule-based fallback on ANY failure.
+// v17: AI first (signed-in + verified accounts, via the My Bench Pad server -> xAI Grok API), rule-based fallback on ANY failure.
 async function parseTextPlan(text){
   const r=await aiRequest('/ai/parse',{text:String(text||'').slice(0,AI_TEXT_MAX)});
   if(r.ok){const plan=aiToPlan(r.j.plan);if(plan.days.some(d=>d.exercises.length))return{plan,unparsed:r.j.unparsed||[],skipped:[]};lastAI=aiNote(null,'bad')}

@@ -1,4 +1,4 @@
-# Simple Lift UX review
+# My Bench Pad UX review
 
 Reviewed 12 Nov 2026 on the phone app (vanilla PWA) and the Forerunner 955 watch app (Monkey C).
 
@@ -20,7 +20,7 @@ Severity is how badly it misleads someone mid-workout or risks their log.
 
 5. **Watch sync status blames the wrong link, or says nothing.** Any workout download that is not HTTP 200 and not 401 becomes "Offline - saved workout" if a workout was cached, including a server error while the phone is connected. If nothing is cached, the status is an empty string. A failed result always says "Will send when phone connects", even when the watch could send over its own Wi-Fi and the phone is not the path. The Forerunner 955 can use phone Bluetooth (Garmin Connect) or watch Wi-Fi. The UI never says which one it is using, or that both are down.
 
-6. **Pairing on the watch is a dead end, and Garmin Connect describes the old direction.** The watch asks the server for a code and the phone types it in. Garmin Connect still shows a setting titled "Pairing code (from Simple Lift > Settings > Pair watch)", which is the opposite flow, and the watch never reads that setting. When the request fails, the watch shows "Pairing failed" plus the raw number (for example -104). START and BACK both leave the screen, so there is no Retry. "Expires in 10 min" is on screen even while the code is still `······`.
+6. **Pairing on the watch is a dead end, and Garmin Connect describes the old direction.** The watch asks the server for a code and the phone types it in. Garmin Connect still shows a setting titled "Pairing code (from My Bench Pad > Settings > Pair watch)", which is the opposite flow, and the watch never reads that setting. When the request fails, the watch shows "Pairing failed" plus the raw number (for example -104). START and BACK both leave the screen, so there is no Retry. "Expires in 10 min" is on screen even while the code is still `······`.
 
 ## High
 

@@ -24,7 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Google Play Billing bridge for the Simple Lift web app (window.Capacitor.Plugins.PlayBilling).
+ * Google Play Billing bridge for the My Bench Pad web app (window.Capacitor.Plugins.PlayBilling).
  * Required-subscription paywall (billing.js). Returns every subscription offer (base plan + free-trial
  * offers) with its pricing phases so the paywall can show Google Play's own prices and pick the trial offer.
  * Purchases are acknowledged here on the device (within 3 days, or Google refunds them); the server can
@@ -160,7 +160,7 @@ public class PlayBillingPlugin extends Plugin implements PurchasesUpdatedListene
                     List<BillingFlowParams.ProductDetailsParams> p = new ArrayList<>();
                     p.add(BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(d).setOfferToken(chosen.getOfferToken()).build());
                     BillingFlowParams.Builder b = BillingFlowParams.newBuilder().setProductDetailsParamsList(p);
-                    // Ties the Play purchase to the Simple Lift account; RTDN and subscriptionsv2.get carry it back.
+                    // Ties the Play purchase to the My Bench Pad account; RTDN and subscriptionsv2.get carry it back.
                     if (accountId != null && !accountId.isEmpty()) b.setObfuscatedAccountId(accountId.length() > 64 ? accountId.substring(0, 64) : accountId);
                     pendingPurchase = call;
                     getActivity().runOnUiThread(() -> {

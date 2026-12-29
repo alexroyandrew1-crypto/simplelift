@@ -1,8 +1,8 @@
-# Simple Lift required subscription: setup
+# My Bench Pad required subscription: setup
 
 Branch `swe/required-paywall`. Nothing here is deployed or uploaded.
 
-Simple Lift was published on Google Play as a free download, and Google does not allow a free app to become a
+My Bench Pad was published on Google Play as a free download, and Google does not allow a free app to become a
 paid download. So the listing stays free and the Android app requires a subscription (Google Play Billing).
 Everyone pays: there is no allowlist or comp account.
 
@@ -21,7 +21,7 @@ Everyone pays: there is no allowlist or comp account.
    The next release build must include `capacitor/play-billing/PlayBillingPlugin.java` and Billing 8.x.
 2. **Create the subscription.** Play Console > Monetize > Products > Subscriptions > Create subscription.
    - Product ID: `simplelift_pro` (must match `BILLING_PRODUCT_ID` in `config.js` and `BILLING_PRODUCT_ID` in `worker/wrangler.toml`).
-   - Name: e.g. "Simple Lift".
+   - Name: e.g. "My Bench Pad".
 3. **Base plan: monthly.** Add base plan, ID `monthly`, auto-renewing, billing period **Monthly**. Set the price
    (CA$3.99) for Canada and the other countries, then activate the base plan.
 4. **Base plan: yearly.** Add base plan, ID `yearly`, auto-renewing, billing period **Yearly**. Set the price
@@ -65,7 +65,7 @@ Everyone pays: there is no allowlist or comp account.
 (`purchases.subscriptionsv2.get`) and acknowledges it. It answers 404 unless `BILLING_ENABLED = "true"`.
 To turn it on later:
 1. Google Cloud: create a service account, enable the Google Play Android Developer API.
-2. Play Console > Users and permissions: invite the service account with permission to view financial data and manage orders for Simple Lift.
+2. Play Console > Users and permissions: invite the service account with permission to view financial data and manage orders for My Bench Pad.
 3. `npx wrangler secret put GOOGLE_SERVICE_ACCOUNT_JSON` (never commit it).
 4. Set `BILLING_ENABLED = "true"` in `worker/wrangler.toml`, deploy the Worker, then set `BILLING_SERVER_VERIFY=true` in `config.js`.
 

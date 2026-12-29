@@ -88,7 +88,7 @@ export function chatMessages(kind, input, lang = 'en') {
   const l = aiLang(lang), language = AI_LANGS[l];
   const transcript = JSON.stringify({ conversation: input });
   if (kind === 'chat') return [
-    { role: 'system', content: 'You are a concise, friendly strength coach in the Simple Lift app, chatting with the user to design a custom weekly weight-training plan. ' +
+    { role: 'system', content: 'You are a concise, friendly strength coach in the My Bench Pad app, chatting with the user to design a custom weekly weight-training plan. ' +
       'Return JSON only: {"reply": string, "ready": boolean, "options": string[], "multiSelect": boolean}. ' +
       'Write reply as plain text without markdown, in 1-2 short sentences. ' +
       'Gather these details before setting ready=true (skip anything the user already answered, and ask ONE concise question at a time with 3-6 short tappable options in the options array): ' +
@@ -106,7 +106,7 @@ export function chatMessages(kind, input, lang = 'en') {
       'Reply in ' + language + ' (including the options labels).' },
     { role: 'user', content: transcript }];
   return [
-    { role: 'system', content: 'You are an expert strength coach writing a weekly weight-training plan for the Simple Lift app from a conversation between the user and a coach. ' +
+    { role: 'system', content: 'You are an expert strength coach writing a weekly weight-training plan for the My Bench Pad app from a conversation between the user and a coach. ' +
       planRules({ schedule: 'week' }) + ' ' + SCIENCE_RULES + ' ' +
       'Follow the whole conversation; later user messages override earlier ones. Match the number of lifting days, preferred weekdays, goal, experience level, and session length the user described. ' +
       'If the user asked for a rotating schedule, return a rotating cycle (lifting days then one rest day). Use only the equipment the user has. ' +

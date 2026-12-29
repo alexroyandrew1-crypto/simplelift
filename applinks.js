@@ -1,4 +1,4 @@
-// v50: Rate / Share Simple Lift (Settings rows) and the Android Back exit confirmation. See AGENTS.md.
+// v50: Rate / Share My Bench Pad (Settings rows) and the Android Back exit confirmation. See AGENTS.md.
 'use strict';
 const PLAY_URL='https://play.google.com/store/apps/details?id=app.simplelift',PLAY_MARKET='market://details?id=app.simplelift';
 const capPlugin=n=>{try{const P=window.Capacitor&&Capacitor.Plugins;return P&&P[n]||null}catch(e){return null}};
@@ -18,8 +18,8 @@ async function copyText(s){try{await navigator.clipboard.writeText(s);return tru
 // native share sheet (@capacitor/share in the app, navigator.share in a browser); if neither works or it fails, copy the link
 async function shareApp(){
   const text=t('share.text'),S=capPlugin('Share');
-  if(S&&typeof S.share==='function'){try{await S.share({title:'Simple Lift',text,url:PLAY_URL,dialogTitle:t('set.share')});return 'native'}catch(e){if(/cancel/i.test(String(e&&e.message||e)))return 'cancelled'}}
-  else if(typeof navigator.share==='function'){try{await navigator.share({title:'Simple Lift',text,url:PLAY_URL});return 'web'}catch(e){if(e&&e.name==='AbortError')return 'cancelled'}}
+  if(S&&typeof S.share==='function'){try{await S.share({title:'My Bench Pad',text,url:PLAY_URL,dialogTitle:t('set.share')});return 'native'}catch(e){if(/cancel/i.test(String(e&&e.message||e)))return 'cancelled'}}
+  else if(typeof navigator.share==='function'){try{await navigator.share({title:'My Bench Pad',text,url:PLAY_URL});return 'web'}catch(e){if(e&&e.name==='AbortError')return 'cancelled'}}
   const ok=await copyText(PLAY_URL);toast(ok?t('share.copied'):PLAY_URL,ok?'':'err');return ok?'copied':'none';
 }
 

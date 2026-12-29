@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Quality eval for Simple Lift AI routes against a running worker (real models), or offline with --mock.
+// Quality eval for My Bench Pad AI routes against a running worker (real models), or offline with --mock.
 //
 // Real models, with the Workers AI binding remote and D1 local. Do NOT use `wrangler dev --remote`: that points D1 at the remote database too.
 //   cd worker

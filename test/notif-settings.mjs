@@ -133,7 +133,7 @@ async function main() {
     await page.evaluate(() => document.querySelector('[data-act="bgSettings"]').click());
     await sleep(200);
     st = await state(page);
-    check(/Phone Settings.*Apps.*Simple Lift.*Notifications/.test(st.toast), 'without the plugin a hint toast says where to go (' + st.toast + ')');
+    check(/Phone Settings.*Apps.*My Bench Pad.*Notifications/.test(st.toast), 'without the plugin a hint toast says where to go (' + st.toast + ')');
     await page.evaluate(() => { window.__perm = 'granted'; window.__appListeners.filter(l => l.n === 'appStateChange').forEach(l => l.f({isActive: true})); });
     await page.waitForSelector('#rtBg [data-act="bgT"]', {timeout: 3000}).catch(() => {});
     st = await state(page);
