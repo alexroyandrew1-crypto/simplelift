@@ -9,12 +9,12 @@ const get = async p => { const r = await W.fetch(new Request('https://a' + p), e
 for (const [p, re] of [['/terms', /Terms of Use/], ['/health', /Health &amp; Safety Disclaimer/], ['/privacy', /Privacy Policy/]]) {
   const r = await get(p); ok(r.s === 200 && re.test(r.t) && /text\/html/.test(r.h.get('Content-Type')) && /default-src 'none'/.test(r.h.get('Content-Security-Policy')), p + ' served as HTML with strict CSP'); }
 const t = (await get('/terms')).t;
-for (const re of [/not a medical device/, /assume all risks, known and unknown/, /death/, /release, waive and forever discharge/, /"as is"/, /maximum extent permitted by law/, /indemnify/, /18 years old/, /British Columbia/, /non-refundable/, /xAI/, /Garmin/, /simpleliftsupport@gmail\.com/, /Version 2026-12-28/, /mental health/i, /9-8-8/, /CAD \$50/, /shared by other users/, /continue to apply/, /discontinue/i, /does not cancel your subscription|does <strong>not<\/strong> cancel|Deleting your Simple Lift account or uninstalling the App does not cancel/, /Google Play/, /Friends/, /personal, non-exclusive, non-transferable/, /survive|continue to apply/, /Events beyond our control/, /pre-existing/, /rate-capped/, /do not guarantee that the App or any feature will be available/, /handled under Google Play's refund policy/])
+for (const re of [/not a medical device/, /assume all risks, known and unknown/, /death/, /release, waive and forever discharge/, /"as is"/, /maximum extent permitted by law/, /indemnify/, /18 years old/, /British Columbia/, /non-refundable/, /xAI/, /Garmin/, /simpleliftsupport@gmail\.com/, /Version 2026-12-28/, /mental health/i, /9-8-8/, /CAD \$50/, /shared by other users/, /continue to apply/, /discontinue/i, /does not cancel your subscription|does <strong>not<\/strong> cancel|Deleting your My Bench Pad account or uninstalling the App does not cancel/, /Google Play/, /Friends/, /personal, non-exclusive, non-transferable/, /survive|continue to apply/, /Events beyond our control/, /pre-existing/, /rate-capped/, /do not guarantee that the App or any feature will be available/, /handled under Google Play's refund policy/])
   ok(re.test(t), 'terms contain ' + re);
 ok(!/If we offer Friends/.test(t), 'terms describe Friends as a live feature');
 ok(/Cloudflare D1/.test(t) && /encrypts/.test(t), 'terms describe progress-photo storage as Cloudflare D1 encryption at rest');
 const h = (await get('/health')).t; ok(/pregnant/.test(h) && /physician/.test(h) && /Stop exercising immediately/.test(h) && /9-8-8/.test(h) && /not a mental health service/.test(h), 'health: physician, pregnancy, stop, mental health');
-ok(!/provided free|Simple Lift is free/.test(t), 'terms no longer say the app is free');
+ok(!/provided free|Simple Lift is free|My Bench Pad is free/.test(t), 'terms no longer say the app is free');
 const pr = (await get('/privacy')).t; ok(/does not store or log it/.test(pr) && /simpleliftsupport@gmail\.com/.test(pr) && !/alexroyandrew1@gmail/.test(pr), 'privacy kept, support contact');
 ok(/Cloudflare \(Workers AI\)/.test(pr) && /does <strong>not<\/strong> cancel|does not cancel a Google Play subscription/.test(pr) && /Shared plan links/.test(pr) && !/is free/.test(pr), 'privacy: AI providers, subscription note, shared links, not free');
 ok(/Version 2026-12-28/.test(pr) && /December 28, 2026/.test(pr), 'privacy version date is 2026-12-28');
@@ -26,7 +26,7 @@ ok(/does not read heart rate/.test(pr), 'privacy still says the Galaxy Watch app
 ok(/do not have a password/.test(pr) && /type DELETE/.test(pr), 'privacy explains deletion for Google-only accounts');
 const app = fs.readFileSync(appLegalPath(), 'utf8'); const L = JSON.parse(app.slice(app.indexOf('{'), app.lastIndexOf('}') + 1));
 for (const [name, page] of [['/privacy', pr], ['/terms', t]]) {
-  ok(!/free app|free workout|completely free|free to use|provided free|Simple Lift is free|no cost/i.test(page), name + ': no free-app wording');
+  ok(!/free app|free workout|completely free|free to use|provided free|Simple Lift is free|My Bench Pad is free|no cost/i.test(page), name + ': no free-app wording');
   ok(/paid subscription/.test(page) && /free trial/i.test(page), name + ': paid subscription and free trial');
 }
 ok(/7-day free trial/.test(pr) && /automatically becomes a paid subscription/.test(pr), '/privacy describes the 7-day free trial and automatic paid conversion');
@@ -50,6 +50,28 @@ ok(/aged 18 and over/.test(pr) && !/under 13/.test(pr), 'privacy: 18+ only');
 ok(/only for adults aged 18 and over/.test(h), 'health: 18+ only');
 const i18n = fs.readFileSync(path.join(dir, '..', '..', 'i18n.js'), 'utf8');
 ok(/lg\.age": "I confirm I am 18 or older\."/.test(i18n) && /lg\.agree": "[^"]*confirm I am healthy enough to exercise or have my doctor's approval/.test(i18n) && /lg\.riskLine": "Exercise can cause injury/.test(i18n), 'onboarding: separate 18+ checkbox, terms checkbox confirms health; bold risk line present');
+const FORMER = 'My Bench Pad (formerly Simple Lift)';
+const withoutFormer = s => String(s).split(FORMER).join('');
+ok(L.v === '2026-12-28', 'legal version stays 2026-12-28');
+ok(L.docs.terms.includes(FORMER) && L.docs.privacy.includes(FORMER), 'in-app terms and privacy name My Bench Pad (formerly Simple Lift)');
+ok(t.includes(FORMER) && pr.includes(FORMER), 'Worker /terms and /privacy name My Bench Pad (formerly Simple Lift)');
+ok(staticPrivacy.includes(FORMER), 'static privacy.html names My Bench Pad (formerly Simple Lift)');
+ok(/My Bench Pad/.test(h) && /My Bench Pad/.test(del), 'health disclaimer and delete.html use My Bench Pad');
+for (const [name, page] of [['terms', L.docs.terms], ['privacy', L.docs.privacy], ['health', L.docs.health], ['/terms', t], ['/privacy', pr], ['/health', h], ['privacy.html', staticPrivacy], ['delete.html', del]]) {
+  ok(!/Simple Lift/.test(withoutFormer(page)), name + ': product name is My Bench Pad except the formerly line');
+  ok(!/®/.test(page), name + ': no registered-trademark mark');
+}
+ok(/simpleliftsupport@gmail\.com/.test(L.docs.privacy) && /simpleliftsupport@gmail\.com/.test(del), 'support email is unchanged');
+ok(/github\.io\/simplelift\/delete\.html/.test(L.docs.privacy) && /github\.io\/simplelift\/delete\.html/.test(staticPrivacy), 'deletion URL keeps the simplelift path');
+ok(/lg\.intro": "My Bench Pad/.test(i18n) && /lg\.p4": "[^"]*My Bench Pad/.test(i18n) && /lg\.riskLine": "[^"]*My Bench Pad/.test(i18n) && /lg\.healthShort": "My Bench Pad/.test(i18n) && /lg\.declined": "[^"]*My Bench Pad/.test(i18n), 'consent and 18+ strings use My Bench Pad');
+ok(/del\.msg": "[^"]*My Bench Pad/.test(i18n) && /ac\.stored": "[^"]*My Bench Pad/.test(i18n), 'account deletion and stored-data copy use My Bench Pad');
+ok(!/lg\.(intro|p4|riskLine|healthShort|declined)": "[^"]*Simple Lift/.test(i18n), 'English consent strings no longer say Simple Lift');
+const langs = ['es','fr','de','pt','it','nl','ru','tr','pl','zh','ja','ko','ar','hi','id'];
+for (const lang of langs) {
+  const src = fs.readFileSync(path.join(dir, '..', '..', 'lang-' + lang + '.js'), 'utf8');
+  ok(!/"lg\.(intro|p4|riskLine|healthShort|declined)": "[^"]*Simple Lift/.test(src) && /"lg\.intro": "[^"]*My Bench Pad/.test(src), 'lang-' + lang + ' consent strings use My Bench Pad');
+  ok(!/"del\.msg": "[^"]*Simple Lift/.test(src) && /"del\.msg": "[^"]*My Bench Pad/.test(src), 'lang-' + lang + ' deletion copy uses My Bench Pad');
+}
 const sess = fs.readFileSync(path.join(dir, '..', '..', 'app-session.js'), 'utf8');
 ok(/id="gateRisk"[\s\S]{0,200}id="gateAge"[\s\S]{0,300}id="gateChk"/.test(sess), 'onboarding: risk line is above the 18+ checkbox, which is above the agree checkbox');
 console.log(`${n} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

@@ -1,6 +1,6 @@
 # Galaxy Watch Play Store prep
 
-This is the text to paste into Play Console for the Wear OS app in `wear/`. It matches the manifest and the code that is in this repository. It is not a medical claim. Simple Lift is a workout log.
+This is the text to paste into Play Console for the Wear OS app in `wear/`. It matches the manifest and the code that is in this repository. It is not a medical claim. My Bench Pad is a workout log.
 
 The account-deletion URL Play asks for is the page in this repo:
 
@@ -16,7 +16,7 @@ Play Console asks why the app uses these permissions. Suggested answers:
 
 ### ACTIVITY_RECOGNITION
 
-Optional rep counting reads the accelerometer while a set is under way. The app does not record daily activities such as walking, running, or sleep. Motion samples stay on the watch and are not sent to the Simple Lift server. Rep counting is off until the person turns it on in watch settings.
+Optional rep counting reads the accelerometer while a set is under way. The app does not record daily activities such as walking, running, or sleep. Motion samples stay on the watch and are not sent to the My Bench Pad server. Rep counting is off until the person turns it on in watch settings.
 
 ### FOREGROUND_SERVICE and FOREGROUND_SERVICE_HEALTH
 
@@ -32,8 +32,8 @@ Answer from what the apps actually transmit. Accelerometer samples are not decla
 
 | Question | Answer |
 | --- | --- |
-| Does the app collect or share any of the required user data types? | Yes. Only if the person creates a Simple Lift account or uses AI plan features. The watch can be used with an account. |
-| Is all of the user data collected by your app encrypted in transit? | Yes. The app talks to the Simple Lift server over HTTPS. |
+| Does the app collect or share any of the required user data types? | Yes. Only if the person creates a My Bench Pad account or uses AI plan features. The watch can be used with an account. |
+| Is all of the user data collected by your app encrypted in transit? | Yes. The app talks to the My Bench Pad server over HTTPS. |
 | Do you provide a way for users to request that their data be deleted? | Yes. In the app: Settings → Account & sync → Delete account. On the web: `https://alexroyandrew1-crypto.github.io/simplelift/delete.html`. Email `simpleliftsupport@gmail.com` from the account address if they cannot sign in. |
 
 Data types to declare, for account holders:
@@ -44,7 +44,7 @@ Data types to declare, for account holders:
 | Password | Yes, at sign-in and account deletion | No | Account management | The server stores a salted PBKDF2 hash. The password itself is not stored. Google-only accounts have no password. |
 | Fitness info (workouts) | Yes | No | App functionality | Plans, history, sets, weights, reps, rest, check mode, and one live workout snapshot. Optional. |
 | Device or other IDs | Yes | No | App functionality | Watch device id, model, name, paired time, and last seen, stored with that watch's token until the watch is removed, the password is reset, or the account is deleted. |
-| App interactions / photos | Only if the person uses AI import | Sent to Cloudflare Workers AI, or xAI as a backup, for that request | App functionality | Text or photos the person submits to build a plan. Simple Lift does not store a normal AI request. An AI content report is stored for up to 90 days. Leave this off if the Wear app build does not include AI import. The Wear app in this repo does not send photos. |
+| App interactions / photos | Only if the person uses AI import | Sent to Cloudflare Workers AI, or xAI as a backup, for that request | App functionality | Text or photos the person submits to build a plan. My Bench Pad does not store a normal AI request. An AI content report is stored for up to 90 days. Leave this off if the Wear app build does not include AI import. The Wear app in this repo does not send photos. |
 
 Do not mark data as sold. Do not mark heart rate: the watch app does not read heart rate. Do not mark location: the watch app does not request GPS, and the server's `/geo` country lookup is the phone app, not this Wear app.
 

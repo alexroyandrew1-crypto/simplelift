@@ -39,7 +39,7 @@ check(!/account|sent to|copy/i.test(enHint), 'the English error-log hint no long
 const oldWords = {de: 'an dein Konto', es: 'a tu cuenta', fr: 'vers votre compte', ru: 'уходит в аккаунт', zh: '发到你的账户', ja: 'アカウントにも', ar: 'إلى حسابك'};
 for (const [l, w] of Object.entries(oldWords)) check(!raw(`lang-${l}.js`).includes(w), `lang-${l}.js no longer claims the log is sent to the account`);
 
-const DEV = 'Simple Lift is made by Alex Andrew (Canada). Contact: <a href=\\"mailto:simpleliftsupport@gmail.com\\">simpleliftsupport@gmail.com</a>.';
+const DEV = 'My Bench Pad is made by Alex Andrew (Canada). Contact: <a href=\\"mailto:simpleliftsupport@gmail.com\\">simpleliftsupport@gmail.com</a>.';
 check(read('legal.js').includes(DEV), 'in-app privacy policy (legal.js) names the developer');
 check(read('worker/src/legal.js').includes(DEV), 'server privacy page (worker/src/legal.js) names the developer');
 
