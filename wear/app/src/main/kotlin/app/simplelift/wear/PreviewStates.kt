@@ -20,7 +20,7 @@ object PreviewStates {
         val oneDone = s0.toggleSet(0, 0, nowSec).copy(restUntil = 0, restTotal = 0)
         val ui = base.copy(nowSec = nowSec, nowMs = nowSec * 1000, bpm = 78, phoneNear = true, days = days)
         return when (which) {
-            "pair" -> ui.copy(screen = Screen.Pair, pairCode = "482913", pairNote = "Confirm in Simple Lift", bpm = null)
+            "pair" -> ui.copy(screen = Screen.Pair, pairCode = "482913", pairNote = "Confirm in My Bench Pad", bpm = null)
             "plans" -> ui.copy(screen = Screen.Plans)
             "edit-weight" -> ui.copy(screen = Screen.Workout, session = oneDone.stepWeight(0, 1, 1), edit = EditField.Weight)
             "edit-reps" -> ui.copy(screen = Screen.Workout, session = oneDone.stepWeight(0, 1, 1).stepReps(0, 1, 2), edit = EditField.Reps)

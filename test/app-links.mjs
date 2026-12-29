@@ -1,4 +1,4 @@
-// v50: Rate / Share Simple Lift in Settings, and the Android Back exit confirmation (fake Capacitor plugins, Puppeteer).
+// v50: Rate / Share My Bench Pad in Settings, and the Android Back exit confirmation (fake Capacitor plugins, Puppeteer).
 // Run: node test/app-links.mjs
 import {createRequire} from 'module';
 import http from 'http';
@@ -99,14 +99,14 @@ async function main() {
   // ---------- web / PWA ----------
   let page = await open(false);
   await page.evaluate(() => tab('settings')); await sleep(200);
-  check(await page.evaluate(() => !!document.querySelector('#setRate') && !!document.querySelector('#setShare')), 'Settings shows Rate and Share Simple Lift rows');
-  check(await page.evaluate(() => document.querySelector('#setRate h3').textContent.includes('Rate Simple Lift') && document.querySelector('#setShare h3').textContent.includes('Share Simple Lift')), 'rows are labelled');
+  check(await page.evaluate(() => !!document.querySelector('#setRate') && !!document.querySelector('#setShare')), 'Settings shows Rate and Share My Bench Pad rows');
+  check(await page.evaluate(() => document.querySelector('#setRate h3').textContent.includes('Rate My Bench Pad') && document.querySelector('#setShare h3').textContent.includes('Share My Bench Pad')), 'rows are labelled');
   await click(page, '#setRate'); await sleep(200);
   check((await page.evaluate(() => window.__opened)).includes(PLAY), 'web: Rate opens the https Play Store page');
   await page.evaluate(() => { Object.defineProperty(navigator, 'share', {configurable: true, value: async o => { window.__shared = o; }}); });
   await click(page, '#setShare'); await sleep(200);
   const sh = await page.evaluate(() => window.__shared);
-  check(sh && sh.url === PLAY && /Simple Lift/.test(sh.text), 'web: Share uses navigator.share with the message and Play link');
+  check(sh && sh.url === PLAY && /My Bench Pad/.test(sh.text), 'web: Share uses navigator.share with the message and Play link');
   await page.evaluate(() => { Object.defineProperty(navigator, 'share', {configurable: true, value: undefined});
     Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {writeText: async s => { window.__copied = s; }}}); });
   await click(page, '#setShare'); await sleep(200);
@@ -124,7 +124,7 @@ async function main() {
   check((await page.evaluate(() => window.__opened)).length === 0, 'native: Rate does not also open a browser page');
   await click(page, '#setShare'); await sleep(200);
   const ns = (await calls(page)).find(c => c[0] === 'share');
-  check(ns && ns[1].url === PLAY && /Simple Lift/.test(ns[1].text), 'native: Share opens the native share sheet with the message and Play link');
+  check(ns && ns[1].url === PLAY && /My Bench Pad/.test(ns[1].text), 'native: Share opens the native share sheet with the message and Play link');
   await page.evaluate(() => { window.__shareCancel = true; });
   await click(page, '#setShare'); await sleep(200);
   check(!(await page.evaluate(() => /copied/i.test(document.querySelector('#toast').textContent))), 'native: cancelling the share sheet does not copy or toast');
@@ -134,7 +134,7 @@ async function main() {
   check(await page.evaluate(() => typeof window.__back === 'function'), 'native: backButton listener registered');
   await pressBack(page);
   check(await exitShown(page), 'Back on a root tab shows the exit question');
-  check(await page.evaluate(() => /Exit Simple Lift\?/.test(document.querySelector('#exitAsk').textContent) && /Cancel/.test(document.querySelector('#exitAsk').textContent) && /Exit/.test(document.querySelector('#exitAsk').textContent)), 'question reads "Exit Simple Lift?" with Cancel / Exit');
+  check(await page.evaluate(() => /Exit My Bench Pad\?/.test(document.querySelector('#exitAsk').textContent) && /Cancel/.test(document.querySelector('#exitAsk').textContent) && /Exit/.test(document.querySelector('#exitAsk').textContent)), 'question reads "Exit My Bench Pad?" with Cancel / Exit');
   check(await page.evaluate(() => !document.querySelector('#exitAsk .sheet-msg') || !document.querySelector('#exitAsk .sheet-msg').textContent.trim()), 'no workout note when no workout is running');
   await pressBack(page);
   check(!(await exitShown(page)) && !(await calls(page)).some(c => c[0] === 'exit'), 'Back again on the question cancels it, app stays open');

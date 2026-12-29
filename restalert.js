@@ -1,4 +1,4 @@
-// Rest-over alert while Simple Lift is in the background (v42, native scheduling v50). See docs/REST-ALERTS.md.
+// Rest-over alert while My Bench Pad is in the background (v42, native scheduling v50). See docs/REST-ALERTS.md.
 // While the page is visible it beeps and buzzes on its own (app-boot.js restDone). The end time is handed to the background:
 //  - Android wrapper (v50): the moment a rest starts (or is adjusted), a system notification is scheduled for the end time with
 //    Capacitor LocalNotifications (channel with sound + vibration, exact alarm when allowed, allowWhileIdle). The OS fires it even if
@@ -27,7 +27,7 @@ const RestAlert=(()=>{
   function restEnd(){try{if(typeof timer==='undefined'||!timer||!restOn())return 0;const a=db().active;if(!a||(timer.sid&&timer.sid!==a.id))return 0;const next=(timer.rows||[]).filter(r=>!r.done&&+r.end>Date.now()).sort((x,y)=>x.end-y.end)[0];return next?+next.end:(+timer.end||0)}catch(e){return 0}}
   function toSW(m){try{const sw=navigator.serviceWorker;if(!sw)return;if(sw.controller){sw.controller.postMessage(m);return}
     sw.ready.then(r=>r.active&&r.active.postMessage(m)).catch(()=>{})}catch(e){}}
-  function note(end){return{title:'Simple Lift',body:t('timer.over'),tag:TAG,icon:'icon-192.png',badge:'icon-192.png',end}}
+  function note(end){return{title:'My Bench Pad',body:t('timer.over'),tag:TAG,icon:'icon-192.png',badge:'icon-192.png',end}}
   let chP=null;
   function channel(L){if(!L||!L.createChannel)return Promise.resolve();if(chMade&&chP)return chP;chMade=1;try{chP=Promise.resolve(L.createChannel({id:CH,name:'Rest timer',description:'Alert when your rest is over',importance:5,visibility:1,vibration:true,lights:true})).catch(()=>{chMade=0;chP=null});return chP}catch(e){chMade=0;return Promise.resolve()}}
   // in the app the page beeps itself, so the scheduled system notification is dropped just before the end

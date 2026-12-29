@@ -133,7 +133,7 @@ function render(){
   document.body.classList.toggle('need-signin',siGate);
   if(siGate&&route.v!=='legal'){route={v:'signin',p:{}};stack=[]}
   let v=route.v;if(!VIEWS[v]){v=route.v=v==='progress'?'history':'home'}
-  $('#title').textContent=plainText(!legalOK()&&v==='home'?'Simple Lift':v==='legal'?t({terms:'lg.terms',health:'lg.health',privacy:'lg.privacy'}[route.p.doc]||'lg.legal'):v==='editor'?t(draft&&draft._new?'title.newPlan':'title.editPlan'):v==='day'&&route.p.direct?t('title.editDay'):v==='settings'&&route.p.sec&&SET_SECS[route.p.sec]?t(SET_SECS[route.p.sec].title):TITLES[v]?t(TITLES[v]):'Simple Lift');
+  $('#title').textContent=plainText(!legalOK()&&v==='home'?'My Bench Pad':v==='legal'?t({terms:'lg.terms',health:'lg.health',privacy:'lg.privacy'}[route.p.doc]||'lg.legal'):v==='editor'?t(draft&&draft._new?'title.newPlan':'title.editPlan'):v==='day'&&route.p.direct?t('title.editDay'):v==='settings'&&route.p.sec&&SET_SECS[route.p.sec]?t(SET_SECS[route.p.sec].title):TITLES[v]?t(TITLES[v]):'My Bench Pad');
   $('#back').style.visibility=stack.length?'visible':'hidden';
   const planShare=document.getElementById('planHeaderShare');
   if(v==='editor'&&draft&&typeof PlanShare!=='undefined'){

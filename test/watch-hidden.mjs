@@ -87,14 +87,17 @@ async function main() {
     // Plans, plan wizard, paste
     await page.evaluate(() => tab('plans')); await sleep(300); await scan('plans');
     await page.evaluate(() => go('chooser')); await sleep(300); await scan('new plan chooser');
-    await page.evaluate(() => document.querySelector('[data-act="planChat"]').click()); await sleep(400);
-    await scan('plan chat');
-    await page.evaluate(() => { tab('plans'); });
+    // The chooser now offers Chat with AI (planChat); the legacy Guided wizard (data-act="ai") is no longer linked from the UI.
+    check(await page.$('[data-act="planChat"]') !== null, 'new plan chooser: Chat with AI is offered');
+    await page.evaluate(() => { const c = document.querySelector('[data-act="planChat"]'); if (c) c.click(); }); await sleep(500);
+    check(await page.evaluate(() => route.v === 'planChat'), 'chat with AI: the Chat with AI screen opens (' + await page.evaluate(() => route.v) + ')');
+    await scan('chat with AI'); await page.screenshot({path: path.join(ART, 'plan-chat.png')});
+    await page.evaluate(() => { tab('plans'); }); await sleep(300);
 
     // Settings root and every subpage
     await page.evaluate(() => tab('settings')); await sleep(400);
     const rows = await page.$$eval('.setsec h3', h => h.map(x => x.textContent.trim()));
-    check(rows.join('|') === 'Customize|Workout|Account & sync|Data & support' || (rows.length === 8 && rows.slice(-4).join() === '★ Rate Simple Lift,Manage subscription,Restore purchases,↗ Share Simple Lift' && !rows.some(r => /device|watch/i.test(r))), 'settings: four groups, no Devices row (' + rows.join(', ') + ')');
+    check(rows.join('|') === 'Customize|Workout|Account & sync|Data & support' || (rows.length === 8 && rows.slice(-4).join() === '★ Rate My Bench Pad,Manage subscription,Restore purchases,↗ Share My Bench Pad' && !rows.some(r => /device|watch/i.test(r))), 'settings: four groups, no Devices row (' + rows.join(', ') + ')');
     await scan('settings'); await page.screenshot({path: path.join(ART, 'settings.png')});
     for (const sec of ['customize', 'workout', 'account', 'data']) {
       await page.evaluate(s => go('settings', {sec: s}), sec); await sleep(300); await scan('settings > ' + sec);

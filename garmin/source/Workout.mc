@@ -1,11 +1,11 @@
 import Toybox.Lang;
 import Toybox.Application;
 
-// Parses and holds a Simple Lift workout code.
+// Parses and holds a My Bench Pad workout code.
 // Format: SL1~Title~Name,sets,reps,weightLb,restSec~Name,...
 // reps and weight may be a "/"-separated list per set, e.g. 95/95/100/100
 module Workout {
-    // Alex's active plan "6-Day PPL A/B" from his Simple Lift account (read-only export 2026-11-11), one entry per training day.
+    // Alex's active plan "6-Day PPL A/B" from his My Bench Pad account (read-only export 2026-11-11), one entry per training day.
     // Weights/reps = what the phone's "Send to watch" would produce (plan + last-session recommendation).
     const BUILTIN = [
         "SL1~Day 1 - Push A~Barbell Bench Press,3,5,145,150~Seated Dumbbell Shoulder Press,3,6,20,120~Incline Smith Machine Press or Dumbbell,3,8,25,90~Seated Dumbbell Lateral Raises,4,10,10,60~Overhead Cable Tricep Extension,3,10,50,60~Tricep Dips or Pushdowns,3,10,0,60",

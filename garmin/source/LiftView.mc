@@ -194,7 +194,7 @@ class LiftView extends WatchUi.View {
         if (self has :dbgCal) { dbgCal(dc, cx, H); }
         var sy = (Application.getApp() as SimpleLiftApp).sync;
         var label = sy.status.length() > 0 ? sy.status : (sy.paired() ? "Saved on watch" : "Not paired");
-        var good = label.equals("Sent to Simple Lift") || label.equals("Workout synced") || label.equals("Paired");
+        var good = label.equals("Sent to My Bench Pad") || label.equals("Workout synced") || label.equals("Paired");
         dc.setColor(good ? Theme.ACC : Theme.WARN, Graphics.COLOR_TRANSPARENT);
         var t = Theme.fit(dc, label, [Graphics.FONT_XTINY], (W * 0.84).toNumber());
         dc.drawText(cx, H * 0.66, Graphics.FONT_XTINY, t[0], C);

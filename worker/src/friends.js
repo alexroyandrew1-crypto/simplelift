@@ -273,14 +273,14 @@ const PLAY = 'https://play.google.com/store/apps/details?id=app.simplelift';
 export function invitePage(code, appUrl) {
   const ok = !!code;
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">' +
-    '<title>Friend invite · Simple Lift</title><style>' +
+    '<title>Friend invite · My Bench Pad</title><style>' +
     'body{margin:0;background:#0a0828;color:#eef1ff;font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background-image:linear-gradient(160deg,#1b1464,#0a3d62 60%,#0a0828);min-height:100vh}' +
     'main{max-width:520px;margin:0 auto;padding:28px 16px 40px}.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}.brand i{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#5ee8b2,#3ccf97);display:inline-block}' +
     'h1{font-size:24px;margin:22px 0 6px}.mut{color:#b9c0e6}.code{font-size:40px;font-weight:800;letter-spacing:.08em;text-align:center;margin:14px 0;padding:16px;border-radius:18px;background:rgba(20,20,70,.6);border:1px solid rgba(255,255,255,.12)}' +
     '.btn{display:block;text-align:center;margin-top:14px;padding:14px;border-radius:14px;font-weight:800;text-decoration:none;background:linear-gradient(135deg,#5ee8b2,#3ccf97);color:#04281a}.btn.alt{background:transparent;border:1px solid #5ee8b2;color:#5ee8b2}' +
-    '</style></head><body><main><div class="brand"><i></i>Simple Lift</div>' +
-    (ok ? '<h1>You are invited to be friends on Simple Lift</h1><p class="mut">Open Simple Lift, go to Friends, tap Add friend and enter this friend code:</p><div class="code">' + esc(code) + '</div>' +
-      (appUrl ? '<a class="btn alt" href="' + esc(appUrl) + '">Open in Simple Lift</a>' : '') +
+    '</style></head><body><main><div class="brand"><i></i>My Bench Pad</div>' +
+    (ok ? '<h1>You are invited to be friends on My Bench Pad</h1><p class="mut">Open My Bench Pad, go to Friends, tap Add friend and enter this friend code:</p><div class="code">' + esc(code) + '</div>' +
+      (appUrl ? '<a class="btn alt" href="' + esc(appUrl) + '">Open in My Bench Pad</a>' : '') +
       '<a class="btn" href="' + PLAY + '">Get it on Google Play</a>'
       : '<h1>Invite not found</h1><p class="mut">This friend invite link is not valid.</p><a class="btn" href="' + PLAY + '">Get it on Google Play</a>') +
     '</main></body></html>';

@@ -1,4 +1,4 @@
-// Simple Lift is a paid app (subscription with a 7-day free trial).
+// My Bench Pad is a paid app (subscription with a 7-day free trial).
 // Fails if any UI string, in any language, still calls the app free, asks for donations,
 // calls a feature a "paid extra", or says no account is needed. Trial wording on the paywall is allowed.
 import fs from 'node:fs';

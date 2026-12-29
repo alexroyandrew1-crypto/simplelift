@@ -1,4 +1,4 @@
-/* Simple Lift v46: darker Blue is the default theme (lime accent, glass cards).
+/* My Bench Pad v46: darker Blue is the default theme (lime accent, glass cards).
    Shared tokens. Colours, spacing and radii live here; views use classes, not inline styles.
    Cards are a dark tinted glass so text stays WCAG AA on the brightest part of the gradient (see test/theme-b.mjs).
    Only the header, the tab dock and the first-run panel use backdrop-filter; html.lite turns it off (low-end WebView).

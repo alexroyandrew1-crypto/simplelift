@@ -7,7 +7,7 @@
 //
 // Uses purchases.subscriptionsv2.get for the truth, and acknowledges the purchase (purchases.subscriptions.acknowledge)
 // when Google reports it as not yet acknowledged, so it is acknowledged within 3 days.
-// Stateless: Simple Lift does not require an account, so nothing is stored. No allowlist or comp accounts.
+// Stateless: My Bench Pad does not require an account, so nothing is stored. No allowlist or comp accounts.
 import { HttpError } from './errors.js';
 
 const SCOPE = 'https://www.googleapis.com/auth/androidpublisher';

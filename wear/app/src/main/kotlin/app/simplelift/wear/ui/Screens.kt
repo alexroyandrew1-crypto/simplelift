@@ -155,7 +155,7 @@ fun PlansScreen(
     onSettings: () -> Unit
 ) {
     Page {
-        Label("Simple Lift", size = 9.5.sp)
+        Label("My Bench Pad", size = 9.5.sp)
         if (paused != null) LimeButton("Resume · " + paused.title, Modifier.fillMaxWidth(), onClick = onResume)
         if (days.isEmpty() && paused == null) {
             Text("No workout yet", color = Txt, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)

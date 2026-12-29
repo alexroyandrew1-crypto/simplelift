@@ -156,7 +156,7 @@ async function main() {
     await tap(page, '#setManageSub');
     check(await page.evaluate(() => /^https:\/\/play\.google\.com\/store\/account\/subscriptions\?sku=simplelift_pro&package=app\.simplelift$/.test(window.__opened || '')), 'Manage subscription opens the Google Play subscriptions page for app.simplelift (' + await page.evaluate(() => window.__opened) + ')');
     await tap(page, '#setRestore');
-    check(await page.evaluate(() => /Restore purchases works in the Simple Lift Android app/.test(document.querySelector('#toast').textContent)), 'Restore purchases on the website explains it works in the Android app');
+    check(await page.evaluate(() => /Restore purchases works in the My Bench Pad Android app/.test(document.querySelector('#toast').textContent)), 'Restore purchases on the website explains it works in the Android app');
     await page.__ctx.close();
 
     // Restore purchases in the Android app (fake Play Billing plugin)

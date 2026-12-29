@@ -1,4 +1,4 @@
-# Simple Lift
+# My Bench Pad
 
 A paid workout log (Google Play subscription). Static PWA with no build step. The only bundled library is tesseract.js (self-hosted in `ocr/`), used for reading pictures. Google Sign-In loads Google's script from `accounts.google.com`. The Android app works offline after install.
 
@@ -39,7 +39,7 @@ A paid workout log (Google Play subscription). Static PWA with no build step. Th
 ## Features added in v5
 - "+ New plan" (on the workout screen, the Plans tab, and empty Home) opens a chooser: Build my own plan / Build with AI / Copy a workout from text or picture.
 - Copy a workout: paste text, or Choose a picture / Take a photo. The text is read on the phone (nothing is uploaded), shown in the editable box, then parsed into the preview editor.
-- Updates: when a new version activates, a "Simple Lift was updated. Tap to reload" bar appears. Settings → About shows the version (`APP_VERSION`).
+- Updates: when a new version activates, a "My Bench Pad was updated. Tap to reload" bar appears. Settings → About shows the version (`APP_VERSION`).
 
 ## Changes in v6
 - The paste parser reads article and chat-style plans: the exercise name on one line and "4 sets × 8–10 reps" on the next, parenthetical alternatives and "A OR B" kept in the note, "Focus:"/"Time:" lines as notes, and "Rest 45–60 seconds between sets" as the default rest. It skips intro text, equipment, time breakdowns, warm-up, cool-down, tips, scaling and closing chatter, and adds an optional finisher (for example "Push-up Drop Set", 2 rounds). It also handles markdown (**bold**, ### headings, numbered or bulleted lists, "Name: 3x10", and tables). The title's parenthetical goes to plan notes, and a single-day plan is named from the title (Push, Pull, Legs and so on).
@@ -61,7 +61,7 @@ A paid workout log (Google Play subscription). Static PWA with no build step. Th
 - Each set tracks `ws`: `s` = suggested (gray), `c` = copied from your edit of an earlier set (white, can still be overwritten), `m` = set by you (white, protected). Editing set N marks it `m` and copies the value to later sets that aren't `m` or done. Clearing a box doesn't copy the empty value down.
 
 ## v11 — Watch link (manual) + Complete workout
-- **⌚ Send to watch** (next to Edit workout, and in the active workout): shows the `SL1~…` code for that day, weights in whole lb, per-set values joined with `/`. Copy it and paste it into Simple Lift's **Workout code** setting in Garmin Connect / Connect IQ on your phone.
+- **⌚ Send to watch** (next to Edit workout, and in the active workout): shows the `SL1~…` code for that day, weights in whole lb, per-set values joined with `/`. Copy it and paste it into My Bench Pad's **Workout code** setting in Garmin Connect / Connect IQ on your phone.
 - **↩ Import from watch**: the watch's done screen shows a result code `SR1~Title~N@w1/w2…~…`. There is one item per exercise, N is the number of sets checked, and weights are in lb. The same code is saved to the watch setting "Last result". Paste it into the app. If that day is in progress, the first N sets are checked and their weights are set. Otherwise the result is saved to History, so progression uses it.
 - The link is **manual copy and paste**. There is no automatic sync unless a native Android wrapper is built later.
 - **✅ Complete workout**: after a confirm, it checks every remaining set using the weight and reps shown (gray suggestions become real values). Sets that are already checked or that you edited stay as they are. Then it finishes the workout as usual.
@@ -79,4 +79,4 @@ A paid workout log (Google Play subscription). Static PWA with no build step. Th
 
 
 ## AI plan features (v17)
-Build with AI and Copy a Workout try the server's `/ai/plan` and `/ai/parse` first when you're signed in with a verified email, and silently fall back to the built-in rule-based builder on any failure (signed out, unverified, offline, daily limit, server/AI down). The server uses Cloudflare Workers AI, with xAI (Grok API) as a backup. 5 AI calls per user per UTC day, 300 for everyone, and a hard US$20 total spend cap on the server. When you use them, the answers or text you submit are sent to those AI providers to generate your plan. A normal AI request is not stored by Simple Lift. Photos you choose to import with AI are sent to the same providers to be read. Copy from a picture sends the photo (downsized to 1600px JPEG) to `/ai/parse-image` and opens the plan preview; on any failure it falls back to on-device OCR with a short note. If you report AI content, the server stores the report for up to 90 days.
+Build with AI and Copy a Workout try the server's `/ai/plan` and `/ai/parse` first when you're signed in with a verified email, and silently fall back to the built-in rule-based builder on any failure (signed out, unverified, offline, daily limit, server/AI down). The server uses Cloudflare Workers AI, with xAI (Grok API) as a backup. 5 AI calls per user per UTC day, 300 for everyone, and a hard US$20 total spend cap on the server. When you use them, the answers or text you submit are sent to those AI providers to generate your plan. A normal AI request is not stored by My Bench Pad. Photos you choose to import with AI are sent to the same providers to be read. Copy from a picture sends the photo (downsized to 1600px JPEG) to `/ai/parse-image` and opens the plan preview; on any failure it falls back to on-device OCR with a short note. If you report AI content, the server stores the report for up to 90 days.

@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Simple Lift</string>
+    <string name="app_name">My Bench Pad</string>
     <string name="workout_channel">Workout</string>
     <string name="workout_running">Workout in progress</string>
 </resources>

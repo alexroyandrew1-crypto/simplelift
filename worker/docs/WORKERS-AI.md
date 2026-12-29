@@ -1,4 +1,4 @@
-# Workers AI for Simple Lift AI plans
+# Workers AI for My Bench Pad AI plans
 
 Workers AI is now the primary provider for the AI plan routes. xAI Grok stays as the fallback.
 

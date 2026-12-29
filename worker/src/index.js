@@ -1,4 +1,4 @@
-// Simple Lift API — Cloudflare Worker + D1. No tracking, no third parties.
+// My Bench Pad API — Cloudflare Worker + D1. No tracking, no third parties.
 // Stores only: email, password hash, the app's data blob (plans, history, settings), pairing codes, watch results.
 
 const MAX_BLOB = 1024 * 1024;            // 1 MB
@@ -60,14 +60,14 @@ async function sendMail(env, { to, subject, text }) {
   if (provider === 'resend') {
     if (!env.RESEND_API_KEY) throw new MailError('mail_not_configured');
     const r = await f('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: `Simple Lift <${from}>`, to: [to], subject, text }) });
+      body: JSON.stringify({ from: `My Bench Pad <${from}>`, to: [to], subject, text }) });
     if (!r.ok) throw new MailError('mail_send_failed_' + r.status);
     return true;
   }
   // Cloudflare Email Service: send_email binding named EMAIL (see README "Mail settings").
   if (provider === 'cloudflare') {
     if (!env.EMAIL || typeof env.EMAIL.send !== 'function') throw new MailError('mail_not_configured');
-    try { await env.EMAIL.send({ to, from: { email: from, name: 'Simple Lift' }, subject, text }); }
+    try { await env.EMAIL.send({ to, from: { email: from, name: 'My Bench Pad' }, subject, text }); }
     catch (e) { throw new MailError('mail_send_failed_' + String((e && e.code) || 'cloudflare').slice(0, 40)); }
     return true;
   }
@@ -77,7 +77,7 @@ async function sendMail(env, { to, subject, text }) {
     body: new URLSearchParams({ client_id: env.GMAIL_CLIENT_ID, client_secret: env.GMAIL_CLIENT_SECRET, refresh_token: env.GMAIL_REFRESH_TOKEN, grant_type: 'refresh_token' }).toString() });
   const tj = await t.json().catch(() => ({}));
   if (!t.ok || !tj.access_token) throw new MailError('mail_auth_failed_' + t.status);
-  const mime = [`From: Simple Lift <${from}>`, `To: ${to}`, `Subject: =?UTF-8?B?${b64(subject)}?=`, 'MIME-Version: 1.0',
+  const mime = [`From: My Bench Pad <${from}>`, `To: ${to}`, `Subject: =?UTF-8?B?${b64(subject)}?=`, 'MIME-Version: 1.0',
     'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', b64(text)].join('\r\n');
   const r = await f('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', { method: 'POST',
     headers: { Authorization: 'Bearer ' + tj.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify({ raw: b64url(mime) }) });
@@ -97,13 +97,13 @@ async function issueCode(env, req, user, purpose) {
   await env.DB.prepare('INSERT INTO codes(user_id,purpose,hash,expires,tries) VALUES(?,?,?,?,0) ON CONFLICT(user_id,purpose) DO UPDATE SET hash=excluded.hash,expires=excluded.expires,tries=0')
     .bind(user.id, purpose, await codeHash(user.id, purpose, code), now() + CODE_LIFE).run();
   const text = purpose === 'verify'
-    ? `Your Simple Lift verification code is ${code}\n\nEnter it in the app to finish creating your account. It expires in 10 minutes.\n\nIf you didn't sign up for Simple Lift, ignore this email.`
-    : `Your Simple Lift password reset code is ${code}\n\nEnter it in the app with your new password. It expires in 10 minutes.\n\nIf you didn't ask to reset your password, ignore this email. Your password has not changed.`;
+    ? `Your My Bench Pad verification code is ${code}\n\nEnter it in the app to finish creating your account. It expires in 10 minutes.\n\nIf you didn't sign up for My Bench Pad, ignore this email.`
+    : `Your My Bench Pad password reset code is ${code}\n\nEnter it in the app with your new password. It expires in 10 minutes.\n\nIf you didn't ask to reset your password, ignore this email. Your password has not changed.`;
   if (stagingShowCode(env)) {
-    try { await sendMail(env, { to: user.email, subject: purpose === 'verify' ? 'Your Simple Lift code' : 'Reset your Simple Lift password', text }); } catch (x) { mailFail(x); }
+    try { await sendMail(env, { to: user.email, subject: purpose === 'verify' ? 'Your My Bench Pad code' : 'Reset your My Bench Pad password', text }); } catch (x) { mailFail(x); }
     return code;
   }
-  await sendMail(env, { to: user.email, subject: purpose === 'verify' ? 'Your Simple Lift code' : 'Reset your Simple Lift password', text });
+  await sendMail(env, { to: user.email, subject: purpose === 'verify' ? 'Your My Bench Pad code' : 'Reset your My Bench Pad password', text });
   return null;
 }
 // Checks a code; burns it after CODE_TRIES wrong guesses or on success.
@@ -248,9 +248,9 @@ const intVar = (v, d) => { const n = parseInt(v, 10); return Number.isFinite(n) 
 const aiOff = (reason) => new HttpError(503, 'AI is not available right now', 'ai_unavailable', reason ? { reason } : undefined);
 // Owner alert email (Gmail via sendMail). At most one per reason per 24h (claimed atomically in D1). Never throws, never includes secrets.
 const ALERT = {
-  credit: ['Simple Lift: xAI credit needs attention', 'xAI refused an AI plan request with a billing, credit or key problem (HTTP {status}). AI plans are off until it is fixed; the app is using its built-in builder.'],
-  low: ['Simple Lift: xAI spend at 80% of the cap', 'AI plan spend has reached 80% of your US${cap} cap.'],
-  cap: ['Simple Lift: xAI spend cap reached', 'AI plan spend has reached your US${cap} cap, so AI plans are now off and the app is using its built-in builder. Raise AI_SPEND_CAP_USD in wrangler.toml and redeploy to turn them back on.'] };
+  credit: ['My Bench Pad: xAI credit needs attention', 'xAI refused an AI plan request with a billing, credit or key problem (HTTP {status}). AI plans are off until it is fixed; the app is using its built-in builder.'],
+  low: ['My Bench Pad: xAI spend at 80% of the cap', 'AI plan spend has reached 80% of your US${cap} cap.'],
+  cap: ['My Bench Pad: xAI spend cap reached', 'AI plan spend has reached your US${cap} cap, so AI plans are now off and the app is using its built-in builder. Raise AI_SPEND_CAP_USD in wrangler.toml and redeploy to turn them back on.'] };
 async function ownerAlert(env, reason, info = {}) {
   try {
     if (!env.OWNER_ALERT_EMAIL || !ALERT[reason]) return false;
@@ -258,7 +258,7 @@ async function ownerAlert(env, reason, info = {}) {
     if (!got) return false;
     const sp = await env.DB.prepare('SELECT total_usd_micros,calls FROM ai_spend WHERE id=1').first() || { total_usd_micros: 0, calls: 0 };
     const cap = capMicros(env) / 1e6, [subject, what] = ALERT[reason];
-    const text = `${what.replace('{status}', info.status || '?').replace('{cap}', cap)}\n\nSpend so far: US$${(sp.total_usd_micros / 1e6).toFixed(2)} of US$${cap} (${sp.calls} AI calls).\n\nTop up or update payment at https://console.x.ai (Billing > API spend management).\n\nSimple Lift server`;
+    const text = `${what.replace('{status}', info.status || '?').replace('{cap}', cap)}\n\nSpend so far: US$${(sp.total_usd_micros / 1e6).toFixed(2)} of US$${cap} (${sp.calls} AI calls).\n\nTop up or update payment at https://console.x.ai (Billing > API spend management).\n\nMy Bench Pad server`;
     try { await (env.SEND_MAIL || sendMail)(env, { to: env.OWNER_ALERT_EMAIL, subject, text }); }
     catch (e) { await env.DB.prepare('DELETE FROM ai_alerts WHERE reason=? AND sent_at=?').bind(reason, t).run(); throw e; } // retry next time
     return true;
@@ -762,7 +762,7 @@ const routes = {
     const a = await auth(req, env, 'web'); await requireVerified(env, a.userId);
     const b = await body(req, MAX_BLOB + 1024);
     const d = b.data;
-    if (!d || typeof d !== 'object' || !Array.isArray(d.plans) || !Array.isArray(d.history)) throw new HttpError(400, 'Not Simple Lift data');
+    if (!d || typeof d !== 'object' || !Array.isArray(d.plans) || !Array.isArray(d.history)) throw new HttpError(400, 'Not My Bench Pad data');
     d.updatedAt = Math.min(+b.updatedAt || +d.updatedAt || now(), now() + 6e4);
     if (b.watchCode != null && !(typeof b.watchCode === 'string' && /^SL1~/.test(b.watchCode) && b.watchCode.length < 4000)) throw new HttpError(400, 'Bad watch code');
     const row = await env.DB.prepare('SELECT blob,version FROM data WHERE user_id=?').bind(a.userId).first();
@@ -881,7 +881,7 @@ const routes = {
     const row = await env.DB.prepare('SELECT blob FROM data WHERE user_id=?').bind(a.userId).first();
     const d = row ? JSON.parse(row.blob) : null;
     const code = d ? (d.watchCode || fallbackCode(d)) : null;
-    if (!code) throw new HttpError(404, 'No workout yet. Open Simple Lift on your phone first.');
+    if (!code) throw new HttpError(404, 'No workout yet. Open My Bench Pad on your phone first.');
     const mode = d && d.settings && d.settings.checkMode;
     const checkMode = (mode === 'set' || mode === 'exercise' || mode === 'none') ? mode : 'set';
     const out = { code, checkMode };
@@ -903,7 +903,7 @@ const routes = {
     if (!code && b.title && Array.isArray(b.ex)) code = ['SR1', clean(b.title), ...b.ex.map(x => `${+x.n | 0}@${(x.w || []).map(v => +v | 0).join('/')}`)].join('~');
     if (typeof code !== 'string' || !/^SR1~[^~]{0,60}(~\d{1,2}@[\d\/]{1,80}){1,30}$/.test(code.replace(/\s+/g, ''))) throw new HttpError(400, 'Bad result code');
     const n = await env.DB.prepare('SELECT COUNT(*) n FROM results WHERE user_id=?').bind(a.userId).first();
-    if (n.n >= 50) throw new HttpError(429, 'Too many unsynced results. Open Simple Lift on your phone.');
+    if (n.n >= 50) throw new HttpError(429, 'Too many unsynced results. Open My Bench Pad on your phone.');
     const id = hex(rand(12));
     await env.DB.prepare('INSERT INTO results(id,user_id,code,created) VALUES(?,?,?,?)').bind(id, a.userId, code.trim(), now()).run();
     return { ok: true, id };
@@ -920,7 +920,7 @@ export default {
     const path = new URL(req.url).pathname.replace(/\/+$/, '') || '/';
     const LEGAL_PAGES = { '/privacy': PRIVACY_HTML, '/terms': TERMS_HTML, '/health': HEALTH_HTML };
     if (req.method === 'GET' && LEGAL_PAGES[path]) return new Response(LEGAL_PAGES[path], { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'", 'Cache-Control': 'public, max-age=3600' } });
-    if (path === '/') return json({ ok: true, name: 'Simple Lift API' }, 200, h);
+    if (path === '/') return json({ ok: true, name: 'My Bench Pad API' }, 200, h);
     // v22: country for the app's automatic language pick. Read from Cloudflare's own connection data only; never stored or logged.
     if (req.method === 'GET' && path === '/geo') { const c = String((req.cf && req.cf.country) || req.headers.get('CF-IPCountry') || '').toUpperCase();
       return json({ country: /^[A-Z]{2}$/.test(c) && c !== 'XX' && c !== 'T1' ? c : null }, 200, h); }

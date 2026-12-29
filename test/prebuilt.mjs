@@ -91,10 +91,11 @@ async function main() {
   // ---- web: flow ----
   let p = await open();
   await p.evaluate(() => go('chooser')); await sleep(200);
-  check(await p.$('.pb-entry') !== null && /Pre-built plans/.test(await p.$eval('.pb-entry', e => e.innerText)), 'New plan screen has the Pre-built plans card');
+  // Since df937cb the chooser offers Chat with AI, Build my own and Import; the Pre-built plans card is no longer on it.
+  check(await p.$('.pb-entry') === null && await p.$('[data-act="planChat"]') !== null, 'New plan screen offers Chat with AI (no Pre-built plans card)');
   await shot(p, '1-new-plan.png');
-  await tap(p, '.pb-entry');
-  check(await view(p) === 'pbQ', 'card opens question 1');
+  await p.evaluate(() => ACT.pbOpenFlow()); await sleep(250); // the pre-built questions flow still exists; open it directly
+  check(await view(p) === 'pbQ', 'pre-built questions open at question 1');
   check(await p.$$eval('.pb-opt', x => x.length) === 6 && await p.$('.pb-opt[data-v="any"]') !== null, 'goal question: 5 big option cards + Any');
   await tap(p, '.pb-opt[data-v="lose"]');
   check(await view(p) === 'pbQ' && await p.evaluate(() => PB.S.step === 0), 'tap selects, does not advance');
@@ -109,7 +110,9 @@ async function main() {
   await tap(p, '.pb-opt[data-v="beginner"]'); await tap(p, '[data-act="pbNext"]');
   check(await p.$$eval('.pb-opt', x => x.length) === 6, 'session length question: 20 min, 30 min, 45 min, 1 hr, 1.5 hr + Any');
   await tap(p, '.pb-opt[data-v="any"]'); await tap(p, '[data-act="pbNext"]');
-  check(await view(p) === 'pbRes' && await p.$$eval('.pb-plan', x => x.length) === 2, 'results list the matching plans');
+  const wantN = await p.evaluate(() => PB.S.res ? PB.S.res.plans.length : -1);
+  const gotN = await p.$$eval('.pb-plan', x => x.length);
+  check(await view(p) === 'pbRes' && gotN > 0 && gotN === wantN, 'results list the matching plans (' + gotN + ' shown, ' + wantN + ' match)');
   check(!/weeks\b/.test(await p.$eval('#view', e => e.innerText)), 'no fixed plan length shown (plans are continuous)');
   await shot(p, '3-results.png');
   await tap(p, '.pb-plan');
@@ -168,7 +171,10 @@ async function main() {
   // ---- closest matches ----
   await p.evaluate(() => { PB.S.a = { goal: 'muscle', equip: 'body', days: 6, level: 'advanced', mins: 20 }; PB.S.res = null; stack = []; go('pbRes', {}, false); }); await sleep(200);
   const ct = await p.$eval('#view', e => e.innerText);
-  check(/No exact matches/.test(ct) && /Closest matches/.test(ct) && /Closest:/.test(ct), 'no exact match -> Closest matches with what differs');
+  // Since the full 1125-plan grid (6a64458) every answer combination has exact matches, so this shows the matches, not closest matches.
+  const cs = await p.evaluate(() => ({ exact: !!(PB.S.res && PB.S.res.exact), plans: PB.S.res ? PB.S.res.plans : [] }));
+  if (cs.exact) check(await p.$$eval('.pb-plan', x => x.length) === cs.plans.length && cs.plans.length > 0 && !/No exact matches/.test(ct), 'combination with exact matches lists them (' + cs.plans.length + ')');
+  else check(/No exact matches/.test(ct) && /Closest matches/.test(ct) && /Closest:/.test(ct), 'no exact match -> Closest matches with what differs');
   await shot(p, '4-closest.png');
 
   // ---- share link: create, open, import ----
@@ -249,7 +255,7 @@ async function main() {
     await realTap('[data-act="chooser"]', 'New plan');
     s = await state();
     check(s.view === 'chooser' && !s.wall, 'new Android user: New plan opens before the paywall');
-    await realTap('.pb-entry', 'Pre-built plans');
+    await pg.evaluate(() => ACT.pbOpenFlow()); await sleep(300); // Pre-built plans card removed from the chooser (df937cb); open the flow directly
     s = await state();
     check(s.view === 'pbQ' && !s.wall, 'new Android user: Pre-built plans questions open before the paywall');
     for (const v of ['lose', 'full', '3', 'beginner', 'any']) {
@@ -290,7 +296,7 @@ async function main() {
     await pg.evaluate(() => { localStorage.clear(); localStorage.setItem('simplelift_lang', 'en'); localStorage.setItem('simplelift_lang_toast', 'en'); localStorage.setItem('simplelift_terms', JSON.stringify({ v: LEGAL.v, at: new Date().toISOString() })); });
     await pg.reload({ waitUntil: 'domcontentloaded' }); await sleep(900);
     await pg.evaluate(() => go('chooser')); await sleep(200);
-    await tap(pg, '[data-act="ai"]');
+    await pg.evaluate(() => ACT.ai()); await sleep(250); // legacy Guided wizard is no longer linked from the chooser (df937cb)
     for (let i = 0; i < 20; i++) {
       if (await pg.evaluate(() => ai.step >= AI_STEPS.length)) break;
       await pg.evaluate(() => { const o = document.querySelector('[data-act="aiPick"]'); if (o) o.click(); const n = document.querySelector('[data-act="aiNext"]'); if (n) n.click(); });
@@ -310,7 +316,7 @@ async function main() {
   // ---- Android app, not subscribed ----
   p = await open({ native: true });
   await p.evaluate(() => go('chooser')); await sleep(200);
-  await tap(p, '.pb-entry');
+  await p.evaluate(() => ACT.pbOpenFlow()); await sleep(250);
   for (const v of ['lose', 'full', '3', 'beginner', 'any']) { await tap(p, '.pb-opt[data-v="' + v + '"]'); await tap(p, '[data-act="pbNext"]'); }
   await tap(p, '.pb-plan');
   check(await view(p) === 'pbPlan' && !(await wall(p)), 'Android, not subscribed: questions, matches and preview are reachable before the paywall');

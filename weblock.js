@@ -41,16 +41,16 @@ const WebLock = (() => {
     return '<p class="wl-mut wl-from">' + E(tt('wl.friend', 'A friend shared a plan with you')) + '</p><h1>' + E(p.name) + '</h1><div class="wl-card">' +
       (p.days || []).map(d => d.rest ? '<div class="wl-day"><b>' + E(d.name) + '</b>' + (String(d.name || '').toLowerCase().includes(String(tt('rest', 'Rest')).toLowerCase()) || /\brest\b/i.test(String(d.name || '')) ? '' : ' <span class="wl-mut">' + E(tt('rest', 'Rest')) + '</span>') + '</div>'
         : '<div class="wl-day"><b>' + E(d.name) + '</b><ul>' + (d.exercises || []).map(e => '<li><span>' + E(e.name) + '</span><span>' + E(e.sets) + ' × ' + E(e.repMin === e.repMax ? e.repMin : e.repMin + '–' + e.repMax) + '</span></li>').join('') + '</ul></div>').join('') +
-      '</div><p class="wl-mut">' + E(tt('wl.get', 'Get Simple Lift on Google Play to add this plan and start training.')) + '</p>';
+      '</div><p class="wl-mut">' + E(tt('wl.get', 'Get My Bench Pad on Google Play to add this plan and start training.')) + '</p>';
   }
   function paint() {
     if (!locked) return;
     document.body.classList.add('weblock');
     let el = document.getElementById('wl');
     if (!el) { el = document.createElement('main'); el.id = 'wl'; document.body.appendChild(el); }
-    el.innerHTML = '<div class="wl-brand"><img src="icon-192.png" alt="" width="72" height="72"><div>Simple Lift</div></div>' +
+    el.innerHTML = '<div class="wl-brand"><img src="icon-192.png" alt="" width="72" height="72"><div>My Bench Pad</div></div>' +
       (SID ? '<div class="wl-shared">' + sharedHtml() + '</div>'
-        : '<h1>' + E(tt('wl.pitch', 'Your workout plans, made simple.')) + '</h1><p class="wl-mut">' + E(tt('wl.sub', 'Simple Lift is an Android app. Log every set, follow guided and pre-built plans, and track your progress.')) + '</p>') +
+        : '<h1>' + E(tt('wl.pitch', 'Your workout plans, made simple.')) + '</h1><p class="wl-mut">' + E(tt('wl.sub', 'My Bench Pad is an Android app. Log every set, follow guided and pre-built plans, and track your progress.')) + '</p>') +
       '<a class="wl-play" id="wlPlay" href="' + E(PLAY) + '" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="M4 3.5v17l14-8.5z"/></svg>' + E(tt('wl.play', 'Get it on Google Play')) + '</a>' +
       links();
   }
