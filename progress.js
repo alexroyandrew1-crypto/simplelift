@@ -3,18 +3,18 @@
 // personal records (best set per exercise, est. 1RM, NEW), an 8-week trend chart, then the history list (app-views.js).
 // One pass over the log per render, so a log of thousands of workouts stays quick. Names are always escaped.
 'use strict';
-const PG_WEEK=7*864e5,PG_ROWS=30;
-// pgMonday lives in streak.js (loaded first)
-const pgWeekNo=mon=>Math.round(mon/PG_WEEK); // Monday timestamp -> week number (rounding absorbs daylight-saving hours)
+const PG_WEEK=7*864e5,PG_EPOCH_MON=Date.UTC(1970,0,5),PG_ROWS=30;
+// pgMonday lives in streak.js (loaded first); convert local Monday calendar date to an exact integer week index (immune to DST & UTC offset)
+const pgWeekNo=mon=>{const d=new Date(mon);return Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-PG_EPOCH_MON)/PG_WEEK)};
 const pgBetter=(a,b)=>a.w>b.w||(a.w===b.w&&a.r>b.r);
 const pgCompact=v=>I18N.num(v,{notation:'compact',maximumFractionDigits:1});
 const pgE1rm=(w,r)=>r>=1&&r<=12?(r===1?w:w*(1+r/30)):0; // Epley; beyond 12 reps it is a poor guess, so it is left out
 function pgGoal(){const p=Store.activePlan(),n=p&&Array.isArray(p.days)?p.days.filter(pgLiftDay).length:0;return n>0?Math.min(7,n):3} // v48: lifting days only (not cardio)
 function pgStats(){
   const d=db(),u=U(),now=Date.now(),mon=pgMonday(now),thisNo=pgWeekNo(mon),wks=new Map(),ex=new Map(),prW=new Map();
-  const sorted=d.history.filter(w=>!pgIsCardio(w)).sort((a,b)=>a.date-b.date);let first=Infinity; // v48: cardio logs feed the streak only
+  const sorted=d.history.filter(w=>!pgIsCardio(w)).sort((a,b)=>pgStreakTs(a)-pgStreakTs(b));let first=Infinity; // v48: cardio logs feed the streak only
   for(const w of sorted){
-    const wn=pgWeekNo(pgMonday(w.date)),wu=w.units||u,local=new Map();let vol=0;if(wn<first)first=wn;
+    const ts=pgStreakTs(w),wn=pgWeekNo(pgMonday(ts)),wu=w.units||u,local=new Map();let vol=0;if(wn<first)first=wn;
     for(const e of (w.exercises||[])){const name=String(e.name||'').trim();
       for(const s of (e.sets||[])){const wt=r2(toUnit(s.w,wu,u)),r=+s.r||0;vol+=wt*r;
         if(!name||wt<=0)continue;const k=name.toLowerCase(),c=local.get(k);if(!c||pgBetter({w:wt,r},c))local.set(k,{name,w:wt,r})}}
@@ -24,14 +24,21 @@ function pgStats(){
       if(!x){ex.set(k,{name:c.name,sessions:1,w:c.w,r:c.r,date:w.date,day:w.dayName||'',id:w.id});return}
       x.sessions++;
       if(pgBetter(c,x)){x.name=c.name;x.w=c.w;x.r=c.r;x.date=w.date;x.day=w.dayName||'';x.id=w.id;const a=prW.get(w.id)||[];a.push({name:c.name,w:c.w,r:c.r});prW.set(w.id,a)}})}
+  let cardioN=0;
+  for(const w of d.history){if(pgIsCardio(w)&&w.date&&pgWeekNo(pgMonday(pgStreakTs(w)))===thisNo)cardioN++}
   const st=pgDayStreak(d.history,Store.activePlan(),now);
   const tw=wks.get(thisNo)||{n:0,vol:0},lw=wks.get(thisNo-1)||{vol:0};
   const recs=[...ex.values()].sort((a,b)=>b.date-a.date||b.w-a.w);
-  return{wks,recs,prW,first,thisNo,mon,dots:st.dots,streak:st.streak,best:st.best,goal:pgGoal(),n:tw.n,vol:tw.vol,lastVol:lw.vol,today:st.today}}
+  return{wks,recs,prW,first,thisNo,mon,dots:st.dots,streak:st.streak,best:st.best,goal:pgGoal(),n:tw.n,cardioN,vol:tw.vol,lastVol:lw.vol,today:st.today}}
 function pgSummary(S){
-  const done=S.n>=S.goal,head=!S.n?t('pg.head0'):done?t('pg.headDone',{n:S.n}):t('pg.headMid',{n:S.n,g:S.goal});
-  // v48: 'c' cardio only = green check like a workout; 'g' workout + cardio = gold check
-  const days=S.dots.map((on,i)=>`<div class="pgd${on==='w'||on==='c'||on==='g'?' on':''}${on==='g'?' gold':''}${on==='r'?' rest':''}${i===S.today?' today':''}"><b aria-hidden="true">${on==='w'||on==='c'||on==='g'?'✓':on==='r'?esc(t('pg.rest')):''}</b><span aria-hidden="true">${esc(I18N.weekday(i).slice(0,2))}</span></div>`).join('');
+  const done=S.n>=S.goal;
+  const head=done?t('pg.headDone',{n:num(S.n),g:num(S.goal)})
+    :S.n>0?t('pg.headMid',{n:num(S.n),g:num(S.goal)})
+    :S.cardioN>0?t('pg.headCardio',{g:num(S.goal)})
+    :S.today===0?t('pg.head0')
+    :t('pg.headNone');
+  // v52: 'w' lifting = green check (.on); 'c' cardio only = distinct cyan check (.cardio); 'g' workout + cardio = gold check (.on.gold); 'r' rest
+  const days=S.dots.map((on,i)=>`<div class="pgd${on==='w'||on==='g'?' on':''}${on==='c'?' cardio':''}${on==='g'?' gold':''}${on==='r'?' rest':''}${i===S.today?' today':''}"><b aria-hidden="true">${on==='w'||on==='c'||on==='g'?'✓':on==='r'?esc(t('pg.rest')):''}</b><span aria-hidden="true">${esc(I18N.weekday(i).slice(0,2))}</span></div>`).join('');
   const pct=Math.min(100,Math.round(S.n/S.goal*100)),u=esc(U());
   const restN=S.dots.filter(x=>x==='r').length,goldN=S.dots.filter(x=>x==='g').length,cardN=S.dots.filter(x=>x==='c'||x==='g').length;
   const weekAria=tA('pg.tWk')+': '+S.n+' / '+S.goal+(restN?'; '+restN+' '+tA('pg.rest'):'')+(cardN?'; '+tA('cd.ariaDays',{n:cardN}):'')+(goldN?'; '+tA('cd.ariaGold',{n:goldN}):'');
@@ -43,10 +50,12 @@ function pgSummary(S){
 function pgRecords(S,p){
   if(!S.recs.length)return '';
   const all=!!p.recAll,list=all?S.recs:S.recs.slice(0,3),week=Date.now()-7*864e5,u=esc(U());
-  const rows=list.map(x=>{const fresh=x.sessions>=2&&x.date>=week,e=pgE1rm(x.w,x.r);
+  const rows=list.map(x=>{const fresh=x.sessions>=2&&x.date>=week,e=x.w>0?pgE1rm(x.w,x.r):0;
+    const metric=x.w>0
+      ?`<span class="pgrw"><b>${esc(fmtN(x.w))} × ${esc(x.r)} ${u}</b>${e?`<small> · ${t('pg.e1rm',{v:num(Math.round(e))})}</small>`:''}</span>`
+      :`<span class="pgrw"><b>${esc(t('pg.bw'))} × ${esc(x.r)}</b></span>`;
     return `<button type="button" class="pgrec" data-act="openPin" data-name="${esc(x.name)}"><span class="pgmedal" aria-hidden="true">${fresh?'🏆':'🥇'}</span>
-      <span class="pgrn"><b>${esc(I18N.exName(x.name))}${fresh?` <span class="pgpill">${t('pg.new')}</span>`:''}</b><span class="mut">${esc(fmtDate(x.date))}${x.day?' · '+esc(x.day):''}</span></span>
-      <span class="pgrw">${esc(fmtN(x.w))} × ${esc(x.r)}<small>${u}${e?' · '+t('pg.e1rm',{v:num(Math.round(e))}):''}</small></span></button>`}).join('');
+      <span class="pgrn"><b>${esc(I18N.exName(x.name))}${fresh?` <span class="pgpill">${t('pg.new')}</span>`:''}</b><span class="mut">${esc(fmtDate(x.date))}${x.day?' · '+esc(x.day):''}</span>${metric}</span></button>`}).join('');
   return `<h2 class="sec">${t('pg.records')}</h2><div class="card" id="pgRecords">${rows}${S.recs.length>3?`<button type="button" class="btn full" data-act="recAll" aria-expanded="${all}">${all?t('pg.fewer'):t('pg.seeAll')}</button>`:''}</div>`}
 const PG_M={v:{k:'vol',u:'pg.uVol'},w:{k:'n',u:'pg.uWk'},m:{k:'min',u:'pg.uTime'},c:{k:'cardio',u:'cd.minTotal'}};
 function pgTrends(S,p){
@@ -244,7 +253,7 @@ function pgCardioTrend(S){
   if(!list.length)return '<div class="mut" id="pgCardio">'+esc(t('cd.empty'))+'</div>';
   const cur=S.thisNo,weeks=new Map();
   let total=0,sessions=0;
-  for(const w of list){const no=pgWeekNo(pgMonday(w.date));if(no<cur-7||no>cur)continue;
+  for(const w of list){const no=pgWeekNo(pgMonday(pgStreakTs(w)));if(no<cur-7||no>cur)continue;
     const sec=cdSeconds(w);total+=sec;sessions++;weeks.set(no,(weeks.get(no)||0)+sec)}
   const rows=[];for(let i=7;i>=0;i--){const d=new Date(S.mon);d.setDate(d.getDate()-7*i);rows.push({no:cur-i,ts:d.getTime(),v:weeks.get(cur-i)||0})}
   const mx=Math.max(...rows.map(r=>r.v),1e-9);
