@@ -391,7 +391,7 @@ class LiftModel {
         if (session != null || !(Toybox has :ActivityRecording)) { return; }
         try {
             session = ActivityRecording.createSession({
-                :name => "Simple Lift",
+                :name => "My Bench Pad",
                 :sport => Activity.SPORT_TRAINING,
                 :subSport => Activity.SUB_SPORT_STRENGTH_TRAINING
             });

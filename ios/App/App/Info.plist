@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-        <string>Simple Lift</string>
+        <string>My Bench Pad</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -46,9 +46,9 @@
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Simple Lift uses the camera to take progress photos and to scan workout plans.</string>
+	<string>My Bench Pad uses the camera to take progress photos and to scan workout plans.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Simple Lift uses your photo library so you can add progress photos and import workout plans from pictures.</string>
+	<string>My Bench Pad uses your photo library so you can add progress photos and import workout plans from pictures.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 </dict>

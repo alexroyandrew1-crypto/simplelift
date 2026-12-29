@@ -117,7 +117,7 @@ class WearController(
                     delay(4000)
                     continue
                 }
-                publish(ui.copy(screen = Screen.Pair, pairCode = ticket.code, pairNote = "Confirm in Simple Lift"))
+                publish(ui.copy(screen = Screen.Pair, pairCode = ticket.code, pairNote = "Confirm in My Bench Pad"))
                 link.send("""{"t":"pair","code":"${ticket.code}","src":"w"}""")
                 val until = clock() + ticket.expiresIn * 1000L
                 while (loop && pairing && store.token() == null && clock() < until) {
@@ -136,7 +136,7 @@ class WearController(
                         }
                         PairPoll.Expired -> break
                         PairPoll.Missing -> publish(ui.copy(pairNote = "Code not found"))
-                        PairPoll.Pending -> publish(ui.copy(pairNote = "Confirm in Simple Lift"))
+                        PairPoll.Pending -> publish(ui.copy(pairNote = "Confirm in My Bench Pad"))
                     }
                 }
             }
@@ -304,7 +304,7 @@ class WearController(
         }
         val code = try { api.postResult(token, done.result).code } catch (e: Exception) { 0 }
         when (code) {
-            200 -> publish(ui.copy(syncNote = "Sent to Simple Lift"))
+            200 -> publish(ui.copy(syncNote = "Sent to My Bench Pad"))
             400 -> publish(ui.copy(syncNote = "Not accepted"))
             401 -> unpair()
             else -> {

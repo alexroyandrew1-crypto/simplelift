@@ -81,18 +81,18 @@ export function sharePage(plan, id, appUrl) {
     ? '<div class="day rest"><b>' + esc(d.name) + '</b> <span>Rest</span></div>'
     : '<div class="day"><b>' + esc(d.name) + '</b><ul>' + d.exercises.map(e => '<li><span>' + esc(e.name) + '</span><span>' + e.sets + ' × ' + (e.repMin === e.repMax ? e.repMin : e.repMin + '–' + e.repMax) + '</span></li>').join('') + '</ul></div>').join('') : '';
   const title = plan ? esc(plan.name) : 'Plan not found';
-  const open = appUrl ? '<a class="btn alt" href="' + esc(appUrl) + '">Open in Simple Lift</a>' : '';
+  const open = appUrl ? '<a class="btn alt" href="' + esc(appUrl) + '">Open in My Bench Pad</a>' : '';
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">' +
-    '<title>' + title + ' · Simple Lift</title><style>' +
+    '<title>' + title + ' · My Bench Pad</title><style>' +
     'body{margin:0;background:#0a0828;color:#eef1ff;font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background-image:linear-gradient(160deg,#1b1464,#0a3d62 60%,#0a0828);min-height:100vh}' +
     'main{max-width:520px;margin:0 auto;padding:28px 16px 40px}.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}.brand i{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#5ee8b2,#3ccf97);display:inline-block}' +
     'h1{font-size:24px;margin:22px 0 6px}.mut{color:#b9c0e6}.card{background:rgba(20,20,70,.6);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:14px 16px;margin-top:14px}' +
     '.day{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08)}.day:last-child{border:0}.day ul{list-style:none;margin:6px 0 0;padding:0}.day li{display:flex;justify-content:space-between;gap:10px;padding:3px 0;color:#dfe3ff}.rest span{color:#b9c0e6}' +
     '.btn{display:block;text-align:center;margin-top:14px;padding:14px;border-radius:14px;font-weight:800;text-decoration:none;background:linear-gradient(135deg,#5ee8b2,#3ccf97);color:#04281a}.btn.alt{background:transparent;border:1px solid #5ee8b2;color:#5ee8b2}' +
-    '</style></head><body><main><div class="brand"><i></i>Simple Lift</div>' +
+    '</style></head><body><main><div class="brand"><i></i>My Bench Pad</div>' +
     (plan ? '<p class="mut" style="margin-top:18px">A friend shared a plan with you</p><h1>' + title + '</h1>' +
       '<div class="card">' + days + '</div>' + open +
-      '<a class="btn" href="' + PLAY + '">Get it on Google Play</a><p class="mut">Open this link on your Android phone with Simple Lift installed to add the plan to your plans.</p>'
+      '<a class="btn" href="' + PLAY + '">Get it on Google Play</a><p class="mut">Open this link on your Android phone with My Bench Pad installed to add the plan to your plans.</p>'
       : '<h1>Plan not found</h1><p class="mut">This shared plan link is invalid or has expired.</p><a class="btn" href="' + PLAY + '">Get it on Google Play</a>') +
     '</main></body></html>';
 }

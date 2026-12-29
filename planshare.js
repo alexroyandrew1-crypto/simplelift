@@ -1,5 +1,5 @@
 // Share a plan as a link. Share -> POST /plans/share (plan only: no weights, no personal data) -> short link <SHARE_BASE>/p/<id>
-// -> the phone's share sheet (same Capacitor Share / navigator.share path as Settings > Share Simple Lift).
+// -> the phone's share sheet (same Capacitor Share / navigator.share path as Settings > Share My Bench Pad).
 // If the link cannot be made (offline, server error), fall back to sharing a readable text version of the plan.
 // Opening a link: ?share=<id> or #/p/<id> on the web app, or the Android App Link https://<domain>/p/<id> passed in by the wrapper
 // (Capacitor App plugin: getLaunchUrl / appUrlOpen).
@@ -18,10 +18,10 @@ const PlanShare = (() => {
         if (e.rest !== '' && e.rest != null) o.rest = +e.rest; if (e.note) o.note = String(e.note).slice(0, 140); return o; }) })) };
   }
   function textVersion(p) {
-    const lines = [String(p.name || 'Simple Lift plan')];
+    const lines = [String(p.name || 'My Bench Pad plan')];
     (p.days || []).forEach(d => { lines.push(''); lines.push(d.name + (d.rest ? ': Rest' : '')); if (!d.rest) (d.exercises || []).forEach(e => lines.push('- ' + e.name + ' ' + e.sets + 'x' + (e.repMin === e.repMax ? e.repMin : e.repMin + '-' + e.repMax))); });
-    if(typeof isIOSApp==='function'&&isIOSApp()){const u=typeof APP_STORE_URL==='string'?APP_STORE_URL:'';if(u)lines.push('',tt('ps.getIOS',null,'Get Simple Lift on the App Store:')+' '+u)} // iOS: never the Play link
-    else lines.push('', tt('ps.get', null, 'Get Simple Lift on Google Play:') + ' ' + PLAY);
+    if(typeof isIOSApp==='function'&&isIOSApp()){const u=typeof APP_STORE_URL==='string'?APP_STORE_URL:'';if(u)lines.push('',tt('ps.getIOS',null,'Get My Bench Pad on the App Store:')+' '+u)} // iOS: never the Play link
+    else lines.push('', tt('ps.get', null, 'Get My Bench Pad on Google Play:') + ' ' + PLAY);
     return lines.join('\n');
   }
   async function createLink(p) {
@@ -45,7 +45,7 @@ const PlanShare = (() => {
     if (!p) return 'none';
     let url = null;
     try { url = await createLink(p); } catch (e) { url = null; }
-    const msg = tt('ps.msg', { name: p.name }, 'Check out my workout plan "' + p.name + '" on Simple Lift');
+    const msg = tt('ps.msg', { name: p.name }, 'Check out my workout plan "' + p.name + '" on My Bench Pad');
     if (url) return send({ title: p.name, text: msg, url });
     toast(tt('ps.offline', null, 'Could not create a link, sharing the plan as text instead'));
     return send({ title: p.name, text: textVersion(p) });

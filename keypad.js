@@ -1,4 +1,4 @@
-// Simple Lift weight keypad (v49). Opens from a set's weight box on the workout screen instead of the phone keyboard.
+// My Bench Pad weight keypad (v49). Opens from a set's weight box on the workout screen instead of the phone keyboard.
 // Two modes, one footprint: "123" (number pad, the default) and "Plates" (barbell sleeve + plate buttons).
 // Every tap writes the weight into the real <input> and fires its normal 'input' event, so saving, copy-down and
 // live sync work exactly as when typing. The chosen bar is remembered per exercise (localStorage simplelift_bars).

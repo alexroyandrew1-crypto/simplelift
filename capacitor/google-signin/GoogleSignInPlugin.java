@@ -23,9 +23,9 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import java.util.concurrent.Executors;
 
 /**
- * "Continue with Google" for the Simple Lift web app (window.Capacitor.Plugins.GoogleSignIn).
+ * "Continue with Google" for the My Bench Pad web app (window.Capacitor.Plugins.GoogleSignIn).
  * Shows the Sign in with Google bottom sheet through Android Credential Manager and returns the Google ID token.
- * The app sends that token to the Simple Lift Worker (POST /auth/google), which verifies it. Nothing is decided here.
+ * The app sends that token to the My Bench Pad Worker (POST /auth/google), which verifies it. Nothing is decided here.
  *
  * JS: GoogleSignIn.signIn({ serverClientId }) -> { idToken } | { cancelled: true } | rejects with a message.
  * serverClientId is the OAuth "Web application" client id from Google Cloud Console (not a secret).

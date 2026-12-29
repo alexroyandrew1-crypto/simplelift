@@ -394,7 +394,7 @@ function sessAddExercise(raw,savePlan){
   if(typeof Live!=='undefined')Live.push();
   return a.exercises.length-1}
 function sxFocusNew(j){const card=document.querySelector('.ex-card[data-ex="'+j+'"]');if(!card)return;
-  const hdr=($('header')||{getBoundingClientRect:()=>({bottom:0})}).getBoundingClientRect().bottom;
+  const hdr=Math.max(0,($('header')||{getBoundingClientRect:()=>({bottom:0})}).getBoundingClientRect().bottom); // 0 once a non-pinned header has scrolled away
   const reduce=matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   scrollTo({top:Math.max(0,scrollY+card.getBoundingClientRect().top-hdr-8),behavior:reduce?'auto':'smooth'});
   card.classList.add('sx-new');setTimeout(()=>card.classList.remove('sx-new'),1600)}

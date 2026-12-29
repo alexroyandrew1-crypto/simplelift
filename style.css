@@ -1,4 +1,4 @@
-/* Simple Lift v46: darker Blue is the default theme (lime accent, glass cards).
+/* My Bench Pad v46: darker Blue is the default theme (lime accent, glass cards).
    Shared tokens. Colours, spacing and radii live here; views use classes, not inline styles.
    Cards are a dark tinted glass so text stays WCAG AA on the brightest part of the gradient (see test/theme-b.mjs).
    Only the header, the tab dock and the first-run panel use backdrop-filter; html.lite turns it off (low-end WebView).
@@ -1268,3 +1268,6 @@ body.home-swipe #view .daycard.home-day-in{animation:homeDayIn .22s ease-out}
 .today-cardio .cd-entry:last-child{padding-bottom:0}
 .today-cardio .cd-remove{margin-inline-end:-8px}
 .today-cardio-check{flex:none;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:rgba(94,232,178,.14);color:var(--acc);font-size:14px;font-weight:800}
+
+/* v52: on the active Workout screen the top header (back, "Workout", status) scrolls up and away with the page instead of staying pinned. The bottom tab bar stays fixed. */
+body.session-screen header#top{position:static}

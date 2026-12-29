@@ -8,7 +8,7 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 /**
- * Keeps the screen on while a Simple Lift workout is open (window.Capacitor.Plugins.KeepAwake).
+ * Keeps the screen on while a My Bench Pad workout is open (window.Capacitor.Plugins.KeepAwake).
  * FLAG_KEEP_SCREEN_ON needs no permission, is cleared by the system when the app leaves the foreground,
  * and is more reliable than the Screen Wake Lock API inside a WebView. keepawake.js calls enable() while a
  * workout is active (and the Settings switch is on) and disable() when it ends.

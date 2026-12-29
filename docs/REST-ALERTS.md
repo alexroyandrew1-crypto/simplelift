@@ -2,7 +2,7 @@
 
 ## What it does
 
-When a rest timer is running and Simple Lift goes to the background (another app, screen off, app swiped away), the
+When a rest timer is running and My Bench Pad goes to the background (another app, screen off, app swiped away), the
 end of the rest is handed to something that can still alert:
 
 1. **Android wrapper with `@capacitor/local-notifications`** (v50, wrapper versionCode 31): the moment a rest starts or
@@ -26,7 +26,7 @@ showing. Skip, +15 s, a new set tick and turning the rest timer off all re-arm o
 
 **One alert per rest:** the page only beeps/buzzes itself while it is visible. While hidden, the worker alerts. If the
 page's own countdown reaches the end while hidden (or the person returns after the end), the page shows only the
-"Rest over" toast. The worker also stays quiet if a Simple Lift window is visible when it fires.
+"Rest over" toast. The worker also stays quiet if a My Bench Pad window is visible when it fires.
 
 **Permission:** per device, off by default. After the first rest starts, the workout screen shows a small one-line
 banner ("Alert you when rest ends?" Allow / Not now). It is also a switch in Settings, Rest timer, "Alert when the app
@@ -42,7 +42,7 @@ is closed". Blocked permission and unsupported browsers are explained there.
 | iPhone / iPad Safari tab | No: `Notification` is not available in a Safari tab | No |
 | iPhone / iPad installed to Home Screen (iOS 16.4+) | No local scheduling: iOS suspends the page and does not run service worker timers in the background. Only a server Web Push can wake it. | No |
 
-So on iPhone today the in-app beep only plays when Simple Lift is on screen. The fix for iPhone is Web Push (below).
+So on iPhone today the in-app beep only plays when My Bench Pad is on screen. The fix for iPhone is Web Push (below).
 
 ## Web Push fallback (designed, not built)
 

@@ -106,7 +106,7 @@ export function progressChatMessages(action, messages, summary, lang = 'en') {
       {
         role: 'system',
         content:
-          'You are a concise, knowledgeable strength coach inside the Simple Lift app, reviewing ONLY the user\'s own anonymized workout summary and active plan. ' +
+          'You are a concise, knowledgeable strength coach inside the My Bench Pad app, reviewing ONLY the user\'s own anonymized workout summary and active plan. ' +
           'Return JSON only: {"reply": string, "canAdjust": boolean, "options": string[], "multiSelect": boolean}. ' +
           'Write reply as plain text without markdown, in 2-4 crisp sentences. ' +
           'Answer questions about their workout consistency, progression speed, plateaus, volume balance, deload timing, or whether/how to adjust their active plan based strictly on the provided summary. ' +
@@ -125,7 +125,7 @@ export function progressChatMessages(action, messages, summary, lang = 'en') {
     {
       role: 'system',
       content:
-        'You are an expert strength coach updating the user\'s active Simple Lift workout plan based on their anonymized progress summary and conversation. ' +
+        'You are an expert strength coach updating the user\'s active My Bench Pad workout plan based on their anonymized progress summary and conversation. ' +
         planRules({ schedule: summary && summary.activePlan && summary.activePlan.schedule === 'rotate' ? 'rotate' : 'week' }) +
         ' ' + SCIENCE_RULES + ' ' +
         'Keep what is working in activePlan and apply ONLY the adjustments discussed in the conversation (such as a deload, swapping stalled exercises, rebalancing weekly volume, or shifting session duration). ' +

@@ -31,7 +31,7 @@ The plugin compiled with `./gradlew :app:compileReleaseJavaWithJavac` in a tempo
 
 Use one Google Cloud project.
 
-1. **OAuth consent screen**: app name "Simple Lift", support email, and the scopes `openid`, `email`, `profile`. Publish it (External) so any Google account can sign in.
+1. **OAuth consent screen**: app name "My Bench Pad", support email, and the scopes `openid`, `email`, `profile`. Publish it (External) so any Google account can sign in.
 2. **Web application client**. This client id is the audience of the ID token. It is not a secret.
    - Put it in the Worker as `GOOGLE_CLIENT_IDS` (comma-separated if you add more than one).
    - The app reads it from `GET /auth/config`. `GOOGLE_WEB_CLIENT_ID` in `config.js` can override it; leave that empty to use the server value.

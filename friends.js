@@ -367,7 +367,7 @@ const Friends = (() => {
   async function shareInvite() {
     const d = S.data; if (!d || !d.profile) return;
     const code = d.profile.code, url = inviteLink(code);
-    const opts = { title: 'Simple Lift', text: tt('fr.inviteMsg', { code }, 'Add me on Simple Lift. My friend code is ' + code), url };
+    const opts = { title: 'My Bench Pad', text: tt('fr.inviteMsg', { code }, 'Add me on My Bench Pad. My friend code is ' + code), url };
     const Sh = typeof capPlugin === 'function' ? capPlugin('Share') : null;
     if (Sh && typeof Sh.share === 'function') { try { await Sh.share(Object.assign({ dialogTitle: tt('fr.shareInvite', null, 'Share invite link') }, opts)); return; } catch (e) { if (/cancel/i.test(String(e && e.message || e))) return; } }
     else if (typeof navigator.share === 'function') { try { await navigator.share(opts); return; } catch (e) { if (e && e.name === 'AbortError') return; } }

@@ -1,6 +1,6 @@
 {
   "appId": "app.simplelift",
-  "appName": "Simple Lift",
+  "appName": "My Bench Pad",
   "webDir": "www",
   "ios": {
     "contentInset": "never",

@@ -24,7 +24,7 @@ const server = http.createServer((req, res) => {
 });
 
 // Sample Play data for the stub only (the app itself never contains prices).
-export const SAMPLE = { productId: 'simplelift_pro', title: 'Simple Lift', offers: [
+export const SAMPLE = { productId: 'simplelift_pro', title: 'My Bench Pad', offers: [
   { basePlanId: 'monthly', offerId: '', offerToken: 'm0', phases: [{ formattedPrice: 'CA$2.00', priceAmountMicros: 2000000, priceCurrencyCode: 'CAD', billingPeriod: 'P1M' }] },
   { basePlanId: 'monthly', offerId: 'trial7', offerToken: 'm7', phases: [{ formattedPrice: 'Free', priceAmountMicros: 0, priceCurrencyCode: 'CAD', billingPeriod: 'P1W', billingCycleCount: 1 }, { formattedPrice: 'CA$2.00', priceAmountMicros: 2000000, priceCurrencyCode: 'CAD', billingPeriod: 'P1M' }] },
   { basePlanId: 'yearly', offerId: '', offerToken: 'y0', phases: [{ formattedPrice: 'CA$10.00', priceAmountMicros: 10000000, priceCurrencyCode: 'CAD', billingPeriod: 'P1Y' }] },

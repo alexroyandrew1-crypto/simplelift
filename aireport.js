@@ -1,5 +1,5 @@
 // In-app AI content reporting (Google Play AI-generated content policy): every AI output has a small "Report" action that opens
-// an in-app sheet (reason chips, optional note, Send). The report goes to POST /ai/report on the Simple Lift server, which stores it.
+// an in-app sheet (reason chips, optional note, Send). The report goes to POST /ai/report on the My Bench Pad server, which stores it.
 // No email app. Offline or server trouble: the report is queued on the phone and retried later.
 'use strict';
 const AIReport = (() => {

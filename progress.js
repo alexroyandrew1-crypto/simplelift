@@ -91,7 +91,7 @@ ACT.recAll=()=>{route.p=Object.assign({},route.p,{recAll:!route.p.recAll});rende
 ACT.histMore=()=>{route.p=Object.assign({},route.p,{n:(Math.max(PG_ROWS,+route.p.n||PG_ROWS))+PG_ROWS});render()};
 
 // ===== v48 cardio logger =====
-// Simple Lift is not a cardio app: a cardio log is a time (stopwatch or typed min:sec), an optional type and notes.
+// My Bench Pad is not a cardio app: a cardio log is a time (stopwatch or typed min:sec), an optional type and notes.
 // It is saved as a history entry with kind 'cardio' and exercises: [] (so it syncs, backs up and deletes like a workout),
 // and counts toward the streak (streak.js). v50: plans have no cardio days; the logger opens in a sheet from the "+ Add cardio" button on any day of Today (rest or workout). The stopwatch keeps running across re-renders and
 // reloads (start time in localStorage); a typed time wins over the stopwatch when the stopwatch is stopped.

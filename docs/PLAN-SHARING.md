@@ -31,7 +31,7 @@ Share (share icon on the Plans list, the plan editor, the Today plan card and th
      </intent-filter>
      ```
      and include `@capacitor/app` so the page receives the launch URL. Until that wrapper build ships, tapping the link opens the web page, which still shows the plan and the Play button.
-   - Optional Worker variable `SHARE_APP_URL`: the web app URL, used for an "Open in Simple Lift" link on the web page.
+   - Optional Worker variable `SHARE_APP_URL`: the web app URL, used for an "Open in My Bench Pad" link on the web page.
 4. Check: `curl https://<domain>/.well-known/assetlinks.json`, and on a device `adb shell pm verify-app-links --re-verify app.simplelift`.
 
 ## AI edits

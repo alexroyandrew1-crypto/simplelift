@@ -9,4 +9,4 @@ The Android wrapper is not in this repository. To add the plugin there:
 1. Copy `AppSettingsPlugin.java` to `android/app/src/main/java/app/simplelift/`.
 2. In `MainActivity.onCreate`, before `super.onCreate(...)`, add `registerPlugin(AppSettingsPlugin.class);` next to the other `registerPlugin` calls.
 
-Older wrapper builds without the plugin: the web app shows a short hint instead (Phone Settings > Apps > Simple Lift > Notifications).
+Older wrapper builds without the plugin: the web app shows a short hint instead (Phone Settings > Apps > My Bench Pad > Notifications).

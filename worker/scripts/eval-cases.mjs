@@ -1,4 +1,4 @@
-// Realistic eval inputs for Simple Lift AI. Each case: id, route, body, and checks on the returned plan.
+// Realistic eval inputs for My Bench Pad AI. Each case: id, route, body, and checks on the returned plan.
 const lift = (days) => days.filter(d => !d.rest);
 const names = (p) => p.days.flatMap(d => (d.exercises || []).map(e => e.name.toLowerCase()));
 const basePlan = { name: 'Full Body 3-Day', days: [

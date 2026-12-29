@@ -20,7 +20,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * Bluetooth link to the Simple Lift watch app through the Garmin Connect IQ Mobile SDK.
+ * Bluetooth link to the My Bench Pad watch app through the Garmin Connect IQ Mobile SDK.
  * The watch application id is b724187045624031be108c6b6e5c76b6.
  * Messages are JSON objects. The plugin turns them into Maps the watch receives as Dictionaries.
  */

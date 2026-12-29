@@ -1,4 +1,4 @@
-// v50: Rate / Share Simple Lift (Settings rows) and the Android Back exit confirmation. See AGENTS.md.
+// v50: Rate / Share My Bench Pad (Settings rows) and the Android Back exit confirmation. See AGENTS.md.
 'use strict';
 const PLAY_URL='https://play.google.com/store/apps/details?id=app.simplelift',PLAY_MARKET='market://details?id=app.simplelift';
 // iOS: the store link is the App Store page (config.js APP_STORE_URL, empty until the App Store Connect record exists).
@@ -29,8 +29,8 @@ async function copyText(s){try{await navigator.clipboard.writeText(s);return tru
 // native share sheet (@capacitor/share in the app, navigator.share in a browser); if neither works or it fails, copy the link
 async function shareApp(){
   const text=t('share.text'),S=capPlugin('Share'),U=storeUrl(); // iOS: App Store link, or no link yet (never the Play link)
-  if(S&&typeof S.share==='function'){try{await S.share(Object.assign({title:'Simple Lift',text,dialogTitle:t('set.share')},U?{url:U}:{}));return 'native'}catch(e){if(/cancel/i.test(String(e&&e.message||e)))return 'cancelled'}}
-  else if(typeof navigator.share==='function'){try{await navigator.share(Object.assign({title:'Simple Lift',text},U?{url:U}:{}));return 'web'}catch(e){if(e&&e.name==='AbortError')return 'cancelled'}}
+  if(S&&typeof S.share==='function'){try{await S.share(Object.assign({title:'My Bench Pad',text,dialogTitle:t('set.share')},U?{url:U}:{}));return 'native'}catch(e){if(/cancel/i.test(String(e&&e.message||e)))return 'cancelled'}}
+  else if(typeof navigator.share==='function'){try{await navigator.share(Object.assign({title:'My Bench Pad',text},U?{url:U}:{}));return 'web'}catch(e){if(e&&e.name==='AbortError')return 'cancelled'}}
   const C=U||text;const ok=await copyText(C);toast(ok?t('share.copied'):C,ok?'':'err');return ok?'copied':'none';
 }
 

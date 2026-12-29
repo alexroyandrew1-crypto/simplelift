@@ -1,6 +1,6 @@
-# Simple Lift API (Cloudflare Worker + D1, free tier)
+# My Bench Pad API (Cloudflare Worker + D1, free tier)
 
-The optional account and sync server for Simple Lift and the Garmin watch app. It stores only an email, a salted password hash, the app's data blob (plans, history, settings; ≤ 1 MB), short-lived pairing codes, and pending watch results. There are no analytics, no ads, and no third parties.
+The optional account and sync server for My Bench Pad and the Garmin watch app. It stores only an email, a salted password hash, the app's data blob (plans, history, settings; ≤ 1 MB), short-lived pairing codes, and pending watch results. There are no analytics, no ads, and no third parties.
 
 ## Endpoints (JSON)
 | Method | Path | Auth | Notes |
@@ -57,7 +57,7 @@ npx wrangler d1 execute simplelift --remote --file migrations/0002_email_codes.s
 Adds `users.verified` (DEFAULT 1, so any existing accounts count as verified) and the `codes` table. Fresh installs can just use `schema.sql`.
 
 ### Mail settings (Worker secrets)
-`sendMail(env,{to,subject,text})` sends plain text from **"Simple Lift" <MAIL_FROM>**.
+`sendMail(env,{to,subject,text})` sends plain text from **"My Bench Pad" <MAIL_FROM>**.
 - `MAIL_PROVIDER` = `gmail` (default) or `resend`
 - `MAIL_FROM` = the sending address, e.g. `simpleliftsupport@gmail.com` (for Gmail it must be the account that made the refresh token)
 - Gmail: `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`
@@ -72,26 +72,26 @@ npx wrangler secret put GMAIL_REFRESH_TOKEN
 If the secrets are missing the server still runs: sign-up works, `mailError:"mail_not_configured"` is returned, resend returns 503, forgot stays generic.
 
 ### One-time: get Gmail API credentials (do this signed in as the support Gmail account)
-1. Go to https://console.cloud.google.com/ → create a project, e.g. **Simple Lift Mail**.
+1. Go to https://console.cloud.google.com/ → create a project, e.g. **My Bench Pad Mail**.
 2. APIs & Services → Library → **Gmail API** → Enable.
-3. APIs & Services → OAuth consent screen (Google Auth Platform): User type **External**, app name "Simple Lift", support email = the support Gmail, developer contact = same. Scopes: add **`https://www.googleapis.com/auth/gmail.send`** only. Audience: add the support Gmail as a **test user**.
+3. APIs & Services → OAuth consent screen (Google Auth Platform): User type **External**, app name "My Bench Pad", support email = the support Gmail, developer contact = same. Scopes: add **`https://www.googleapis.com/auth/gmail.send`** only. Audience: add the support Gmail as a **test user**.
    - Important: while the app is in **Testing**, Google expires refresh tokens after **7 days**. Click **Publish app** (In production). With only the gmail.send scope used by your own account you can use it unverified (you'll see an "unverified app" warning once when you consent — click Advanced → continue). The refresh token then doesn't expire unless revoked, unused for 6 months, or the password changes.
 4. APIs & Services → Credentials → Create credentials → **OAuth client ID** → type **Web application**; Authorized redirect URI: `https://developers.google.com/oauthplayground`. Copy the **Client ID** and **Client secret**.
 5. Open https://developers.google.com/oauthplayground → gear icon → tick **Use your own OAuth credentials**, paste the client ID/secret. In "Input your own scopes" enter `https://www.googleapis.com/auth/gmail.send` → Authorize APIs → sign in as the support Gmail → allow.
 6. Click **Exchange authorization code for tokens** → copy the **Refresh token**.
 7. Run the `wrangler secret put` commands above with those values (MAIL_FROM = the support Gmail address), then `npx wrangler deploy`.
-8. Test: create an account in the app with a real address → the code email should arrive from "Simple Lift". Gmail's free limit is about 500 sends/day, plenty for this app.
+8. Test: create an account in the app with a real address → the code email should arrive from "My Bench Pad". Gmail's free limit is about 500 sends/day, plenty for this app.
 
 ## AI plan features (v17)
-Routes: `POST /ai/plan` `{answers}` and `POST /ai/parse` `{text}` (≤6000 chars), both need a signed-in, verified account. They call xAI chat completions (`AI_MODEL`, default grok-4.3) with a strict JSON schema, then validate/clamp the plan. Only counts and spend are stored (tables `ai_usage`, `ai_spend`, migration 0003), never plan text. When you use the AI plan features, the answers/text you submit are sent to xAI (Grok API) to generate your plan; nothing else is sent and it isn't stored by Simple Lift.
+Routes: `POST /ai/plan` `{answers}` and `POST /ai/parse` `{text}` (≤6000 chars), both need a signed-in, verified account. They call xAI chat completions (`AI_MODEL`, default grok-4.3) with a strict JSON schema, then validate/clamp the plan. Only counts and spend are stored (tables `ai_usage`, `ai_spend`, migration 0003), never plan text. When you use the AI plan features, the answers/text you submit are sent to xAI (Grok API) to generate your plan; nothing else is sent and it isn't stored by My Bench Pad.
 
-`POST /ai/parse-image` `{image, mime}` (data URL or base64, JPEG/PNG only, ≤4 MB decoded; paid + verified) sends the photo to xAI with `AI_VISION_MODEL` (default grok-4.3) and returns the same validated plan as `/ai/parse`. Same daily limits (one AI call each), same spend ledger and US$20 cap (reserves a worst-case image estimate first). Photos you choose to import with AI are sent to xAI (Grok) to be read and are not stored or logged by Simple Lift.
+`POST /ai/parse-image` `{image, mime}` (data URL or base64, JPEG/PNG only, ≤4 MB decoded; paid + verified) sends the photo to xAI with `AI_VISION_MODEL` (default grok-4.3) and returns the same validated plan as `/ai/parse`. Same daily limits (one AI call each), same spend ledger and US$20 cap (reserves a worst-case image estimate first). Photos you choose to import with AI are sent to xAI (Grok) to be read and are not stored or logged by My Bench Pad.
 Caps: `AI_DAILY_LIMIT` (5/user/UTC day) and `AI_GLOBAL_DAILY_LIMIT` (300) -> 429 `{error:'limit',remaining:0,resetsAt}`; `AI_SPEND_CAP_USD` (20) -> 503 `{error:'ai_unavailable',reason:'budget'}`. Missing key -> 503 `ai_unavailable`.
 Key (secret only): from this directory, `npx wrangler secret put XAI_API_KEY < /path/to/keyfile` (or `printf %s "$XAI_API_KEY" | npx wrangler secret put XAI_API_KEY`). Optional `ADMIN_TOKEN` secret enables `GET /ai/budget`. Spend from the box: `node scripts/ai-status.mjs`. Do not commit the key.
 
 ## Free / Paid plans and the admin page
 AI routes need `users.plan = 'paid'` (free users get 403 `not_paid` and the app uses the free built-in builder). Migration 0004 adds the column (default 'free'). Set your own account to paid with SQL after that migration. Do not put a personal email in the migration file.
-Admin page: open `https://simplelift-api.<your-subdomain>.workers.dev/admin` and sign in with a verified Simple Lift account whose email is in `ADMIN_EMAILS`. That value is a Worker secret or a deploy-time var, not a line in `wrangler.toml` (this repository is public). The page shows AI spend vs the cap and every account (email, joined, verified, plan, AI calls today/total) with a Free/Paid toggle. Every change is written to `admin_log`. Backend: `GET /admin/users?q=`, `POST /admin/users/:id/plan {plan}`, `GET /admin/ai-status`, `GET /auth/me`. `OWNER_ALERT_EMAIL` is the same kind of secret: if it is unset, owner alerts are skipped.
+Admin page: open `https://simplelift-api.<your-subdomain>.workers.dev/admin` and sign in with a verified My Bench Pad account whose email is in `ADMIN_EMAILS`. That value is a Worker secret or a deploy-time var, not a line in `wrangler.toml` (this repository is public). The page shows AI spend vs the cap and every account (email, joined, verified, plan, AI calls today/total) with a Free/Paid toggle. Every change is written to `admin_log`. Backend: `GET /admin/users?q=`, `POST /admin/users/:id/plan {plan}`, `GET /admin/ai-status`, `GET /auth/me`. `OWNER_ALERT_EMAIL` is the same kind of secret: if it is unset, owner alerts are skipped.
 
 ## Live workout, plans, and watch settings
 These routes are in this Worker. They are not on production until the D1 migrations below have been applied and the Worker is deployed. Do not deploy from a pull request.

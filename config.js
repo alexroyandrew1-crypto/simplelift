@@ -1,4 +1,4 @@
-// Simple Lift config.
+// My Bench Pad config.
 // Support email shown in Settings > Support (mailto link). Empty = hidden.
 const SUPPORT_EMAIL='simpleliftsupport@gmail.com';
 // Shown in Settings > About. Bump together with the cache name in sw.js.
@@ -9,7 +9,7 @@ const DEFAULT_REST_SEC=120;
 // to a watch, watch sync). false = all watch UI is hidden and nothing starts watch sync or the Wear/Garmin message listener.
 // The code stays in place (watch.js, sync.js, live.js, app-views.js, app-actions.js, translations); set true to bring it all back.
 const WATCH_ENABLED=false;
-// Simple Lift account server (simplelift-api Cloudflare Worker), e.g. 'https://simplelift-api.<you>.workers.dev'.
+// My Bench Pad account server (simplelift-api Cloudflare Worker), e.g. 'https://simplelift-api.<you>.workers.dev'.
 // Empty = accounts and watch sync are hidden and the app never contacts any server.
 const API_URL='https://simplelift-api.alexroyandrew1.workers.dev';
 // Required subscription (Google Play Billing). true = the Android app shows the full-screen paywall until Google Play
@@ -19,7 +19,7 @@ const PAYWALL_REQUIRED=true;
 const BILLING_PRODUCT_ID='simplelift_pro';
 // Android application id, used for the Manage subscription link.
 const BILLING_PACKAGE='app.simplelift';
-// true = also ask the Simple Lift server (POST /billing/google/verify) to confirm the purchase with the Play Developer API.
+// true = also ask the My Bench Pad server (POST /billing/google/verify) to confirm the purchase with the Play Developer API.
 // Leave false until the Worker has BILLING_ENABLED=true and the Google service-account secret (see docs/SUBSCRIPTION-SETUP.md).
 const BILLING_SERVER_VERIFY=false;
 // Shared plan links: base of the short link sent by Share (link = SHARE_BASE + '/p/<id>'). Empty = the API server (API_URL).
@@ -38,5 +38,5 @@ const TEST_BUILD=false;
 const SL_PLATFORM=(()=>{try{const C=typeof window!=='undefined'&&window.Capacitor;return C&&typeof C.getPlatform==='function'?C.getPlatform():'web'}catch(e){return 'web'}})();
 const isIOSApp=()=>SL_PLATFORM==='ios';
 // App Store product page / app id for the iOS app. Empty until the App Store Connect record exists (see docs/IOS-SETUP.md).
-// While empty, Settings hides "Rate Simple Lift" on iOS and Share sends the text without a store link.
+// While empty, Settings hides "Rate My Bench Pad" on iOS and Share sends the text without a store link.
 const APP_STORE_URL='';

@@ -1,4 +1,4 @@
-# Simple Lift for Galaxy Watch (Wear OS)
+# My Bench Pad for Galaxy Watch (Wear OS)
 
 Standalone Wear OS app. `applicationId` is `app.simplelift`, the same as the phone app (Kotlin namespace stays `app.simplelift.wear`). `minSdk` 30, `targetSdk` 35. `versionCode` is 1000 and up (1001 is the first) so it never collides with the phone's codes in the shared Play listing. The data layer only links phone and watch when both use the same package and are signed with the same key, so build releases with the upload key and the phone wrapper must include `capacitor/garmin-link` and register it (see that README). The debug APK is for ADB or Wi-Fi debugging on a watch you own.
 

@@ -44,7 +44,7 @@ class PickerView extends WatchUi.View {
         var prog = inProgress != null && (w[:code] as String).equals(inProgress);
 
         dc.setColor(Theme.ACC, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, H * 0.12, Graphics.FONT_XTINY, "SIMPLE LIFT", C);
+        dc.drawText(cx, H * 0.12, Graphics.FONT_XTINY, "MY BENCH PAD", C);
         dc.setColor(prog ? Theme.WARN : Theme.MUT, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx, H * 0.215, Graphics.FONT_XTINY, (prog ? "In progress" : w[:src]) + "  " + (pos + 1) + "/" + items.size(), C);
 

@@ -39,7 +39,7 @@ const email = 'new@example.com', pw = 'correct horse 1';
 let x = await r('POST', '/register', { email, password: pw });
 ok(x.s === 200 && x.j.verified === false && x.j.token, 'register -> unverified + token');
 ok(x.j.plan === 'free', 'register without DEFAULT_PLAN returns stored plan (free)');
-ok(mails.length === 1 && mails[0].to === email && /^From: Simple Lift <simpleliftsupport@gmail.com>/m.test(mails[0].mime), 'verification email sent from "Simple Lift" via Gmail');
+ok(mails.length === 1 && mails[0].to === email && /^From: My Bench Pad <simpleliftsupport@gmail.com>/m.test(mails[0].mime), 'verification email sent from "My Bench Pad" via Gmail');
 const t = x.j.token, c1 = codeOf(mails[0]);
 ok(/^\d{6}$/.test(c1), 'email contains a 6-digit code');
 const stored = sdb.exec("SELECT hash FROM codes WHERE purpose='verify'")[0].values[0][0];
@@ -98,7 +98,7 @@ mailMode = 'down'; x = await r('POST', '/register', { email: 'd@example.com', pa
 const allLogs = logs.join('\n'); ok(logs.length > 0 && !/@|\d{6}/.test(allLogs), 'logs have no emails or codes: ' + JSON.stringify(logs));
 // resend provider switch
 const rEnv = { DB, PBKDF2_PASSES: '1', FETCH, MAIL_PROVIDER: 'resend', RESEND_API_KEY: 'k', MAIL_FROM: 'support@simplelift.example' };
-x = await r('POST', '/register', { email: 'e@example.com', password: pw }, null, rEnv); ok(x.s === 200 && !x.j.mailError && mails.at(-1).from === 'Simple Lift <support@simplelift.example>', 'MAIL_PROVIDER=resend works as drop-in');
+x = await r('POST', '/register', { email: 'e@example.com', password: pw }, null, rEnv); ok(x.s === 200 && !x.j.mailError && mails.at(-1).from === 'My Bench Pad <support@simplelift.example>', 'MAIL_PROVIDER=resend works as drop-in');
 clearRl();
 x = await r('POST', '/register', { email: 'paidplan@example.com', password: pw }, null, { ...env, DEFAULT_PLAN: 'paid' });
 ok(x.s === 200 && x.j.plan === 'paid', 'register with DEFAULT_PLAN=paid returns stored plan (paid)');

@@ -1,4 +1,4 @@
-// Simple Lift service worker (v46). Opens from the cache first, so the app starts instantly even on bad gym Wi-Fi.
+// My Bench Pad service worker (v46). Opens from the cache first, so the app starts instantly even on bad gym Wi-Fi.
 // Updates: each release changes this file (cache name), so the browser installs the new version in the background.
 // It then WAITS, and the page shows "Update available — tap to refresh"; tapping it sends 'skipWaiting'.
 // (Revalidation happens per version, never file by file, so old and new files are never mixed.)
@@ -43,7 +43,7 @@ async function restShow(m){
   // the app is on screen: it beeps on its own, so stay quiet
   const open=await self.clients.matchAll({type:'window',includeUncontrolled:true});
   if(open.some(c=>c.visibilityState==='visible'))return false;
-  await self.registration.showNotification(String(m.title||'Simple Lift').slice(0,60),restOpts(m));return true}
+  await self.registration.showNotification(String(m.title||'My Bench Pad').slice(0,60),restOpts(m));return true}
 function restCancel(){if(!restJob)return;clearTimeout(restJob.h);const d=restJob.done;restJob=null;d(false)}
 async function restClear(triggered){const ns=await self.registration.getNotifications(triggered?{tag:REST_TAG,includeTriggered:true}:{tag:REST_TAG});ns.forEach(n=>n.close())}
 self.addEventListener('message',e=>{const m=e.data;if(!m||typeof m!=='object')return;
@@ -51,7 +51,7 @@ self.addEventListener('message',e=>{const m=e.data;if(!m||typeof m!=='object')re
   if(m.type!=='rest-arm')return;
   restCancel();const end=+m.end,wait=end-Date.now();if(!(end>0)||wait>REST_MAX)return;
   if(typeof TimestampTrigger!=='undefined'&&wait>0){
-    e.waitUntil(restClear(true).catch(()=>{}).then(()=>self.registration.showNotification(String(m.title||'Simple Lift').slice(0,60),restOpts(m,{showTrigger:new TimestampTrigger(end)}))).catch(()=>{}));return}
+    e.waitUntil(restClear(true).catch(()=>{}).then(()=>self.registration.showNotification(String(m.title||'My Bench Pad').slice(0,60),restOpts(m,{showTrigger:new TimestampTrigger(end)}))).catch(()=>{}));return}
   e.waitUntil(new Promise(done=>{restJob={done,h:setTimeout(()=>{restJob=null;restShow(m).catch(()=>false).then(done)},Math.max(0,wait))}}))});
 self.addEventListener('notificationclick',e=>{if(!e.notification||e.notification.tag!==REST_TAG)return;e.notification.close();
   e.waitUntil((async()=>{const all=await self.clients.matchAll({type:'window',includeUncontrolled:true});

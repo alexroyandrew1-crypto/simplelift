@@ -1,4 +1,4 @@
-# Simple Lift for iOS: setup checklist
+# My Bench Pad for iOS: setup checklist
 
 Branch `ios/v1` (draft PR into `main`). Nothing here has been submitted to Apple, and no Apple account,
 certificate or key exists in this repository. The iOS project compiles in CI as an **unsigned simulator build**
@@ -10,13 +10,13 @@ the code has seams for them (see "What is in the branch").
 1. **Apple Developer Program membership.** USD $99 / year, enrolled as an **individual** (or an organization, which
    needs a D-U-N-S number). Enrol at https://developer.apple.com/programs/enroll/ with the Apple Account that will own the app.
    Needed for signing, TestFlight and the App Store.
-2. **App Store Connect app record.** In App Store Connect: My Apps > + > New App. Platform iOS, name "Simple Lift",
+2. **App Store Connect app record.** In App Store Connect: My Apps > + > New App. Platform iOS, name "My Bench Pad: Workout Log",
    primary language English (Canada), bundle ID `app.simplelift` (register it first under Certificates, Identifiers &
    Profiles > Identifiers, with the **Sign in with Apple** and **In-App Purchase** capabilities enabled), SKU e.g. `simplelift-ios`.
    Note the numeric **Apple ID** of the app: it becomes the App Store link (`https://apps.apple.com/app/id<APPLE_ID>`),
    which goes into `APP_STORE_URL` in `config.js`.
 3. **StoreKit subscription group** with the same pricing as Google Play (docs/SUBSCRIPTION-SETUP.md):
-   - One subscription group, e.g. "Simple Lift Pro".
+   - One subscription group, e.g. "My Bench Pad Pro".
    - **Monthly**: product ID e.g. `simplelift_pro_monthly`, 1 month, **CA$3.99 / month**. Introductory offer: **free trial, 7 days**, new subscribers.
    - **Yearly**: product ID e.g. `simplelift_pro_yearly`, 1 year, **CA$24.99 / year**. Introductory offer: **free trial, 7 days**, new subscribers.
    - **Launch offer (yearly)**: on Google Play this is 7-day free trial, then **CA$19.99 for Year 1**, then CA$24.99 / year,
@@ -45,7 +45,7 @@ the code has seams for them (see "What is in the branch").
    (`privacy.html`) and the Play Data safety form: account email, workout data synced to the account, progress photos if
    stored on the server, purchase history. No ads, no tracking. Also a **privacy policy URL** and a **support URL**.
 8. **In-app account deletion.** App Store Guideline 5.1.1(v): apps that support account creation must let users start
-   account deletion inside the app. Simple Lift already has Settings > Account & sync > Delete account; confirm it deletes
+   account deletion inside the app. My Bench Pad already has Settings > Account & sync > Delete account; confirm it deletes
    the account and server data on iOS too. If Sign in with Apple is added, deletion must also revoke the Apple tokens.
 9. **Worker changes to verify App Store transactions** (not built yet, no deploy):
    - New route `POST /billing/apple/verify` that takes the StoreKit 2 signed transaction (JWS) from the app.
@@ -63,7 +63,7 @@ the code has seams for them (see "What is in the branch").
 
 | Area | Status |
 | --- | --- |
-| `ios/` Capacitor 7.6.10 Xcode project, bundle ID `app.simplelift`, name "Simple Lift" | Done |
+| `ios/` Capacitor 7.6.10 Xcode project, bundle ID `app.simplelift`, name "My Bench Pad" | Done |
 | App icon (1024x1024, no alpha, from `icon.svg`) and splash (logo on #0a051c) | Done |
 | Plugins: @capacitor/app, @capacitor/local-notifications, @capacitor/share (same versions as Android) | Done |
 | Camera / photo library usage descriptions in Info.plist | Done |
