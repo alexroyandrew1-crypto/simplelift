@@ -17,7 +17,7 @@ const PAIR_FAIL_WIN = 900;
 
 import { AI_MAX_TEXT, AI_MAX_TOKENS, AI_TIMEOUT_MS, SCHEMA, normPlan, normAnswers, normEdit, messages, costMicros, worstMicros, worstImageMicros, capMicros, AI_MAX_IMAGE_BODY, AI_MAX_IMAGE_BYTES, AI_MAX_IMAGES, IMAGE_MIMES, utcDay, resetsAt, aiLang } from './ai.js';
 import { HttpError } from './errors.js';
-import { normChat, chatMessages, checkChat, chatPlan, CHAT_SCHEMA } from './plan-chat.js';
+import { normChat, chatMessages, checkChat, chatPlan, CHAT_SCHEMA, normKnown, extractKnownFromMessages, mergeKnown } from './plan-chat.js';
 import { PROGRESS_CHAT_SCHEMA, normProgressSummary, progressChatMessages, checkProgressChat } from './progress-chat.js';
 import { validateAndFixPlan, inferContextFromChat, buildRetryMessage } from './plan-validator.js';
 import { workersAiOn, providerMode, cfRun, coercePlan, parseJsonLoose, checkPlanShape, neuronsFor, neuronsToMicros, estimateUsage, isNeuronLimitError, cfDailyNeuronLimit, cfModel } from './workers-ai.js';
@@ -302,11 +302,12 @@ async function aiCall(req, env, kind) {
   const pu = await env.DB.prepare('SELECT plan FROM users WHERE id=?').bind(a.userId).first();
   if (!pu || pu.plan !== 'paid') throw new HttpError(403, 'AI building is a paid extra; the built-in builder is free.', 'not_paid');
   const b = await body(req, kind === 'image' ? AI_MAX_IMAGE_BODY : 65536);
-  let input;
+  let input, baseKnown = {};
   if (kind === 'plan-chat') {
     if (!b || typeof b !== 'object' || Array.isArray(b) || (b.action !== 'chat' && b.action !== 'build')) throw new HttpError(400, 'Invalid action', 'bad_action');
     input = normChat(b.messages);
     if (!input) throw new HttpError(400, 'No messages', 'bad_messages');
+    baseKnown = mergeKnown(normKnown(b.known), extractKnownFromMessages(b.messages));
     await rateLimit(env, req, 'planChat', 'u:' + a.userId);
     kind = b.action === 'chat' ? 'chat' : 'chat-build';
   }
@@ -376,7 +377,7 @@ async function aiCall(req, env, kind) {
   const isChat = kind === 'chat' || kind === 'chat-build';
   const isProg = kind === 'progress-chat' || kind === 'progress-adjust';
   const isPlanOut = kind === 'plan' || kind === 'chat-build' || kind === 'progress-adjust';
-  const msgs = isChat ? chatMessages(kind, input, aiLang(b.lang))
+  const msgs = isChat ? chatMessages(kind, input, aiLang(b.lang), baseKnown)
     : isProg ? progressChatMessages(kind === 'progress-chat' ? 'chat' : 'adjust', input.messages, input.summary, aiLang(b.lang))
     : messages(kind, input, aiLang(b.lang));
   const schema = kind === 'chat' ? CHAT_SCHEMA : kind === 'progress-chat' ? PROGRESS_CHAT_SCHEMA : SCHEMA[isPlanOut ? 'plan' : 'parse'];
@@ -402,7 +403,7 @@ async function aiCall(req, env, kind) {
     return validateAndFixPlan(base, planValCtx());
   };
   const finish = (parsed, model, provider, preValidated) => {
-    if (kind === 'chat') return { ...checkChat(parsed), remaining, quota };
+    if (kind === 'chat') { const checked = checkChat(parsed); return { ...checked, known: mergeKnown(baseKnown, checked.known), remaining, quota }; }
     if (kind === 'progress-chat') return { ...checkProgressChat(parsed), remaining, quota };
     const out = preValidated ? preValidated.plan : normalizeAndValidate(parsed).plan;
     const res = { plan: out, ai: true, model, provider, remaining };

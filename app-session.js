@@ -146,7 +146,7 @@ function legalNotice(){const prev=legalAcc(),open=gate.open||!!prev;
   const ico=k=>`<span class="fico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${WELCOME_ICO[k]}</svg></span>`;
   return `<section class="welcome" id="legalGate">
     <div class="hero"><div class="langpill" id="langPill">${t('lg.langPill',{name:esc(I18N.name(I18N.lang()))})}</div>
-    <img class="logo" src="icon.svg" width="80" height="80" alt="">
+    <img class="logo" src="bench-mark.png" width="80" height="80" alt="">
     <h2 id="gateTitle">${t('lg.hl').split('\n').map(esc).join('<br>')}</h2><p class="sub">${t('lg.sub')}</p></div>
     <div class="mid" aria-hidden="true"></div>
     <div class="glass"><ul class="features">${[['log','lg.f1'],['plan','lg.f2'],[WATCH_ENABLED?'watch':'plan', WATCH_ENABLED?'lg.f3':'lg.f3.nw']].map(([k,s])=>`<li>${ico(k)}<b>${t(s)}</b></li>`).join('')}</ul>

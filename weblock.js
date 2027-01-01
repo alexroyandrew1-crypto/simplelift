@@ -32,7 +32,7 @@ const WebLock = (() => {
 
   function links() {
     const base = api();
-    return '<nav class="wl-links" aria-label="Legal"><a href="' + E(base + '/terms') + '">' + E(tt('lg.terms', 'Terms of Use')) + '</a><a href="' + E(base + '/privacy') + '">' + E(tt('lg.privacy', 'Privacy Policy')) + '</a><a href="' + E(base + '/health') + '">' + E(tt('lg.health', 'Health & Safety')) + '</a><a href="delete.html">' + E(tt('acc.del', 'Delete account')) + '</a></nav>';
+    return '<nav class="wl-links" aria-label="Legal"><a href="' + E(base + '/terms') + '">' + E(tt('lg.terms', 'Terms of Use')) + '</a><a href="' + E('https://mybenchpad.com/privacy') + '">' + E(tt('lg.privacy', 'Privacy Policy')) + '</a><a href="' + E(base + '/health') + '">' + E(tt('lg.health', 'Health & Safety')) + '</a><a href="https://mybenchpad.com/delete">' + E(tt('acc.del', 'Delete account')) + '</a></nav>';
   }
   function sharedHtml() {
     if (S.state === 'loading') return '<p class="wl-mut">' + E(tt('wl.loading', 'Loading shared plan…')) + '</p>';
@@ -48,7 +48,7 @@ const WebLock = (() => {
     document.body.classList.add('weblock');
     let el = document.getElementById('wl');
     if (!el) { el = document.createElement('main'); el.id = 'wl'; document.body.appendChild(el); }
-    el.innerHTML = '<div class="wl-brand"><img src="icon-192.png" alt="" width="72" height="72"><div>My Bench Pad</div></div>' +
+    el.innerHTML = '<div class="wl-brand"><img src="bench-mark.png" alt="" width="72" height="72"><div>My Bench Pad</div></div>' +
       (SID ? '<div class="wl-shared">' + sharedHtml() + '</div>'
         : '<h1>' + E(tt('wl.pitch', 'Your workout plans, made simple.')) + '</h1><p class="wl-mut">' + E(tt('wl.sub', 'My Bench Pad is an Android app. Log every set, follow guided and pre-built plans, and track your progress.')) + '</p>') +
       '<a class="wl-play" id="wlPlay" href="' + E(PLAY) + '" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="M4 3.5v17l14-8.5z"/></svg>' + E(tt('wl.play', 'Get it on Google Play')) + '</a>' +
