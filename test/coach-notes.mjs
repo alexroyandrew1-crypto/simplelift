@@ -104,6 +104,7 @@ try{
  check(req&&req.mergeCandidates.some(m=>m.keep==='Barbell Bench Press'&&m.merge==='Bench Press'),'request carries the merge candidate with the plan name kept');
  check(await page.evaluate(()=>!db().history.find(w=>w.id==='today1')._cnSnap),'snapshot moved off the history entry');
  await shot('summary.png');
+ check(await page.evaluate(()=>{const w=document.querySelector('#cnCard [data-act=cnWeight]');return !!w&&w.nextElementSibling?.textContent==='General fitness guidance, not medical advice. Stop if you feel pain.'&&document.querySelector('#cnCard').innerText.includes('General fitness guidance, not medical advice. Stop if you feel pain.');}),'coach notes and weight suggestion show the disclaimer');
 
  // weight sheet
  await page.click('[data-act="cnWeight"]');await sleep(300);
@@ -111,6 +112,7 @@ try{
  check(/Ready to add a little weight\?/.test(s)&&/you've hit 4×8 at 155 lb three times\. Try 160 lb next time\./.test(s)&&/Dismiss/.test(s)&&/Apply/.test(s),'weight sheet matches the approved wording');
  check(await page.evaluate(()=>Store.plan('p1').days[0].exercises[0].weight===155),'opening the suggestion changes nothing');
  await shot('weight.png');
+ check((await text('.sheet')).includes('General fitness guidance, not medical advice. Stop if you feel pain.'),'weight suggestion sheet shows the disclaimer');
  await clickText('Apply');await sleep(300);
  s=await text('.sheet');
  check(/Weight updated/.test(s)&&/Undo/.test(s),'after Apply: confirmation with Undo');
@@ -151,6 +153,7 @@ try{
  check(/AI says: strong push day\./.test(s)&&/Applied: Barbell Bench Press 155 → 160 lb/.test(s)&&/Undo merge/.test(s),'expanded History notes show the review and actions');
  check(await page.evaluate(()=>document.documentElement.scrollWidth<=390),'no horizontal overflow');
  await shot('history.png');
+ check((await text('.cn-histdetail')).includes('General fitness guidance, not medical advice. Stop if you feel pain.'),'History coach notes show the disclaimer');
  await page.reload({waitUntil:'networkidle0'});await sleep(500);
  check(await page.evaluate(()=>cnCanon('Bench Press')==='Barbell Bench Press'&&cnNote('today1').weight.status==='applied'),'merge and applied state persist after reload');
  const calls=await page.evaluate(()=>window.__reviews.length);
@@ -182,6 +185,97 @@ try{
  // DB Row vs Dumbbell Row detection
  const dup=await page.evaluate(()=>[cnLikelySame('DB Row','Dumbbell Row'),cnLikelySame('Bench Press','Barbell Bench Press'),cnLikelySame('Bench Press','Dumbbell Bench Press'),cnLikelySame('Bench Press','Incline Bench Press'),cnLikelySame('Cable Row','Barbell Row')]);
  check(JSON.stringify(dup)==='[true,true,false,false,false]','duplicate-name check matches aliases but not different equipment or angles '+JSON.stringify(dup));
+
+
+ // safety guardrails
+ await page.evaluate(()=>{
+   const n=cnNote('today1');if(n.weight&&n.weight.status==='applied')cnUndoWeight('today1');
+   delete db().aiSafetyAt;planChat=null;pgAi=null;
+   window.__offline=false;window.__status=200;
+   stack=[];route={v:'summary',p:{id:'today1'}};afterNav();
+ });
+ await sleep(200);
+ const caps=await page.evaluate(()=>{
+   const w=db().history.find(x=>x.id==='today1'),n=cnNote(w.id),saved=JSON.stringify({db:db(),});
+   const original=cnNote(w.id);
+   const base=cnWeightCandidates(w);
+   const small=base.find(c=>c.exercise==='Cable Flyes');
+   return {base:base.map(c=>({ex:c.exercise,from:c.from,to:c.to})),small:small&&small.to,
+     caps:[asCapWeight('Barbell Bench Press',300,320,'lb'),asCapWeight('Back Squat',300,320,'lb'),asCapWeight('Barbell Bench Press',100,110,'kg'),asCapWeight('Back Squat',200,220,'kg')],
+     backup:saved};
+ });
+ check(caps.base.some(c=>c.ex==='Barbell Bench Press'&&c.to===160)&&caps.small===31.5&&JSON.stringify(caps.caps)==='[305,310,102.5,205]',
+   'client weight suggestions respect gradual limits '+JSON.stringify(caps.base));
+
+ const phrases=['My shoulder hurts','Old knee injury','I have asthma','I am pregnant','I take medication'];
+ const noteResults=await page.evaluate(async(phrases)=>{
+   const out=[];
+   for(const phrase of phrases){
+     const w=db().history.find(x=>x.id==='today1'),n=cnNote(w.id),set=w.exercises[0].sets[0];
+     set.note=phrase;
+     route={v:'summary',p:{id:w.id}};render();
+     const summary=document.querySelector('#cnCard')?.innerText||'';
+     CN_OPEN.add(w.id);
+     const history=document.createElement('div');history.innerHTML=cnHistoryLine(w.id)+cnHistDetail(w);
+     const candidates=cnWeightCandidates(w);
+     const suggestions=(n.suggestions||[]).filter(s=>s.type==='weight');
+     const applied=suggestions.length?cnApplyWeight(w.id,suggestions[0].id):false;
+     out.push(/doctor or physiotherapist/.test(summary)&&/doctor or physiotherapist/.test(history.innerText||history.textContent)&&
+       !document.querySelector('#cnCard [data-act="cnWeight"]')&&!candidates.length&&!applied&&
+       summary.includes(AS_DISCLAIMER)&&history.textContent.includes(AS_DISCLAIMER));
+     delete set.note;
+   }
+   return out;
+ },phrases);
+ check(noteResults.every(Boolean),'health mentions in notes replace summary and history recommendations and block Apply '+JSON.stringify(noteResults));
+
+ // A note on an unfinished set is dropped from history but must still stop the review.
+ const unfinished=await page.evaluate(async()=>{
+   const plan=Store.plan('p1'),i=plan.days.findIndex(d=>/^Push A/.test(d.name)),day=plan.days[i],e=day.exercises[0];
+   db().active={id:'safety1',planId:'p1',planName:plan.name,dayIndex:i,dayName:day.name,started:Date.now()-50*60e3,focus:0,checkMode:'set',rev:0,order:[0],
+     exercises:[{id:e.id,name:e.name,repMin:e.repMin,repMax:e.repMax,sets:[{w:e.weight||155,r:e.repMax,done:true},{w:e.weight||155,r:e.repMax,done:false,note:'Knee pain, stopped early'}]}]};
+   Store.save();const before=window.__reviews.length;finishWorkout();await new Promise(r=>setTimeout(r,1200));
+   const n=cnNote('safety1');
+   return {safety:!!(n&&n.safety),requests:window.__reviews.length-before,text:document.querySelector('#cnCard')?.innerText||''};
+ });
+ check(unfinished.safety&&unfinished.requests===0&&/doctor or physiotherapist/.test(unfinished.text),'a pain note on an unfinished set gives a referral and no AI request '+JSON.stringify(unfinished));
+
+ await page.evaluate(()=>{
+   db().history=db().history.filter(w=>w.id!=='safety1');
+   db().coachNotes=db().coachNotes.filter(n=>n.id!=='safety1');
+   Store.save();
+ });
+ const unsafe=await page.evaluate(()=>{
+   const w=db().history.find(x=>x.id==='today1'),n=cnNote(w.id),copy=JSON.stringify(n);
+   n.compliment='Guaranteed results.';
+   n.highlights=[{type:'other',text:'Eat fewer calories.'}];
+   n.suggestions=[{type:'tip',text:'Take ibuprofen for treatment.'},{type:'tip',text:'Keep your movements controlled.'}];
+   const box=document.createElement('div');box.innerHTML=cnNotesBody(w,n,false);
+   const hist=document.createElement('div');hist.innerHTML=cnNotesBody(w,n,true);
+   Object.keys(n).forEach(k=>delete n[k]);Object.assign(n,JSON.parse(copy));
+   const both=[box.textContent,hist.textContent];
+   return both.every(x=>!/Guaranteed|calories|ibuprofen/.test(x)&&/Keep your movements controlled/.test(x)&&x.includes(AS_DISCLAIMER));
+ });
+ check(unsafe,'saved AI notes with promises, diet or treatment advice are filtered in the UI');
+
+ const chat=await page.evaluate(async()=>{
+   const c=pcState();
+   c.messages=[{role:'user',content:'I want to build muscle'},{role:'assistant',content:'How many days can you train?'}];
+   c.ready=true;stack=[];route={v:'planChat',p:{}};afterNav();render();
+   const disclaimer=[...document.querySelectorAll('#pcLog .pc-disclaimer')].map(x=>x.textContent);
+   c.messages=[{role:'user',content:'I am pregnant'}];
+   const response=await aiChatRequest('/ai/plan-chat',{action:'build',messages:c.messages});
+   const error=pcError('medical_safety');
+   // Simulate the server's referral for the chat message.
+   const w=db().history.find(x=>x.id==='today1');
+   const remembered=+db().aiSafetyAt>0;
+   planChat=null;
+   route={v:'summary',p:{id:w.id}};render();
+   return {disclaimer,remembered,candidates:cnWeightCandidates(w).length,text:document.querySelector('#cnCard')?.innerText||'',response:response.ok,error};
+ });
+ check(chat.disclaimer.length===1&&chat.disclaimer[0]==='General fitness guidance, not medical advice. Stop if you feel pain.','plan chat reply shows the disclaimer');
+ check(chat.remembered&&chat.candidates===0&&/doctor or physiotherapist/.test(chat.text),'a health mention in chat blocks later Coach notes progression '+JSON.stringify(chat));
+ await page.evaluate(()=>{delete db().aiSafetyAt;Store.save();});
 
  check(errors.length===0,'no page errors '+errors.join(' | '));
 }finally{await browser.close();server.close();}

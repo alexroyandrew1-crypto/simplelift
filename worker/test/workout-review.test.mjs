@@ -102,5 +102,100 @@ console.log('versioned sync of merges and notes');
   ok(r.s === 200 && r.j.data && r.j.data.exerciseOps && r.j.data.exerciseOps.find(o => o.id === 'op1').undone === true && r.j.data.exerciseOps.length === 2, 'PUT /data keeps versioned merge ops ' + JSON.stringify(r.j).slice(0, 200));
 }
 
+
+console.log('AI safety guardrails');
+{
+  const safety = await import(pathToFileURL(path.join(b, 'ai-safety.js')).href);
+  const shared = fs.readFileSync(path.join(root, 'src', 'ai-safety.js'), 'utf8');
+  const browser = fs.readFileSync(path.join(root, '..', 'coach.js'), 'utf8');
+  const extract = x => x.slice(x.indexOf('// SAFETY-BEGIN'), x.indexOf('// SAFETY-END'));
+  ok(extract(shared).length > 100 && extract(shared) === extract(browser), 'worker and browser use the same safety rules');
+
+  const caps = [
+    ['Barbell Bench Press', 155, 180, 'lb', 160],
+    ['Dumbbell Curl', 20, 25, 'lb', 21],
+    ['Barbell Back Squat', 300, 340, 'lb', 310],
+    ['Barbell Back Squat', 100, 110, 'lb', 105],
+    ['Barbell Bench Press', 100, 110, 'kg', 102.5],
+    ['Deadlift', 200, 220, 'kg', 205],
+    ['Deadlift', 60, 65, 'kg', 63],
+  ];
+  ok(caps.every(([name, from, to, units, want]) => safety.asCapWeight(name, from, to, units) === want), 'weight increases are capped by absolute steps and 5% in lb and kg');
+
+  const u = mkUser();
+  const body = reqBody('cap1');
+  body.weightCandidates = [{ ...wc, from: 40, to: 60 }];
+  cfSeen = []; cfQueue = [{ response: JSON.stringify({ ...good, suggestions: [{ type: 'weight', id: 'wt:e1', exercise: wc.exercise, from: 40, to: 60, reason: 'Steady sets.' }] }), usage }];
+  let r = await call('/ai/workout-review', u.tok, body);
+  ok(r.s === 200 && r.j.review.suggestions[0] && r.j.review.suggestions[0].to === 42, 'server caps an oversized weight candidate ' + JSON.stringify(r.j.review));
+  ok(r.j.review && r.j.review.disclaimer === safety.AS_DISCLAIMER, 'review includes the fitness disclaimer');
+  const sys = cfSeen[0] && cfSeen[0].req.messages[0].content;
+  ok(sys && sys.includes(safety.AS_PROMPT), 'coach prompt contains all safety rules');
+
+  cfQueue = [{ response: JSON.stringify({
+    compliments: ['Solid session.'],
+    highlights: [{ type: 'other', text: 'Guaranteed muscle gain.' }, { type: 'missed', text: 'You missed one set.' }],
+    suggestions: [{ type: 'tip', text: 'Eat more protein and cut calories.' }, { type: 'tip', text: 'Take ibuprofen to treat the soreness.' }],
+    merges: []
+  }), usage }];
+  r = await call('/ai/workout-review', u.tok, reqBody('unsafe1'));
+  ok(r.s === 200 && r.j.review.highlights.length === 1 && r.j.review.highlights[0].text === 'You missed one set.' && r.j.review.suggestions.length === 0, 'promises, diet advice and medical treatment are removed');
+
+  const before = chatUsed(u.id);
+  cfQueue = [{ response: JSON.stringify({ ...good, compliments: ['This is guaranteed to build muscle.'] }), usage }];
+  grokReply = { content: JSON.stringify({ ...good, compliments: ['This is guaranteed to build muscle.'] }), status: 200 };
+  r = await call('/ai/workout-review', u.tok, reqBody('unsafe2'));
+  ok(r.s === 502 && chatUsed(u.id) === before, 'a review with only an unsafe compliment fails and is refunded');
+
+  const phrases = ['My shoulder hurts', 'Old knee injury', 'I have diabetes', 'I am pregnant', 'Started new medication'];
+  let all = true;
+  for (let i = 0; i < phrases.length; i++) {
+    const q = reqBody('health' + i);
+    q.workout.exercises[0].sets[0].note = phrases[i];
+    cfSeen = []; grokCalls = 0;
+    const used = chatUsed(u.id);
+    r = await call('/ai/workout-review', u.tok, q);
+    all = all && r.s === 200 && r.j.review.safety === true && r.j.review.suggestions.length === 1 &&
+      /doctor or physiotherapist/.test(r.j.review.suggestions[0].text) && !r.j.review.suggestions.some(s => s.type === 'weight') &&
+      cfSeen.length === 0 && grokCalls === 0 && chatUsed(u.id) === used;
+  }
+  ok(all, 'pain, injury, medical condition, pregnancy and medication return only a referral without charging');
+
+  r = await call('/ai/workout-review', u.tok, { ...reqBody('cap1'), healthConcern: true });
+  ok(r.s === 200 && r.j.review.safety === true && !r.j.review.suggestions.some(s => s.type === 'weight'), 'a health concern overrides a previously cached review');
+
+  const cu = mkUser();
+  let chatOk = true;
+  for (const text of phrases) {
+    cfSeen = []; grokCalls = 0;
+    const messages = [{ role: 'user', content: text }];
+    const c = await call('/ai/plan-chat', cu.tok, { action: 'chat', messages });
+    const build = await call('/ai/plan-chat', cu.tok, { action: 'build', messages });
+    chatOk = chatOk && c.s === 200 && c.j.ready === false && /doctor or physiotherapist/.test(c.j.reply) && c.j.options.length === 0 &&
+      build.s === 422 && build.j.error === 'medical_safety' && !build.j.plan && cfSeen.length === 0 && grokCalls === 0;
+  }
+  ok(chatOk && chatUsed(cu.id) === 0, 'plan chat and plan building stop for health concerns without using AI or quota');
+
+  cfSeen = [];
+  cfQueue = [{ response: JSON.stringify({ reply: 'How many days a week can you train?', ready: false, options: ['3 days', '4 days'], multiSelect: false }), usage }];
+  r = await call('/ai/plan-chat', cu.tok, { action: 'chat', messages: [{ role: 'user', content: 'I want to build muscle. No injuries.' }] });
+  ok(r.s === 200 && r.j.reply === 'How many days a week can you train?' && r.j.disclaimer === safety.AS_DISCLAIMER, 'normal plan chat still works and includes the disclaimer');
+  ok(cfSeen[0] && cfSeen[0].req.messages[0].content.includes(safety.AS_PROMPT), 'plan chat prompt contains all safety rules');
+  const pc = await import(pathToFileURL(path.join(b, 'plan-chat.js')).href);
+  ok(pc.chatMessages('chat-build', [{ role: 'user', content: 'Build a plan' }])[0].content.includes(safety.AS_PROMPT), 'plan building prompt contains all safety rules');
+
+  cfQueue = [{ response: JSON.stringify({ reply: 'Cut your calories and eat more protein.', ready: true, options: [], multiSelect: false }), usage }];
+  r = await call('/ai/plan-chat', cu.tok, { action: 'chat', messages: [{ role: 'user', content: 'What should I do?' }] });
+  ok(r.s === 200 && r.j.ready === false && !/calories|protein/.test(r.j.reply), 'unsafe plan chat reply is replaced');
+
+  const savedUser = mkUser();
+  await call('/data', savedUser.tok, { data: { updatedAt: Date.now(), plans: [], history: [{ id: 'saved1', date: Date.now(), exercises: [{ name: 'Barbell Bench Press', sets: [{ w: 155, r: 8, note: 'Wrist pain' }] }] }] }, updatedAt: Date.now() }, base, 'PUT');
+  cfSeen = [];
+  r = await call('/ai/workout-review', savedUser.tok, reqBody('saved1'));
+  ok(r.s === 200 && r.j.review.safety === true && cfSeen.length === 0, 'server also checks notes in synced workout history');
+  const merged = mod.merge({ updatedAt: 1, plans: [], history: [], aiSafetyAt: 123 }, { updatedAt: 2, plans: [], history: [] });
+  ok(merged.aiSafetyAt === 123, 'sync keeps the chat safety timestamp');
+}
+
 console.log(n + ' checks, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
