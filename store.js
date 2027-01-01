@@ -28,7 +28,7 @@ const Store=(()=>{
     setActive(id){db.activePlanId=id;save()},
     addHistory(w){if(w&&db.history.some(h=>h.id===w.id))return;db.history.push(w);save()},
     deleteHistory(id){tomb(id);db.history=db.history.filter(h=>h.id!==id);save()},
-    lastFor(name,oldId,exact){const k=name.toLowerCase();const h=db.history.slice().sort((a,b)=>b.date-a.date);for(const w of h){const e=w.exercises.find(x=>x.name.toLowerCase()===k||(!exact&&x.base&&String(x.base).toLowerCase()===k)||(oldId&&x.oldId===oldId));if(e)return e}return null},
+    lastFor(name,oldId,exact){const k=cnCanonKey(name);const h=db.history.slice().sort((a,b)=>b.date-a.date);for(const w of h){const e=w.exercises.find(x=>cnCanonKey(x.name)===k||(!exact&&x.base&&cnCanonKey(x.base)===k)||(oldId&&x.oldId===oldId));if(e)return e}return null},
     exportJSON(){const o=Object.assign({},db);if(o.settings){o.settings=Object.assign({},o.settings);delete o.settings.bg}return JSON.stringify(o,null,2)},
     importJSON(t){const d=JSON.parse(t);if(!d||!Array.isArray(d.plans)||!Array.isArray(d.history))throw new Error('Not a My Bench Pad backup');dropBg(d);db=dropBg(noCardioDays(Object.assign(blank(),d)));save()},
     replace(d){const keepUnits=db.settings;db=dropBg(noCardioDays(Object.assign(blank(),d)));if(!db.settings||typeof db.settings!=='object')db.settings=keepUnits;if(!db.settings.unitsChosen)db.settings.units='lb';save(true)},

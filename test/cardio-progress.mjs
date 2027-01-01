@@ -195,7 +195,7 @@ async function main() {
     r=await overflow(page,'.sess-cardio');
     check(r.ok,'active workout cardio fits at 390px ('+JSON.stringify(r)+')');
 
-    const wid=await page.evaluate(() => { const id=db().active.id; finishWorkout(); document.querySelector('#pgTrends [data-act="pgTrend"][data-v="c"]').click(); return id; });
+    const wid=await page.evaluate(() => { const id=db().active.id; finishWorkout(); const dn=document.querySelector('[data-act="cnDone"]'); if(dn)dn.click(); document.querySelector('#pgTrends [data-act="pgTrend"][data-v="c"]').click(); return id; });
     r=await page.evaluate(wid => ({
       active:db().active, cardio:db().history.filter(h=>h.kind==='cardio').length,
       workouts:db().history.filter(h=>h.kind!=='cardio').length,

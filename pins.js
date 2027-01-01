@@ -12,12 +12,12 @@ function pinList(){const p=db().settings&&db().settings.pins;return Array.isArra
 function savePins(list){const out=[];list.forEach(n=>{n=String(n||'').trim().slice(0,80);if(n&&!out.some(x=>x.toLowerCase()===n.toLowerCase()))out.push(n)});db().settings.pins=out.slice(0,PIN_MAX);Store.save()}
 const isPinned=n=>pinList().some(x=>x.toLowerCase()===String(n||'').toLowerCase());
 // every exercise name in history, most recent first
-function historyExNames(){const seen=new Map();db().history.slice().sort((a,b)=>b.date-a.date).forEach(w=>(w.exercises||[]).forEach(e=>{const n=String(e.name||'').trim();if(n&&!seen.has(n.toLowerCase()))seen.set(n.toLowerCase(),n)}));return[...seen.values()]}
+function historyExNames(){const seen=new Map();db().history.slice().sort((a,b)=>b.date-a.date).forEach(w=>(w.exercises||[]).forEach(e0=>{const n=cnCanon(String(e0.name||'').trim());if(n&&!seen.has(n.toLowerCase()))seen.set(n.toLowerCase(),n)}));return[...seen.values()]}
 const toUnit=(v,from,to)=>{v=+v||0;if(!from||from===to)return v;return to==='kg'?v*0.45359237:v/0.45359237};
 const r2=v=>Math.round(v*100)/100;
 // one point per workout that has this exercise: top-set weight and volume, in the units shown now
 function pinSeries(name){const u=U(),rows=[];
-  db().history.slice().sort((a,b)=>a.date-b.date).forEach(w=>{const ex=(w.exercises||[]).filter(e=>exMatch(e.name,name));if(!ex.length)return;
+  db().history.slice().sort((a,b)=>a.date-b.date).forEach(w=>{const ex=(w.exercises||[]).filter(e=>exMatch(cnCanon(e.name),cnCanon(name)));if(!ex.length)return;
     const sets=[];ex.forEach(e=>(e.sets||[]).forEach(s=>sets.push({w:r2(toUnit(s.w,w.units||u,u)),r:+s.r||0,note:setNote(s)})));if(!sets.length)return;
     rows.push({id:w.id,date:w.date,day:w.dayName||'',name:ex[0].name,sets,top:Math.max(...sets.map(s=>s.w)),vol:Math.round(sets.reduce((a,s)=>a+s.w*s.r,0))})});
   return rows}

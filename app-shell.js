@@ -170,7 +170,8 @@ function render(){
   const homeDays=v==='home'&&route.v==='home'&&legalOK()&&!!m.querySelector('.daycard');
   document.body.classList.toggle('home-swipe',homeDays);
   if(homeDays)$('#title').textContent=plainText(homeDayTitle());
-  if(v==='history'&&typeof phSyncEntry==='function')phSyncEntry(); // v52: photo count on the Progress photos row
+  if(v==='history'&&typeof phSyncEntry==='function')phSyncEntry();
+  if(v==='history'&&typeof cnDecorateHistory==='function')cnDecorateHistory(); // v52: photo count on the Progress photos row
   if(v!=='photos'&&v!=='photoCompare'&&typeof phCloseViewer==='function')phCloseViewer();
   afterNav.v=route.v;
 }

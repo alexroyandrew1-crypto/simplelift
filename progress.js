@@ -15,7 +15,7 @@ function pgStats(){
   const sorted=d.history.filter(w=>!pgIsCardio(w)).sort((a,b)=>pgStreakTs(a)-pgStreakTs(b));let first=Infinity; // v48: cardio logs feed the streak only
   for(const w of sorted){
     const ts=pgStreakTs(w),wn=pgWeekNo(pgMonday(ts)),wu=w.units||u,local=new Map();let vol=0;if(wn<first)first=wn;
-    for(const e of (w.exercises||[])){const name=String(e.name||'').trim();
+    for(const e of (w.exercises||[])){const name=cnCanon(String(e.name||'').trim());
       for(const s of (e.sets||[])){const wt=r2(toUnit(s.w,wu,u)),r=+s.r||0;vol+=wt*r;
         if(!name||wt<=0)continue;const k=name.toLowerCase(),c=local.get(k);if(!c||pgBetter({w:wt,r},c))local.set(k,{name,w:wt,r})}}
     let o=wks.get(wn);if(!o){o={n:0,vol:0,min:0,minN:0};wks.set(wn,o)}
