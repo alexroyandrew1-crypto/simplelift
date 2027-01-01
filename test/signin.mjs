@@ -76,7 +76,10 @@ async function main() {
       window.__googleCalls = [];
       if (native) window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: {
         PlayBilling: { restore: async () => ({ purchases: subscribed ? [{ purchaseToken: 't', productId: 'simplelift_pro', acknowledged: true, autoRenewing: true, purchaseState: 1 }] : [], code: 0 }),
-          getProducts: async () => ({ products: [], code: 0 }), purchase: async () => ({}), acknowledge: async () => ({ ok: true }), addListener: () => ({ remove() {} }) },
+          getProducts: async () => ({ products: [{ productId: 'simplelift_pro', offers: [
+            { basePlanId: 'monthly', offerId: 'trial7', offerToken: 'm7', phases: [{ formattedPrice: 'Free', priceAmountMicros: 0, priceCurrencyCode: 'CAD', billingPeriod: 'P1W', billingCycleCount: 1 }, { formattedPrice: 'CA$2.00', priceAmountMicros: 2000000, priceCurrencyCode: 'CAD', billingPeriod: 'P1M' }] },
+            { basePlanId: 'yearly', offerId: 'trial7', offerToken: 'y7', phases: [{ formattedPrice: 'Free', priceAmountMicros: 0, priceCurrencyCode: 'CAD', billingPeriod: 'P7D', billingCycleCount: 1 }, { formattedPrice: 'CA$10.00', priceAmountMicros: 10000000, priceCurrencyCode: 'CAD', billingPeriod: 'P1Y' }] }
+          ] }], code: 0 }), purchase: async () => ({}), acknowledge: async () => ({ ok: true }), addListener: () => ({ remove() {} }) },
         ...(google ? { GoogleSignIn: { signIn: async o => { window.__googleCalls.push(o); return google; } } } : {}) } };
     }, native, subscribed, google);
     await page.goto('http://127.0.0.1:' + PORT + '/', { waitUntil: 'domcontentloaded' });

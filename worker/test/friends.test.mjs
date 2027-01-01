@@ -125,7 +125,10 @@ ok(prItem && prItem.w === 235 && prItem.r === 5, 'PR shows weight by default: ' 
 const wItem = o.j.feed.find(x => x.kind === 'workout' && x.day === 'Push Day');
 ok(wItem && wItem.ex === 1 && wItem.min === 48, 'workout event has exercise count and duration');
 fp = await r('GET', '/friends/user/' + bUid, null, A);
-ok(fp.j.month >= 2 && fp.j.prs && fp.j.prs.length >= 1 && fp.j.prs[0].w > 0 && fp.j.plan && fp.j.plan.name, 'friend profile: month, PRs with weights, plan');
+// This week's Monday can fall in the previous month (for example Friday 1 January). Count only workouts in the current local month.
+const monthNow = new Date();
+const monthExpected = hB.filter(h => { const d = new Date(h.date); return d.getFullYear() === monthNow.getFullYear() && d.getMonth() === monthNow.getMonth(); }).length;
+ok(fp.j.month === monthExpected && fp.j.prs && fp.j.prs.length >= 1 && fp.j.prs[0].w > 0 && fp.j.plan && fp.j.plan.name, 'friend profile: month, PRs with weights, plan (' + fp.j.month + '/' + monthExpected + ')');
 ok(!/bodyWeight|199|weight":40/.test(fp.txt) && !JSON.stringify(fp.j.plan).includes('"weight"'), 'friend profile never contains body weight or plan weights');
 
 // PR weights off
