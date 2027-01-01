@@ -1963,3 +1963,6 @@ html[data-theme="light"] .pgd.today.cardio b{border:1.5px solid #0369a1;box-shad
 .cn-detail .cn-section{border:0;padding:0}
 .cn-detail .cn-label{display:none}
 .cn-mtitle{font-size:calc(22px*var(--fs));margin:0 0 8px;line-height:1.18}
+.cn-disclaimer{margin:4px 2px 8px;color:var(--mut);font-size:calc(12px*var(--fs));line-height:1.35;text-align:start}
+.cn-coach>.cn-disclaimer,.cn-sheet .cn-disclaimer{margin-top:12px}
+.pc-disclaimer{margin:0 4px 4px}

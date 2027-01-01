@@ -425,6 +425,7 @@ function pcChipsHTML(c){
 }
 function pcState(){if(!planChat||planChat.owner!==pcOwner()){if(planChat&&planChat.ctl)planChat.ctl.abort();planChat=pcFresh()}return planChat}
 function pcError(why){
+ if(why==='medical_safety')return typeof lastAI!=='undefined'&&lastAI&&lastAI.safety||asReferral(typeof I18N==='object'?I18N.lang():'en');
  if(['signin','verify'].includes(why))return t('ai.'+why);
  if(why==='limit')return t('pc.limit');
  if(why==='offline')return t('pc.offline');

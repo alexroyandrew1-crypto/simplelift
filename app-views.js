@@ -290,7 +290,7 @@ VIEWS.planChat=()=>{
   '<div class="pc-top"><span class="pc-coach"><span class="pc-dot" aria-hidden="true"></span>'+esc(t('pc.coach'))+'</span><span class="pc-tools">'+(c.messages.length?'<button type="button" class="linkbtn pc-subtle" data-act="pcReset">'+esc(t('wiz.startOver'))+'</button>':'')+AIReport.btn('planChat')+'</span></div>'+
   '<div class="pc-log" id="pcLog" role="log" aria-live="polite" aria-label="'+tA('pc.title')+'">'+
    '<div class="pc-msg pc-ai" dir="auto">'+esc(t('pc.welcome'))+'</div>'+
-   c.messages.map(m=>'<div class="pc-msg '+(m.role==='user'?'pc-user':'pc-ai')+'" dir="auto">'+esc(m.content)+'</div>').join('')+
+   c.messages.map(m=>'<div class="pc-msg '+(m.role==='user'?'pc-user':'pc-ai')+'" dir="auto">'+esc(m.content)+'</div>'+(m.role==='assistant'?'<p class="cn-disclaimer pc-disclaimer">'+esc(AS_DISCLAIMER)+'</p>':'')).join('')+
    loading+
    (c.error?'<div class="pc-error warn-txt" role="alert">'+esc(c.error)+'</div>':'')+
    (!c.error&&pre?'<div class="pc-error warn-txt">'+esc(pcError(pre))+'</div>':'')+
@@ -299,7 +299,7 @@ VIEWS.planChat=()=>{
   '<div class="pc-bottom">'+
    '<div class="pc-quota" id="pcQuota">'+pcQuotaHTML(c)+'</div>'+
    (c.plan&&!c.busy&&c.planCurrent?'<button type="button" class="btn full pc-view" data-act="pcView">'+esc(t('pb.preview'))+'</button>':'')+
-   (c.ready||hasUser?'<button type="button" class="btn acc full pc-build'+(c.busy==='build'?' busy':'')+'" data-act="pcBuild"'+(c.busy||(pcQuota(c)&&pcQuota(c).build.remaining<=0)?' disabled':'')+(c.busy==='build'?' aria-busy="true" aria-label="'+tA('wiz.building')+'">'+aiDots('sm'):'>'+esc(t('pc.build')))+'</button>':'')+
+   ((c.ready||hasUser)&&!asChatHealth(c.messages)?'<button type="button" class="btn acc full pc-build'+(c.busy==='build'?' busy':'')+'" data-act="pcBuild"'+(c.busy||(pcQuota(c)&&pcQuota(c).build.remaining<=0)?' disabled':'')+(c.busy==='build'?' aria-busy="true" aria-label="'+tA('wiz.building')+'">'+aiDots('sm'):'>'+esc(t('pc.build')))+'</button>':'')+
    '<form class="pc-compose" id="pcForm" autocomplete="off">'+
     '<textarea id="pcInput" rows="1" maxlength="1500" autocomplete="off" enterkeyhint="'+(kbMobile()?'enter':'send')+'" dir="auto" aria-label="'+tA('pc.placeholder')+'" placeholder="'+tA('pc.placeholder')+'">\n'+esc(c.text)+'</textarea>'+
     '<button type="submit" class="btn acc pc-send"'+(c.busy||(pcQuota(c)&&pcQuota(c).chat.remaining<=0)?' disabled':'')+'>'+esc(t('pc.send'))+'</button>'+
@@ -324,7 +324,7 @@ VIEWS.planChatPreview=()=>{
  else edit='<div class="pb-ai-row"><input id="pcEditInput" type="text" maxlength="300" autocomplete="off" enterkeyhint="send" aria-label="'+tA('pc.edit')+'" placeholder="'+tA('pc.editPh')+'" value="'+esc(c.editText)+'"><button type="button" class="btn acc" data-act="pcEdit">'+esc(t('pc.send'))+'</button></div>';
  return '<div class="pb"><div class="between"><div class="acc-txt pb-kicker">💬 '+esc(t('pc.title'))+'</div>'+AIReport.btn('planChatPreview')+'</div>'+
   '<h2 class="pb-h" dir="auto">'+esc(p.name)+'</h2>'+
-  (p.notes?'<div class="mut pc-plan-notes" dir="auto">'+esc(p.notes)+'</div>':'')+
+  (p.notes?'<div class="mut pc-plan-notes" dir="auto">'+esc(p.notes)+'</div>':'')+cnDisclaimer()+
   '<div class="daytabs pb-days mt3" role="tablist">'+tabs+'</div>'+list+
   '<div class="card pb-ai"><b>✨ '+esc(t('pc.edit'))+'</b>'+edit+(c.editError?'<div class="warn-txt mt2" role="alert">'+esc(c.editError)+'</div>':'')+'</div>'+
   '<div class="pb-start"><button type="button" class="btn acc full" data-act="pcStart"'+(c.busy||A?' disabled':'')+'>'+esc(t('pc.start'))+'</button>'+
@@ -347,7 +347,7 @@ VIEWS.progressAi=()=>{
   '<div class="pgai-disc" role="note">'+esc(t('pgai.disclaimer'))+'</div>'+
   '<div class="pc-log" id="pcLog" role="log" aria-live="polite" aria-label="'+tA('pgai.title')+'">'+
    '<div class="pc-msg pc-ai" dir="auto">'+esc(welcome)+'</div>'+
-   c.messages.map(m=>'<div class="pc-msg '+(m.role==='user'?'pc-user':'pc-ai')+'" dir="auto">'+esc(m.content)+'</div>').join('')+
+   c.messages.map(m=>'<div class="pc-msg '+(m.role==='user'?'pc-user':'pc-ai')+'" dir="auto">'+esc(m.content)+'</div>'+(m.role==='assistant'?'<p class="cn-disclaimer pc-disclaimer">'+esc(AS_DISCLAIMER)+'</p>':'')).join('')+
    loading+
    preview+
    undoBar+

@@ -140,10 +140,61 @@ function cnCanon(name){const s=String(name||'').trim();const m=cnAliasMap();if(!
 function cnCanonKey(name){return cnLc(cnCanon(name))}
 function cnSame(a,b){return cnLc(cnCanon(a))===cnLc(cnCanon(b))}
 
+/* ---------- health and content safety ---------- */
+const CN_SAFETY_WINDOW=14*864e5;
+function cnCollectNotes(o,out=[],depth=0){
+ if(!o||typeof o!=='object'||depth>6)return out;
+ if(Array.isArray(o)){o.forEach(x=>cnCollectNotes(x,out,depth+1));return out;}
+ for(const k of Object.keys(o)){
+  const v=o[k];
+  if(['note','notes','comment','comments','memo'].includes(k)){if(typeof v==='string'&&v.trim())out.push(v);}
+  else if(['exercises','sets','days'].includes(k))cnCollectNotes(v,out,depth+1);
+ }
+ return out;
+}
+function cnRememberChat(body){
+ try{
+  if(!body)return;
+  let hit=asChatHealth(body.messages);
+  if(Array.isArray(body.notes)&&asHealth(body.notes))hit=true;
+  if(hit&&typeof Store!=='undefined'&&Store.db){Store.db.aiSafetyAt=Date.now();Store.save();}
+ }catch(e){}
+}
+function cnChatHealth(){
+ const chats=[];
+ if(typeof planChat!=='undefined'&&planChat&&(typeof pcOwner!=='function'||planChat.owner===pcOwner()))chats.push(planChat.messages||[]);
+ if(typeof pgAi!=='undefined'&&pgAi&&(typeof pcOwner!=='function'||pgAi.owner===pcOwner()))chats.push(pgAi.messages||[]);
+ return chats.some(asChatHealth);
+}
+function cnHealth(w){
+ if(!w)return false;
+ const d=db(),n=cnNote(w.id),snap=n&&n.snap||w._cnSnap,cutoff=(+w.date?Math.min(+w.date,Date.now()):Date.now())-CN_SAFETY_WINDOW;
+ if(n&&n.safety)return true;
+ if(+d.aiSafetyAt>=cutoff)return true;
+ if(cnChatHealth())return true;
+ const notes=cnCollectNotes(w);
+ if(snap){cnCollectNotes(snap);if(snap.healthConcern===true)return true;}
+ for(const h of d.history||[]){
+  if(h&&h.id!==w.id&&+h.date>=cutoff){
+   cnCollectNotes(h,notes);
+   const hn=cnNote(h.id);if(hn&&hn.snap&&hn.snap.healthConcern===true)return true;
+  }
+ }
+ const p=Store.plan(w.planId||d.activePlanId);if(p)cnCollectNotes(p,notes);
+ if(d.active)cnCollectNotes(d.active,notes);
+ notes.push(w.dayName||'');
+ return asHealth(notes);
+}
+const cnDisclaimer=()=>'<p class="cn-disclaimer">'+esc(AS_DISCLAIMER)+'</p>';
+const cnSafeText=x=>typeof x==='string'&&!!x&&!asUnsafe(x)&&!asHealth(x);
+const cnSafeTip=x=>cnSafeText(x)&&!asUnsafeProgress(x)&&!/(?:\b(?:add|increase|raise|bump|double)\b.{0,30}\b(?:weight|weights|load|loads|lbs?|kgs?|pounds?)\b)|(?:\b\d+(?:\.\d+)?\s*(?:lbs?|kgs?|pounds?)\b)/i.test(x);
+function cnSafetyReview(){return{compliment:t('cn.cDone'),highlights:[],suggestions:[{type:'tip',text:asReferral(typeof I18N==='object'?I18N.lang():'en')}],merges:[],safety:true};}
+
 /* ---------- snapshot of the finished workout (taken before unfinished sets are dropped) ---------- */
 function cnSnapshot(a){
   const pl=Store.plan(a.planId),day=pl&&pl.days?pl.days[a.dayIndex]:null;
-  return {planId:a.planId||'',dayId:day&&day.id||'',dayIndex:a.dayIndex,units:U(),exercises:(a.exercises||[]).map(e=>{
+  const healthConcern=asHealth(cnCollectNotes(a))||asHealth(pl?cnCollectNotes(pl):[]);
+  return {...(healthConcern?{healthConcern:true}:{}),planId:a.planId||'',dayId:day&&day.id||'',dayIndex:a.dayIndex,units:U(),exercises:(a.exercises||[]).map(e=>{
     const pe=day&&Array.isArray(day.exercises)?day.exercises.find(x=>(e.id&&x.id===e.id)||cnLc(x.name)===cnLc(e.name)):null;
     const sets=(e.sets||[]).map(s=>({w:+s.w||0,r:+s.r||0,done:!!s.done}));
     return {id:e.id||'',planExId:pe&&pe.id||'',name:e.alt||e.name,base:e.alt?e.name:'',alt:!!e.alt,type:e.type||'',
@@ -186,7 +237,7 @@ function cnStep(name,u){
 }
 function cnFmtW(v){return String(Math.round((+v||0)*100)/100)}
 function cnWeightCandidates(w){
-  const note=cnNote(w.id),snap=note&&note.snap;if(!snap)return [];
+  const note=cnNote(w.id),snap=note&&note.snap;if(!snap||cnHealth(w))return [];
   const u=snap.units||w.units||U(),out=[],hist=cnHist().filter(x=>(x.date||0)<=(w.date||0));
   for(const se of snap.exercises){
     if(se.alt||se.type==='time'||se.type==='cardio')continue;
@@ -204,7 +255,7 @@ function cnWeightCandidates(w){
     const planW=pe.weight===''||pe.weight==null?null:cnR2(cnToU(pe.weight,U(),u));
     if(planW!=null&&Math.abs(planW-wt)>0.01)continue; // the plan was already changed
     const step=cnStep(name,u);if(!step)continue;
-    const from=planW!=null?planW:wt,to=cnR2(from+step);
+    const from=planW!=null?planW:wt,to=asCapWeight(pe.name,from,cnR2(from+step),u);if(!(to>from))continue;
     if(cnDismissed(name,from))continue;
     out.push({id:'wt:'+(pe.id||cnLc(pe.name)),type:'weight',exercise:pe.name,name,planId:snap.planId,planExId:pe.id||'',from,to,units:u,sessions:run,
       sets:se.sets||done.length,reps:repMax,log:sessions.slice(-Math.min(run,3)).map(s=>s.h.id)});
@@ -286,6 +337,7 @@ const CN_WORDS=['','once','twice','three times','four times','five times','six t
 function cnTimes(n){return (typeof I18N!=='object'||I18N.lang()==='en')&&CN_WORDS[n]?CN_WORDS[n]:n===2?t('cn.twice'):t('cn.times',{n})}
 function cnWeightReason(c){return t('cn.wReason',{ex:c.exercise,s:c.sets,r:c.reps,w:cnFmtW(c.from),u:c.units,times:cnTimes(c.sessions)})}
 function cnLocalReview(w){
+  if(cnHealth(w))return cnSafetyReview();
   const F=cnFacts(w),wc=cnWeightCandidates(w),mc=cnMergeCandidates(w);
   const c=wc[0];
   const compliment=c?t('cn.cStreak',{times:cnTimes(c.sessions)}):F.prs.length?t('cn.cPR',{ex:F.prs[0].name}):F.volPct>0?t('cn.cVol'):t('cn.cDone');
@@ -307,6 +359,7 @@ const cnBusy=new Set();
 async function cnRequest(id){
   const n=cnNote(id),w=db().history.find(x=>x.id===id);
   if(!n||!w||n.status!=='pending'||cnBusy.has(id))return;
+  if(cnHealth(w)){Object.assign(n,cnSafetyReview(),{status:'ready',source:'local',reason:'safety'});cnPutNote(n);cnRefresh();return}
   const why=typeof aiPrecheck==='function'?aiPrecheck():'none';
   if(why){if(why!=='offline'){n.status='local';n.reason=why;cnPutNote(n);cnRefresh()}return}
   cnBusy.add(id);
@@ -327,13 +380,18 @@ async function cnRequest(id){
     const cur=cnNote(id);if(!cur||ownerOf()!==owner||!db().history.some(x=>x.id===id))return;
     if(r&&r.ok&&j&&j.review&&Array.isArray(j.review.compliments)&&j.review.compliments.length){
       const rv=j.review;
-      cur.compliment=String(rv.compliments[0]).slice(0,220);
-      const hs=(rv.highlights||[]).filter(h=>h&&h.text).slice(0,3);
+      if(rv.safety||cnHealth(db().history.find(x=>x.id===id))){
+        Object.assign(cur,cnSafetyReview(),{status:'ready',source:'local',reason:'safety'});cnPutNote(cur);return;
+      }
+      const local=cnLocalReview(db().history.find(x=>x.id===id));
+      const first=String(rv.compliments[0]).slice(0,220);
+      cur.compliment=cnSafeText(first)&&!asUnsafeProgress(first)?first:local.compliment;
+      const hs=(rv.highlights||[]).filter(h=>h&&cnSafeText(h.text)&&!asUnsafeProgress(h.text)).slice(0,3);
       F.facts.forEach(f=>{if(hs.length<3&&!hs.some(h=>h.type===f.type))hs.push(f)});
       cur.highlights=hs;
       const sugg=[];
       wc.forEach(c=>sugg.push({type:'weight',id:c.id,exercise:c.exercise,from:c.from,to:c.to,reason:cnWeightReason(c)}));
-      (rv.suggestions||[]).forEach(s=>{if(s&&s.type==='tip'&&s.text&&sugg.length<2)sugg.push({type:'tip',text:String(s.text).slice(0,200)})});
+      (rv.suggestions||[]).forEach(s=>{if(s&&s.type==='tip'&&cnSafeTip(s.text)&&sugg.length<2)sugg.push({type:'tip',text:String(s.text).slice(0,200)})});
       cur.suggestions=sugg.slice(0,2);
       cur.merges=mc.slice(0,1).map(m=>({id:m.id,keep:m.keep,merge:m.merge}));
       cur.status='ready';cur.source='ai';cnPutNote(cur);
@@ -366,7 +424,13 @@ function cnApplyWeight(id,cid){
   const c=w&&cnWeightCandidates(w).find(x=>x.id===cid);if(!c){toast(t('cn.wStale'));return false}
   const f=cnFindPlanEx(c);if(!f){toast(t('cn.wStale'));return false}
   const u=U(),prev=f.e.weight===''||f.e.weight==null?'':+f.e.weight;
-  const to=cnR2(cnToU(c.to,c.units,u));
+  let to=cnR2(cnToU(c.to,c.units,u));
+  if(c.units!==u){
+    const base=prev!==''?+prev:cnR2(cnToU(c.from,c.units,u));
+    to=Math.floor((cnToU(c.to,c.units,u)+1e-8)*100)/100;
+    to=asCapWeight(c.exercise,base,to,u);
+    if(!(to>base)){toast(t('cn.wStale'));return false}
+  }else if(!(to>c.from)||to-c.from>asMaxIncrease(c.exercise,c.from,c.units)+1e-8){toast(t('cn.wStale'));return false}
   f.e.weight=to;Store.upsertPlan(f.p);
   n.weight={status:'applied',id:c.id,exercise:c.exercise,name:c.name,planId:c.planId,planExId:c.planExId,from:c.from,to:c.to,units:c.units,prev,prevUnits:u,applied:to,sessions:c.sessions,sets:c.sets,reps:c.reps};
   cnPutNote(n);return true;
@@ -410,6 +474,21 @@ function cnAffected(name){return db().history.filter(w=>(w.exercises||[]).some(e
 /* ---------- UI ---------- */
 const cnDots='<span class="ai-dots" aria-hidden="true"><i></i><i></i><i></i></span>';
 function cnNotesBody(w,n,history){
+  if(cnHealth(w)){
+    const sr=cnSafetyReview(),st=[];
+    if(n.weight&&n.weight.status==='applied')st.push('<p class="cn-status">✓ '+esc(t('cn.wAppliedLine',{ex:n.weight.exercise,a:cnFmtW(n.weight.from),b:cnFmtW(n.weight.to),u:n.weight.units}))+' <button type="button" class="cn-undo" data-act="cnUndoW" data-id="'+esc(w.id)+'">'+esc(t('cn.undo'))+'</button></p>');
+    if(n.merge&&n.merge.status==='merged')st.push('<p class="cn-status">'+esc(t('cn.mDoneLine',{a:n.merge.merge,b:n.merge.keep}))+' <button type="button" class="cn-undo" data-act="cnUndoM" data-op="'+esc(n.merge.opId)+'">'+esc(t('cn.undoMerge'))+'</button></p>');
+    return '<p class="cn-comp cn-medical" role="note">'+esc(sr.suggestions[0].text)+'</p>'+cnDisclaimer()+st.join('');
+  }
+  const safe=Object.assign({},n);
+  if(safe.compliment&&(!cnSafeText(safe.compliment)||asUnsafeProgress(safe.compliment)))safe.compliment=t('cn.cDone');
+  safe.highlights=(n.highlights||[]).filter(h=>h&&cnSafeText(h.text)&&!asUnsafeProgress(h.text));
+  safe.suggestions=(n.suggestions||[]).filter(s=>s&&(s.type!=='tip'||cnSafeTip(s.text)));
+  const body=cnNotesBodySafe(w,safe,history),d=cnDisclaimer();
+  const covered=[d,d+'</div>'].some(end=>body.endsWith(end));
+  return body+(covered?'':d);
+}
+function cnNotesBodySafe(w,n,history){
   const pend=n.status==='pending';
   let h='';
   if(pend)h+='<div class="cn-pending" role="status">'+cnDots+'<span>'+esc(t(navigator.onLine===false?'cn.offline':'cn.loading'))+'</span></div>';
@@ -436,7 +515,7 @@ function cnNotesBody(w,n,history){
       if(wt&&(wt.status==='applied'||wt.status==='dismissed'))return;
       const c=live.find(x=>x.id===s.id);if(!c)return;
       slots--;
-      sugg.push('<button type="button" class="cn-sug" data-act="cnWeight" data-id="'+esc(w.id)+'" data-c="'+esc(c.id)+'"><div class="cn-row"><b>'+esc(t('cn.wTry',{w:cnFmtW(c.to),u:c.units,ex:c.exercise}))+'</b><span class="cn-chev" aria-hidden="true">›</span></div><div class="sub">'+esc(t('cn.wSub',{s:c.sets,r:c.reps,w:cnFmtW(c.from),u:c.units,times:cnTimes(c.sessions)}))+'</div></button>');
+      sugg.push('<button type="button" class="cn-sug" data-act="cnWeight" data-id="'+esc(w.id)+'" data-c="'+esc(c.id)+'"><div class="cn-row"><b>'+esc(t('cn.wTry',{w:cnFmtW(c.to),u:c.units,ex:c.exercise}))+'</b><span class="cn-chev" aria-hidden="true">›</span></div><div class="sub">'+esc(t('cn.wSub',{s:c.sets,r:c.reps,w:cnFmtW(c.from),u:c.units,times:cnTimes(c.sessions)}))+'</div></button>'+cnDisclaimer());
     }else if(s.type==='tip'&&s.text){slots--;sugg.push('<div class="cn-sug tip"><div class="sub">'+esc(s.text)+'</div></div>');}
   });
   if(mergeOpen){const m=mc[0];
@@ -493,9 +572,13 @@ async function cnWeightSheet(id,cid){
   +'<p class="cn-text"><b>'+esc(c.exercise)+':</b> '+esc(t('cn.wText',{s:c.sets,r:c.reps,w:cnFmtW(c.from),u,times:cnTimes(c.sessions),to:cnFmtW(c.to)}))+'</p>'
   +'<div class="cn-well">'+rows+'</div>'
   +'<div class="cn-change"><div><small>'+esc(t('cn.currentPlan'))+'</small><b>'+esc(cnFmtW(c.from))+' '+esc(u)+'</b></div><span aria-hidden="true">→</span><div class="new"><small>'+esc(t('cn.nextDay',{d:w.dayName||''}))+'</small><b>'+esc(cnFmtW(c.to))+' '+esc(u)+'</b></div></div>'
-  +'<p class="cn-small">'+esc(t('cn.wOnlyApply'))+'</p>';
+  +'<p class="cn-small">'+esc(t('cn.wOnlyApply'))+'</p>'+cnDisclaimer();
   const v=await sheet({title:t('cn.wSheetTitle'),html,actions:[{v:'apply',label:t('cn.apply'),cls:'acc'},{v:'dismiss',label:t('cn.dismiss')}]});
-  if(v==='apply'){if(cnApplyWeight(id,cid))await cnWeightDoneSheet(id)}
+  if(v==='apply'){
+    const latest=db().history.find(x=>x.id===id);
+    if(latest&&cnHealth(latest))toast(asReferral(typeof I18N==='object'?I18N.lang():'en'));
+    else if(cnApplyWeight(id,cid))await cnWeightDoneSheet(id);
+  }
   else if(v==='dismiss')cnDismissWeight(id,cid);
   render();
 }
@@ -504,7 +587,7 @@ async function cnWeightDoneSheet(id){
   const w=db().history.find(x=>x.id===id);
   const html='<div class="cn-center"><div class="cn-ok" aria-hidden="true">✓</div><p class="cn-text">'+t('cn.wUpdated',{ex:esc(a.exercise),w:esc(cnFmtW(a.to)),u:esc(a.units),d:esc(w&&w.dayName||'')})+'</p></div>'
   +'<div class="cn-change"><div><small>'+esc(t('cn.previous'))+'</small><b class="cn-prev">'+esc(cnFmtW(a.from))+' '+esc(a.units)+'</b></div><span aria-hidden="true">→</span><div class="new"><small>'+esc(t('cn.currentPlan'))+'</small><b>'+esc(cnFmtW(a.to))+' '+esc(a.units)+'</b></div></div>'
-  +'<p class="cn-small">'+esc(t('cn.wUndoHint',{w:cnFmtW(a.from),u:a.units}))+'</p>';
+  +'<p class="cn-small">'+esc(t('cn.wUndoHint',{w:cnFmtW(a.from),u:a.units}))+'</p>'+cnDisclaimer();
   render();
   const v=await sheet({title:t('cn.wUpdatedTitle'),html,actions:[{v:'done',label:t('cn.done'),cls:'acc'},{v:'undo',label:t('cn.undo')}]});
   if(v==='undo')cnUndoWeight(id);
