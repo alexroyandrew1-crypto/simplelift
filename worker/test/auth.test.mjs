@@ -69,7 +69,9 @@ clearRl(); x = await r('POST', '/auth/resend', {}, tb); ok(x.s === 200, 'resend 
 sdb.run("UPDATE codes SET expires=1 WHERE purpose='verify'");
 x = await r('POST', '/auth/verify', { email: 'b@example.com', code: cb2 }); ok(x.s === 400, 'expired code rejected');
 // hourly cap: 5 per hour per account
-clearRl(); let last; const realNow = Date.now; let fake = realNow();
+clearRl(); let last; const realNow = Date.now;
+// mailH buckets by clock hour. Start one minute into the hour so six 61 s steps stay in the same window.
+let fake = Math.floor(realNow() / 3600e3) * 3600e3 + 60e3;
 Date.now = () => fake; for (let i = 0; i < 6; i++) { last = await r('POST', '/auth/resend', {}, tb); fake += 61e3; } Date.now = realNow;
 ok(last.s === 429, 'more than 5 codes an hour is rate limited');
 x = await r('POST', '/auth/resend', {}); ok(x.s === 401, 'resend needs the signed-in token');
