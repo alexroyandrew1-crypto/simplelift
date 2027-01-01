@@ -889,7 +889,7 @@ Object.assign(ACT,{
  pgAiUndo:()=>{
   const c=pgAiState();if(!c.undoPlan)return;
   Store.upsertPlan(clone(c.undoPlan));
-  aihFeedback(c,'dismissed');c.applied=false;
+  aihFeedback(c,'dismissed');
   c.undoPlan=null;
   toast(t('pgai.undone'));
   pgAiRender();
