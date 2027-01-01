@@ -125,7 +125,11 @@ ok(prItem && prItem.w === 235 && prItem.r === 5, 'PR shows weight by default: ' 
 const wItem = o.j.feed.find(x => x.kind === 'workout' && x.day === 'Push Day');
 ok(wItem && wItem.ex === 1 && wItem.min === 48, 'workout event has exercise count and duration');
 fp = await r('GET', '/friends/user/' + bUid, null, A);
-ok(fp.j.month >= 2 && fp.j.prs && fp.j.prs.length >= 1 && fp.j.prs[0].w > 0 && fp.j.plan && fp.j.plan.name, 'friend profile: month, PRs with weights, plan');
+// month counts workouts in the current calendar month; the seeded week can fall in the previous month (e.g. Jan 1).
+const monthStart = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1).getTime(); })();
+const monthEnd = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime(); })();
+const expectMonth = hB.filter(w => w.date >= monthStart && w.date < monthEnd).length;
+ok(fp.j.month === expectMonth && fp.j.prs && fp.j.prs.length >= 1 && fp.j.prs[0].w > 0 && fp.j.plan && fp.j.plan.name, 'friend profile: month, PRs with weights, plan (month ' + fp.j.month + ', expected ' + expectMonth + ')');
 ok(!/bodyWeight|199|weight":40/.test(fp.txt) && !JSON.stringify(fp.j.plan).includes('"weight"'), 'friend profile never contains body weight or plan weights');
 
 // PR weights off
