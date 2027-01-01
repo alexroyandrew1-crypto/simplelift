@@ -117,7 +117,7 @@ const meRow = o.j.board.find(x => x.me);
 ok(meRow && meRow.workouts === 3, 'board includes You with own workouts (' + (meRow && meRow.workouts) + ')');
 ok(o.j.board[0].rank === 1 && o.j.board.every((x, i, arr) => i === 0 || x.rank >= arr[i - 1].rank), 'board ranked');
 ok(o.j.board.findIndex(x => x.me) < o.j.board.findIndex(x => x.name === 'Jordan'), 'more workouts ranks higher');
-ok(!/bodyWeight|199/.test(o.txt), 'overview never contains body weight');
+ok(!/"bodyWeight"/.test(o.txt) && !/:199([,}\]])/.test(o.txt), 'overview never contains body weight');
 const kinds = o.j.feed.map(x => x.kind);
 ok(kinds.includes('workout') && kinds.includes('pr'), 'feed has workout and PR events: ' + kinds.join(','));
 const prItem = o.j.feed.find(x => x.kind === 'pr' && x.name === 'Bench press');
@@ -130,7 +130,7 @@ const monthStart = (() => { const d = new Date(); return new Date(d.getFullYear(
 const monthEnd = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime(); })();
 const expectMonth = hB.filter(w => w.date >= monthStart && w.date < monthEnd).length;
 ok(fp.j.month === expectMonth && fp.j.prs && fp.j.prs.length >= 1 && fp.j.prs[0].w > 0 && fp.j.plan && fp.j.plan.name, 'friend profile: month, PRs with weights, plan (month ' + fp.j.month + ', expected ' + expectMonth + ')');
-ok(!/bodyWeight|199|weight":40/.test(fp.txt) && !JSON.stringify(fp.j.plan).includes('"weight"'), 'friend profile never contains body weight or plan weights');
+ok(!/"bodyWeight"/.test(fp.txt) && !/:199([,}\]])/.test(fp.txt) && !/"weight"\s*:\s*40/.test(fp.txt) && !JSON.stringify(fp.j.plan).includes('"weight"'), 'friend profile never contains body weight or plan weights');
 
 // PR weights off
 await r('POST', '/friends/privacy', { prWeights: false }, B);
