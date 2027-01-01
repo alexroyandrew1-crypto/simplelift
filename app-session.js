@@ -20,9 +20,10 @@ function autoNext(j){
   const y=scrollY+r.top-hdr-gap;scrollTo({top:Math.max(0,y),behavior})}
 function startTimer(sec,j){if(!restOn()||!db().active)return;const s=Math.max(1,Math.round(+sec||0));runTimer(Date.now()+s*1000,s*1000,j);startCue();
   if(typeof RestAlert!=='undefined'){if(RestAlert.ensureNativePerm)RestAlert.ensureNativePerm();if(RestAlert.shouldOffer()){RestAlert.offer();if(route.v==='session'&&!$('#bnOffer'))render()}}} // v42: offer once, on the first rest
-// v29: optional buzz and chime when a rest starts (only from a set tick, never on restore). Both off by default.
+// v29: optional buzz and chime when a rest starts (only from a set tick, never on restore). Since Jan 1 2027 the buzz is on
+// by default (startBuzz unset = on, see startBuzzOn in app-boot.js); the chime stays off unless turned on.
 // If the set-logged chime also plays, the rest-start chime follows it so the two stay distinct.
-function startCue(){const st=db().settings;if('startDing' in st){delete st.startDing;Store.save()}if(st.startBuzz)tap();if(chimeOn('start'))playChime('start')}
+function startCue(){const st=db().settings;if('startDing' in st){delete st.startDing;Store.save()}if(startBuzzOn())tap();if(chimeOn('start'))playChime('start')}
 // Rest timers are a list keyed by exercise. Checking a set on the same exercise restarts that
 // row; a different exercise adds a row (a superset). timer.end / total / ex still mirror the
 // primary (most recently started active) row so a single watch rest and older callers stay valid.
