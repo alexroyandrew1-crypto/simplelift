@@ -29,6 +29,9 @@ function altFromHistory(name){const k=altKey(name);for(const w of db().history.s
 function altAutoPick(a){(a&&a.exercises||[]).forEach((e,j)=>{const opts=altOptions(e),last=altLastGet(e.name)||altFromHistory(e.name),hit=last&&opts.find(o=>altKey(o)===altKey(last));
   const v=altVariants(e.name),pick=hit||(v.length?v[0]:'');if(pick&&altKey(pick)!==altKey(e.name))applyAlt(j,pick,true)})}
 function applyAlt(j,choice,quiet){const a=db().active,e=a&&a.exercises[j];if(!e)return false;choice=cleanAlt(choice);
+  // MYB-54: weights typed for the option being left stay on the exercise and return when you switch back to it
+  const mem=e.altW&&typeof e.altW==='object'?e.altW:(e.altW={});
+  mem[altKey(exNow(e))]=e.sets.map(s=>!s.done&&s.ws==='m'&&s.w!==''&&s.w!=null?s.w:null);
   if(!choice||altKey(choice)===altKey(e.name))delete e.alt;else e.alt=choice;altLastSet(e.name,e.alt||'');
   const pe=planExFor(a,e)||{name:e.name,sets:e.sets.length,repMin:e.repMin,repMax:e.repMax,weight:'',type:e.type};
   // Last time's sets for the chosen option, shown as history only. Weights are not filled in automatically:
@@ -41,7 +44,8 @@ function applyAlt(j,choice,quiet){const a=db().active,e=a&&a.exercises[j];if(!e)
   else last=lastOf(pe); // the plan exercise: its latest history, whichever variant it was
   e.last=last?last.sets.map(s=>`${fmtW(s.w)||0}×${s.r}`).join(', '):'';delete e.sugg;
   const w0=e.alt||pe.weight===''||pe.weight==null?'':+pe.weight;
-  e.sets.forEach(s=>{if(s.done||s.ws==='m')return;s.w=w0;s.sw=w0;s.ws='s'});
+  const back=mem[altKey(exNow(e))]||[];
+  e.sets.forEach((s,i)=>{if(s.done)return;if(back[i]!=null){s.w=back[i];s.ws='m';return}s.w=w0;s.sw=w0;s.ws='s'});
   if(quiet)return true;Store.save();if(typeof Live!=='undefined')Live.push();return true}
 const altIsTitle=e=>altOptions(e).length>1;
 function chipRow(e,j,cls){const opts=altOptions(e),cur=altKey(exNow(e)),solo=opts.length<2;
