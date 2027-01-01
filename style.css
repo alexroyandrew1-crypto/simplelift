@@ -1882,3 +1882,6 @@ html[data-theme=light][data-accent=purple]{--acc:#7040c4;--acc-hi:#7040c4;--acc-
 html[data-theme=light][data-accent=orange]{--acc:#ad4600;--acc-hi:#ad4600;--acc-lo:#9f4000;--acc2:#fdecdd;--accink:#fff;--goodline:#d6a280;--glow:rgba(173,70,0,.16);--btn:#fff;--btn-fill:linear-gradient(180deg,#ad4600 0%,#9f4000 100%)}
 html[data-theme=light][data-accent=red]{--acc:#bd2939;--acc-hi:#bd2939;--acc-lo:#ae2634;--acc2:#fdecee;--accink:#fff;--goodline:#de949c;--glow:rgba(189,41,57,.16);--btn:#fff;--btn-fill:linear-gradient(180deg,#bd2939 0%,#ae2634 100%)}
 html[data-theme=light][data-accent=pink]{--acc:#b52b72;--acc-hi:#b52b72;--acc-lo:#a72869;--acc2:#fceaf3;--accink:#fff;--goodline:#da95b8;--glow:rgba(181,43,114,.16);--btn:#fff;--btn-fill:linear-gradient(180deg,#b52b72 0%,#a72869 100%)}
+/* Progress cardio-only dot: the pale cyan check is hard to see on the light theme. */
+html[data-theme="light"] .pgd.cardio b{background:#e0f2fe;border:1.5px solid #0369a1;color:#075985}
+html[data-theme="light"] .pgd.today.cardio b{border:1.5px solid #0369a1;box-shadow:0 0 0 4px rgba(3,105,161,.18)}

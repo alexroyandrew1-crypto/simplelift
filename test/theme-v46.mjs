@@ -1,4 +1,4 @@
-// v46: darker Blue is the default theme, None is black, legacy kind "none" migrates to Blue,
+// v46: darker Blue is the default dark theme; the appearance update removes stored backgrounds,
 // and Settings is five user-facing groups. Run: node test/theme-v46.mjs
 import {createRequire} from 'module';
 import http from 'http';
@@ -33,7 +33,7 @@ check(/--grad-blue:/.test(css) && /#163082/.test(css) && /--grad-black:/.test(cs
 check(!/#1d3fb0|#1a4bdb|#16115c|#0b0620/.test(css + read('index.html') + read('manifest.json') + read('delete.html')), 'old Theme B blue stops are gone from the default theme, theme-color, manifest and delete page');
 check(/#0a0828/.test(read('index.html')) && /#0a0828/.test(read('manifest.json')), 'theme-color and manifest use the darker blue');
 check(/data-act="setSec"/.test(read('app-views.js')) && /setSec-\$\{k\}/.test(read('app-views.js')), 'Settings is a list of groups that open subpages');
-check(/THEME_VER=46/.test(read('app-workout.js')) && /kind:'blue'/.test(read('app-workout.js')), 'legacy kind none is migrated to blue at themeVer 46');
+check(/function dropBg/.test(read('store.js')) && !/bgSettings|setBg\(/.test(read('app-workout.js')), 'stored backgrounds are dropped on load and the background picker code is gone');
 check(!/\.seg\.modes\.stick\s*\{/.test(css) && !/\.sessfoot\{[^}]*position:\s*sticky/.test(css) && !/stick'\s*\?/.test(read('app-workout.js')), 'the workout check-mode row and Finish bar are not sticky');
 
 
@@ -79,58 +79,58 @@ async function main() {
     return page;
   }
 
-  // New install (no bg): default is Blue.
+  // New install: Dark (the dark blue gradient) and the mint accent.
   {
     const page = await open({settings: {}});
-    const st = await page.evaluate(() => {
-      const b = Store.db.settings.bg, ver = Store.db.settings.themeVer;
-      const grad = getComputedStyle(document.body).getPropertyValue('--grad');
-      return {kind: b && b.kind, ver, black: document.body.classList.contains('theme-black'), hasbg: document.body.classList.contains('hasbg'), grad};
-    });
-    check(st.kind === 'blue' && st.ver === 46 && !st.black && !st.hasbg && /#163082/.test(st.grad), 'a new install defaults to Blue (kind blue, themeVer 46, darker blue gradient)');
+    const st = await page.evaluate(() => ({bg: 'bg' in Store.db.settings, theme: document.documentElement.dataset.theme, accent: document.documentElement.dataset.accent,
+      black: document.body.classList.contains('theme-black'), hasbg: document.body.classList.contains('hasbg'), grad: getComputedStyle(document.body).getPropertyValue('--grad')}));
+    check(!st.bg && st.theme === 'dark' && st.accent === 'mint' && !st.black && !st.hasbg && /#163082/.test(st.grad), 'a new install is Dark with the darker blue gradient and the mint accent');
     await page.close();
   }
 
-  // Legacy kind none, no themeVer: keep seeing Blue.
-  {
-    const page = await open({settings: {bg: {kind: 'none', dim: .45}}});
-    const st = await page.evaluate(() => ({kind: Store.db.settings.bg.kind, ver: Store.db.settings.themeVer, black: document.body.classList.contains('theme-black'), grad: getComputedStyle(document.body).getPropertyValue('--grad')}));
-    check(st.kind === 'blue' && st.ver === 46 && !st.black && /#163082/.test(st.grad), 'stored legacy kind none migrates to Blue once');
+  // Users who had a background preset, the black None option or a photo are moved to the plain dark blue gradient.
+  for (const [label, settings] of [['legacy kind none', {bg: {kind: 'none', dim: .45}}], ['chosen None', {themeVer: 46, bg: {kind: 'none', dim: .45}}], ['preset', {themeVer: 46, bg: {kind: 'preset', id: 'ocean', dim: .45}}], ['photo', {themeVer: 46, bg: {kind: 'custom', dim: .45}}]]) {
+    const page = await open({settings});
+    const st = await page.evaluate(() => ({bg: 'bg' in Store.db.settings, stored: JSON.parse(localStorage.getItem('simplelift_v1')).settings.bg, theme: document.documentElement.dataset.theme,
+      black: document.body.classList.contains('theme-black'), hasbg: document.body.classList.contains('hasbg'), grad: getComputedStyle(document.body).getPropertyValue('--grad')}));
+    check(!st.bg && st.stored === undefined && st.theme === 'dark' && !st.black && !st.hasbg && /#163082/.test(st.grad), 'a stored ' + label + ' background is removed and falls back to the dark blue gradient');
     await page.close();
   }
 
-  // Already migrated user who picked None: stays black.
-  {
-    const page = await open({settings: {themeVer: 46, bg: {kind: 'none', dim: .45}}});
-    const st = await page.evaluate(() => ({kind: Store.db.settings.bg.kind, ver: Store.db.settings.themeVer, black: document.body.classList.contains('theme-black'), grad: getComputedStyle(document.body).getPropertyValue('--grad')}));
-    check(st.kind === 'none' && st.ver === 46 && st.black && /#0b0b0c/.test(st.grad), 'a newly chosen None stays black and is not migrated back to Blue');
-    await page.close();
-  }
-
-  // Picking None from the default, then reloading, stays black.
+  // Customize: no background picker; Appearance and Accent colour instead.
   {
     const page = await open({settings: {}});
     await page.click('#tabs button[data-tab="settings"]');
     await page.waitForSelector('#setSec-customize');
     const groups = await page.$$eval('.setsec', els => els.map(e => ({id: e.id, title: e.querySelector('h3').textContent})));
-    check(groups.map(g => g.id).join() === 'setSec-customize,setSec-workout,setSec-account,setSec-devices,setSec-data,setRate,setManageSub,setRestore,setShare', 'Settings lists five groups: Customize, Workout, Account, Devices, Data & support, then Rate and Share My Bench Pad');
+    check(groups.map(g => g.id).join() === 'setSec-customize,setSec-workout,setSec-account,setSec-devices,setSec-data,setRate,setManageSub,setRestore,setShare', 'Settings lists five groups: Customize, Workout, Account, Devices, Data & support, then Rate and Share');
     check(groups[0].title === 'Customize' && groups[2].title === 'Account' && groups[4].title === 'Data & support', 'group titles are user-facing: ' + groups.map(g => g.title).join(' / '));
     check(!(await page.$('#keepAwakeCard')) && !(await page.$('#langCard')), 'the Settings home does not dump every card on one page');
     await page.click('#setSec-customize');
-    await page.waitForSelector('[data-act="bgBlue"]');
+    await page.waitForSelector('#appearanceCard');
     check(await page.$eval('#title', el => el.textContent) === 'Customize', 'the Customize subpage uses that title');
-    const on = await page.evaluate(() => ({blue: document.querySelector('[data-act="bgBlue"]').classList.contains('on'), none: document.querySelector('[data-act="bgNone"]').classList.contains('on')}));
-    check(on.blue && !on.none, 'the picker selects Blue by default');
-    await page.click('[data-act="bgNone"]');
+    const ui = await page.evaluate(() => ({bg: document.querySelectorAll('.bggrid,.bgopt,#dim,#bgFile').length,
+      modes: [...document.querySelectorAll('.ap-seg [data-act="setAppearance"]')].map(b => b.textContent + ':' + b.getAttribute('aria-checked')).join(),
+      accents: [...document.querySelectorAll('.ap-swatch')].map(b => b.dataset.v + ':' + b.getAttribute('aria-checked')).join(),
+      units: !!document.querySelector('[data-act="units"]'), lang: !!document.querySelector('#langCard')}));
+    check(ui.bg === 0, 'the background presets, photo and dim slider are gone');
+    check(ui.modes === 'Dark:true,Light:false,Match phone:false', 'Appearance offers Dark (default), Light and Match phone: ' + ui.modes);
+    check(ui.accents === 'mint:true,blue:false,purple:false,orange:false,red:false,pink:false', 'Accent colour offers six swatches, mint selected: ' + ui.accents);
+    check(ui.units && ui.lang, 'Customize still has Language and Units');
+    await page.click('[data-act="setAppearance"][data-v="light"]');
     await sleep(200);
-    let st = await page.evaluate(() => ({kind: Store.db.settings.bg.kind, black: document.body.classList.contains('theme-black')}));
-    check(st.kind === 'none' && st.black, 'choosing None applies the black theme');
-    const data = await page.evaluate(() => localStorage.getItem('simplelift_v1'));
-    await page.evaluate(data => { localStorage.setItem('simplelift_v1', data); }, data);
+    let st = await page.evaluate(() => ({theme: document.documentElement.dataset.theme, saved: localStorage.getItem('simplelift_appearance'), bg: getComputedStyle(document.body, '::before').backgroundColor}));
+    check(st.theme === 'light' && st.saved === 'light', 'choosing Light switches the theme and saves it');
     await page.reload({waitUntil: 'domcontentloaded'});
     await page.waitForFunction(() => document.querySelector('#view') && document.querySelector('#view').children.length > 0);
-    st = await page.evaluate(() => ({kind: Store.db.settings.bg.kind, ver: Store.db.settings.themeVer, black: document.body.classList.contains('theme-black')}));
-    check(st.kind === 'none' && st.ver === 46 && st.black, 'None is still black after a reload');
+    st = await page.evaluate(() => ({theme: document.documentElement.dataset.theme}));
+    check(st.theme === 'light', 'Light is still on after a reload');
+    await page.evaluate(() => { go('settings', {sec: 'customize'}); });
+    await page.waitForSelector('[data-act="setAppearance"][data-v="dark"]');
+    await page.click('[data-act="setAppearance"][data-v="dark"]');
+    await sleep(200);
+    st = await page.evaluate(() => ({theme: document.documentElement.dataset.theme, grad: getComputedStyle(document.body).getPropertyValue('--grad')}));
+    check(st.theme === 'dark' && /#163082/.test(st.grad), 'choosing Dark brings back the dark blue gradient');
     await page.close();
   }
 
