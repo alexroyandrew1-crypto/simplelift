@@ -412,7 +412,7 @@ function showAC(j,q){const box=$('#ac'+j);q=q.trim().toLowerCase();
 let planChat=null;
 const pcOwner=()=>{const a=typeof Sync!=='undefined'&&Sync.a;return a?(a.email||a.token||''):''};
 function pcDefaultOptions(){return[t('pc.opt.muscle'),t('pc.opt.strength'),t('pc.opt.fatloss'),t('pc.opt.general')]}
-function pcFresh(){return{owner:pcOwner(),messages:[],text:'',ready:false,busy:'',ctl:null,error:'',plan:null,planCurrent:false,day:0,edit:null,editText:'',editError:'',quota:null,quotaSeq:0,options:pcDefaultOptions(),multiSelect:false,selected:[]}}
+function pcFresh(){return{owner:pcOwner(),messages:[],known:{},text:'',ready:false,busy:'',ctl:null,error:'',plan:null,planCurrent:false,day:0,edit:null,editText:'',editError:'',quota:null,quotaSeq:0,options:pcDefaultOptions(),multiSelect:false,selected:[]}}
 function pcChipsHTML(c){
  if(c.busy||!c.options||!c.options.length)return '';
  const sel=new Set(c.selected||[]);
@@ -555,13 +555,14 @@ async function pcSend(overrideText){
  if(input&&typeof overrideText!=='string'){input.value='';pcFitInput()}
  const ctl=new AbortController();c.ctl=ctl;c.busy='chat';pcRender();
  let r;
- try{r=await aiChatRequest('/ai/plan-chat',{action:'chat',messages:pcTranscript(c)},ctl.signal)}catch(e){r={ok:false}}
+ try{r=await aiChatRequest('/ai/plan-chat',{action:'chat',messages:pcTranscript(c),known:c.known||{}},ctl.signal)}catch(e){r={ok:false}}
  if(planChat!==c||c.ctl!==ctl||c.owner!==pcOwner())return;
  c.busy='';c.ctl=null;
  const limitMsg=pcTakeQuota(c,r,'chat');
  if(r&&r.ok&&r.j&&typeof r.j.reply==='string'&&r.j.reply.trim()){
   c.messages.push({role:'assistant',content:r.j.reply.trim().slice(0,1500)});
   c.ready=r.j.ready===true;
+  if(r.j.known&&typeof r.j.known==='object'&&!Array.isArray(r.j.known))c.known=r.j.known;
   c.options=Array.isArray(r.j.options)?r.j.options.filter(x=>typeof x==='string'&&x.trim()).slice(0,6):[];
   c.multiSelect=r.j.multiSelect===true&&c.options.length>0;
   c.selected=[];
@@ -592,7 +593,7 @@ Object.assign(ACT,{
    const inp=document.getElementById('pcInput');if(inp){inp.value='';pcFitInput()}}
   const ctl=new AbortController();c.ctl=ctl;c.busy='build';c.error='';pcRender();
   let r;
-  try{r=await aiChatRequest('/ai/plan-chat',{action:'build',messages:pcTranscript(c)},ctl.signal)}catch(e){r={ok:false}}
+  try{r=await aiChatRequest('/ai/plan-chat',{action:'build',messages:pcTranscript(c),known:c.known||{}},ctl.signal)}catch(e){r={ok:false}}
   if(planChat!==c||c.ctl!==ctl||c.owner!==pcOwner())return;
   c.busy='';c.ctl=null;
   const limitMsg=pcTakeQuota(c,r,'build');

@@ -203,5 +203,164 @@ console.log('progress chat');
   ok(r.s === 200 && r.j.reply === 'From Grok', 'Workers AI errors fall back to Grok');
 }
 
+
+console.log('multi-answer known tracking & no re-asking');
+{
+  reset();
+  const t = mkUser();
+  const bigMsg =
+    'I want to build muscle. I have been lifting for about 5 years so I am advanced. ' +
+    'I can lift 4 days a week for 60 minutes per session at a full gym. ' +
+    'I like an Upper / Lower split and want to focus on chest and arms, and avoid heavy barbell squats because of a bad knee.';
+  const multiConv = [
+    { role: 'assistant', content: 'Hi! Tell me about your goals and schedule.' },
+    { role: 'user', content: bigMsg },
+  ];
+  // Mocked AI response: marks all 7 fields in known and confirms ready without re-asking anything.
+  cfQueue = [{
+    response: JSON.stringify({
+      known: {
+        goal: 'Build muscle',
+        experience: 'Advanced',
+        days: '4 days/week',
+        sessionLength: '60 min',
+        equipment: 'Full gym',
+        split: 'Upper / Lower',
+        focusOrAvoid: 'Focus on chest and arms; avoid heavy barbell squats (bad knee)',
+      },
+      reply: 'Got it: 4-day Upper/Lower muscle plan, 60 min at a full gym, emphasizing chest and arms while skipping heavy barbell squats. Tap Build plan whenever you are ready.',
+      ready: true,
+      options: [],
+      multiSelect: false,
+    }),
+    usage,
+  }];
+  let r = await send(t, 'chat', multiConv);
+  const sentPayload = JSON.parse(cfSeen[0].req.messages[1].content);
+  const sysPrompt = cfSeen[0].req.messages[0].content;
+  ok(r.s === 200 && r.j.ready === true, 'multi-answer message returns ready=true without extra turns');
+  ok(/never\s+re-ask/i.test(sysPrompt) && sysPrompt.includes('"known"'), 'system prompt instructs model to extract known answers first and never re-ask');
+  ok(
+    sentPayload.known.goal === 'Build muscle' &&
+    sentPayload.known.experience === 'Advanced' &&
+    sentPayload.known.days === '4 days/week' &&
+    sentPayload.known.sessionLength === '60 min' &&
+    sentPayload.known.equipment === 'Full gym' &&
+    sentPayload.known.split === 'Upper / Lower' &&
+    !!sentPayload.known.focusOrAvoid,
+    'server extracts all 7 answered fields from one long message before calling the model: ' + JSON.stringify(sentPayload.known)
+  );
+  ok(Array.isArray(sentPayload.missing) && sentPayload.missing.length === 0, 'no fields left in missing list when all are answered: ' + JSON.stringify(sentPayload.missing));
+  ok(
+    r.j.known &&
+    r.j.known.goal === 'Build muscle' &&
+    r.j.known.experience === 'Advanced' &&
+    r.j.known.days === '4 days/week' &&
+    r.j.known.sessionLength === '60 min' &&
+    r.j.known.equipment === 'Full gym' &&
+    r.j.known.split === 'Upper / Lower' &&
+    r.j.known.focusOrAvoid.includes('squats'),
+    'response returns structured known object with all fields marked answered'
+  );
+
+  // Partial multi-answer message: answers 4 fields in one message; only the remaining unanswered fields appear in missing.
+  reset();
+  const partialConv = [
+    { role: 'assistant', content: 'Hi! What are you aiming for?' },
+    { role: 'user', content: 'Looking to get stronger, I am an intermediate lifter, 3 days a week, 45 min sessions.' },
+  ];
+  cfQueue = [{
+    response: JSON.stringify({
+      known: { goal: 'Get stronger', experience: 'Intermediate', days: '3 days/week', sessionLength: '45 min', equipment: '', split: '', focusOrAvoid: '' },
+      reply: 'Nice! What equipment do you have available?',
+      ready: false,
+      options: ['Full gym', 'Dumbbells only', 'Barbell + rack'],
+      multiSelect: true,
+    }),
+    usage,
+  }];
+  r = await send(t, 'chat', partialConv);
+  const p1 = JSON.parse(cfSeen[0].req.messages[1].content);
+  ok(r.s === 200 && r.j.ready === false, 'partial multi-answer asks only for remaining info');
+  ok(
+    p1.known.goal === 'Get stronger' &&
+    p1.known.experience === 'Intermediate' &&
+    p1.known.days === '3 days/week' &&
+    p1.known.sessionLength === '45 min' &&
+    !p1.missing.includes('goal') &&
+    !p1.missing.includes('experience') &&
+    !p1.missing.includes('days') &&
+    !p1.missing.includes('sessionLength') &&
+    p1.missing.includes('equipment'),
+    'answered fields are excluded from missing list and unanswered equipment remains'
+  );
+
+  // Follow-up turn passes prior known back + overrides days; also survives long conversation truncation.
+  reset();
+  const filler = Array.from({ length: 24 }, (_, i) => ({
+    role: i % 2 ? 'assistant' : 'user',
+    content: 'turn ' + i + ' ' + 'a'.repeat(300),
+  }));
+  const longFollowUp = [
+    ...partialConv,
+    { role: 'assistant', content: 'Nice! What equipment do you have available?' },
+    ...filler,
+    { role: 'user', content: 'I have a barbell + rack at home, actually make it 5 days a week, and coach\'s pick for split, no injuries.' },
+  ];
+  cfQueue = [{
+    response: JSON.stringify({
+      known: { goal: '', experience: '', days: '5 days/week', sessionLength: '', equipment: 'Barbell + rack', split: "Coach's pick", focusOrAvoid: 'None / balanced' },
+      reply: 'Updated to 5 days/week with barbell + rack. Tap Build plan when ready.',
+      ready: true,
+      options: [],
+      multiSelect: false,
+    }),
+    usage,
+  }];
+  r = await send(t, 'chat', longFollowUp, base, { known: r.j.known });
+  const p2 = JSON.parse(cfSeen[0].req.messages[1].content);
+  ok(
+    r.s === 200 &&
+    p2.known.goal === 'Get stronger' &&
+    p2.known.experience === 'Intermediate' &&
+    p2.known.days === '5 days/week' &&
+    p2.known.sessionLength === '45 min' &&
+    p2.known.equipment === 'Barbell + rack' &&
+    p2.missing.length === 0,
+    'prior known answers survive long history truncation and later user overrides take precedence'
+  );
+  ok(
+    r.j.known.goal === 'Get stronger' &&
+    r.j.known.days === '5 days/week' &&
+    r.j.known.equipment === 'Barbell + rack',
+    'merged known keeps earlier answers even if model returns blanks for unchanged fields'
+  );
+
+  // Grok fallback also receives known + missing and returns merged known.
+  reset();
+  cfQueue = [{ throw: 'boom' }];
+  grokReply = {
+    content: JSON.stringify({
+      known: { goal: 'Lose fat', experience: 'Beginner', days: '3 days/week', sessionLength: '30 min', equipment: 'Dumbbells only', split: '', focusOrAvoid: '' },
+      reply: 'Got it! Any split preference?',
+      ready: false,
+      options: ["Coach's pick", 'Full Body', 'Upper / Lower'],
+      multiSelect: false,
+    }),
+    status: 200,
+  };
+  r = await send(t, 'chat', [{ role: 'user', content: 'I want to lose fat, beginner, 3 days a week, 30 min, dumbbells only.' }]);
+  const gPayload = JSON.parse(grokSeen.at(-1).messages[1].content);
+  ok(
+    r.s === 200 &&
+    gPayload.known.goal === 'Lose fat' &&
+    gPayload.known.equipment === 'Dumbbells only' &&
+    !gPayload.missing.includes('goal') &&
+    !gPayload.missing.includes('equipment') &&
+    r.j.known.sessionLength === '30 min',
+    'Grok fallback receives full known context and preserves all extracted answers'
+  );
+}
+
 console.log(n + ' checks, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
