@@ -24,6 +24,7 @@ import { workersAiOn, providerMode, cfRun, coercePlan, parseJsonLoose, checkPlan
 import { googleVerify } from './play-billing.js';
 import { createShare, readShare, sharePage, assetLinks } from './plan-share.js';
 import { saveReport } from './ai-report.js';
+import { beginAiHistory, saveAiTurn, historyKnown, withAiMemory, aiHistoryRoutes, deleteUserAiHistory } from './ai-history.js';
 import { LIVE_MAX_BODY, validateSnap, saveSnap, readSnap, readCheckMode, readAutoDetect, normMode, serverNow } from './live-routes.js';
 import { watchPlanRoutes, activeDayExact } from './watch-plans.js';
 import { verifyGoogleIdToken, googleClientIds } from './google-signin.js';
@@ -298,6 +299,16 @@ async function planChatQuota(env, id) {
 }
 
 async function aiCall(req, env, kind) {
+  if (kind !== 'plan-chat' && kind !== 'progress-chat') return aiCallInner(req, env, kind, null);
+  const box = { h: null };
+  const out = await aiCallInner(req, env, kind, box);
+  if (!box.h) return out;
+  if (box.h.replay) return box.h.replay;
+  if (box.h.baseKnown === undefined) box.h.baseKnown = box.baseKnown || {};
+  return saveAiTurn(env, box.h, out);
+}
+
+async function aiCallInner(req, env, kind, historyBox) {
   const a = await auth(req, env, 'web'); await requireVerified(env, a.userId);
   const pu = await env.DB.prepare('SELECT plan FROM users WHERE id=?').bind(a.userId).first();
   if (!pu || pu.plan !== 'paid') throw new HttpError(403, 'AI building is a paid extra; the built-in builder is free.', 'not_paid');
@@ -309,6 +320,13 @@ async function aiCall(req, env, kind) {
     if (!input) throw new HttpError(400, 'No messages', 'bad_messages');
     baseKnown = mergeKnown(normKnown(b.known), extractKnownFromMessages(b.messages));
     await rateLimit(env, req, 'planChat', 'u:' + a.userId);
+    historyBox.h = await beginAiHistory(env, a.userId, 'plan-chat', b, input);
+    if (historyBox.h && historyBox.h.replay) return historyBox.h.replay;
+    if (historyBox.h) {
+      baseKnown = historyKnown(historyBox.h, b);
+      historyBox.baseKnown = baseKnown;
+      if (historyBox.h.modern) input = historyBox.h.conversation;
+    }
     kind = b.action === 'chat' ? 'chat' : 'chat-build';
   }
   else if (kind === 'progress-chat') {
@@ -318,7 +336,9 @@ async function aiCall(req, env, kind) {
     const summary = normProgressSummary(b.summary);
     if (b.action === 'adjust' && !summary.activePlan) throw new HttpError(400, 'No active plan to adjust', 'no_active_plan');
     await rateLimit(env, req, 'planChat', 'u:' + a.userId);
-    input = { messages: messagesClean, summary };
+    historyBox.h = await beginAiHistory(env, a.userId, 'progress-chat', b, { messages: messagesClean, summary });
+    if (historyBox.h && historyBox.h.replay) return historyBox.h.replay;
+    input = { messages: historyBox.h && historyBox.h.modern ? historyBox.h.conversation : messagesClean, summary };
     kind = b.action === 'chat' ? 'progress-chat' : 'progress-adjust';
   }
   else if (kind === 'plan') { input = normAnswers(b.answers); const ed = normEdit(b.edit); if (ed) input.edit = ed; }
@@ -377,9 +397,10 @@ async function aiCall(req, env, kind) {
   const isChat = kind === 'chat' || kind === 'chat-build';
   const isProg = kind === 'progress-chat' || kind === 'progress-adjust';
   const isPlanOut = kind === 'plan' || kind === 'chat-build' || kind === 'progress-adjust';
-  const msgs = isChat ? chatMessages(kind, input, aiLang(b.lang), baseKnown)
+  const baseMsgs = isChat ? chatMessages(kind, input, aiLang(b.lang), baseKnown)
     : isProg ? progressChatMessages(kind === 'progress-chat' ? 'chat' : 'adjust', input.messages, input.summary, aiLang(b.lang))
     : messages(kind, input, aiLang(b.lang));
+  const msgs = historyBox && historyBox.h ? withAiMemory(baseMsgs, historyBox.h) : baseMsgs;
   const schema = kind === 'chat' ? CHAT_SCHEMA : kind === 'progress-chat' ? PROGRESS_CHAT_SCHEMA : SCHEMA[isPlanOut ? 'plan' : 'parse'];
   const planValCtx = () => {
     if (kind === 'chat-build') return inferContextFromChat(input);
@@ -738,10 +759,12 @@ const routes = {
     await deleteIfPresent(env, 'DELETE FROM live_session WHERE user_id=?', id);
     await deleteIfPresent(env, 'DELETE FROM watch_settings WHERE user_id=?', id);
     await deleteFriendsData(env, id); // Friends: profile, links, blocks, events, fist bumps, reports by this user
+    await deleteUserAiHistory(env, id); // saved AI chats and their messages
     await deleteUserPhotos(env, id); // v52: progress photos and their deletion markers
     await env.DB.prepare('DELETE FROM ai_usage WHERE user_id IN (?,?)').bind(planChatKey(id, 'chat'), planChatKey(id, 'build')).run();
     await env.DB.batch(['tokens', 'data', 'pairs', 'results', 'codes', 'ai_usage', 'admin_log', 'users'].map(t =>
       env.DB.prepare(t === 'users' ? 'DELETE FROM users WHERE id=?' : `DELETE FROM ${t} WHERE user_id=?`).bind(id)));
+    await deleteUserAiHistory(env, id);
     return { ok: true, deleted: true };
   },
   'POST /logout': async (req, env) => {
@@ -949,6 +972,7 @@ export default {
       if (settings) return withCors(settings, h);
       const plans = await watchPlanRoutes(req, env, authFns);
       if (plans) return withCors(plans, h);
+      if (path === '/ai/chats' || path.startsWith('/ai/chats/')) return json(await aiHistoryRoutes(req, env, { path, url: new URL(req.url), auth, body }), 200, h);
       const pm = req.method === 'POST' && path.match(/^\/admin\/users\/([a-f0-9]{1,64})\/plan$/);
       if (req.method === 'POST' && path === '/plans/share') return json(await createShare(req, env, { body, rateLimit, now }), 200, h);
       if (req.method === 'POST' && path === '/ai/report') return json(await saveReport(req, env, { body, rateLimit, now, userIdFromBearer: authFns.userIdFromBearer }), 200, h);
