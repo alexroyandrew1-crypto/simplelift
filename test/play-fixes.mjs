@@ -133,7 +133,7 @@ try {
     await page.waitForSelector('#setSec-data');
     await page.click('#setSec-data');
     await sleep(300);
-    const r = await page.evaluate(() => ({donate: !!document.querySelector('a[href*="paypal"]'), mail: !!document.querySelector('a[href^="mailto:simpleliftsupport@gmail.com"]'), hint: document.body.textContent.includes('a copy is also sent to your account')}));
+    const r = await page.evaluate(() => ({donate: !!document.querySelector('a[href*="paypal"]'), mail: !!document.querySelector('a[href^="mailto:support@mybenchpad.com"]'), hint: document.body.textContent.includes('a copy is also sent to your account')}));
     check(!r.donate, (android ? 'Android app' : 'website') + ': no PayPal donate button');
     check(r.mail, (android ? 'Android' : 'website') + ': Email support still shown');
     check(!r.hint, (android ? 'Android' : 'website') + ': Settings no longer says the error log is sent to the account');

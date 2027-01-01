@@ -42,7 +42,7 @@ const ACT={
  savePlan:()=>{if(typeof Paywall!=='undefined'&&Paywall&&Paywall.gateSave())return;if(!draft.name.trim())draft.name=t('ed.namePh');tidyDays(draft);draft.schedule=autoSchedule(draft);draft.days.forEach(d=>d.exercises=d.exercises.filter(e=>e.name.trim()));autoRests(draft);
    if(!draft.days.length){toast(t('ed.oneDay'));return}
    const d=draft,commit=()=>{
-   const isNew=draft._new;if(draft._flow){flowSet(draft._flow==='ai'?{ai:null,at:null}:{paste:null,at:null});if(draft._flow==='ai')ai=null}delete draft._flow;delete draft._new;delete draft._issues;delete draft._cr;delete draft._ai;delete draft._tpl;delete draft._tplDone;delete draft._tplOpen;if(draft._planChat){delete draft._planChat;planChat=null}Store.upsertPlan(draft);if(isNew)Store.setActive(draft.id);draftSnap=snap(draft);
+   const isNew=draft._new;if(draft._flow){flowSet(draft._flow==='ai'?{ai:null,at:null}:{paste:null,at:null});if(draft._flow==='ai')ai=null}delete draft._flow;delete draft._new;delete draft._issues;delete draft._cr;delete draft._ai;delete draft._tpl;delete draft._tplDone;delete draft._tplOpen;if(draft._planChat){delete draft._planChat;if(planChat&&draft._aihId&&planChat.chatId===draft._aihId){aihFeedback(planChat,'applied');planChat=aihFresh('plan',planChat)}else if(planChat&&!draft._aihId)planChat=null}Store.upsertPlan(draft);if(isNew)Store.setActive(draft.id);draftSnap=snap(draft);
    toast(t('ed.saved'));stack=[];go(isNew?'home':'plans',{},false)
    };
    if(!d._new&&db().activePlanId)return commit();
@@ -408,7 +408,7 @@ function showAC(j,q){const box=$('#ac'+j);q=q.trim().toLowerCase();
 
 
 /* ---------- Chat with AI ---------- */
-// Kept in memory only, and cleared when the signed-in account changes.
+// Saved to the signed-in account; the local copy is cleared when the account changes.
 let planChat=null;
 const pcOwner=()=>{const a=typeof Sync!=='undefined'&&Sync.a;return a?(a.email||a.token||''):''};
 function pcDefaultOptions(){return[t('pc.opt.muscle'),t('pc.opt.strength'),t('pc.opt.fatloss'),t('pc.opt.general')]}
@@ -425,6 +425,7 @@ function pcChipsHTML(c){
 }
 function pcState(){if(!planChat||planChat.owner!==pcOwner()){if(planChat&&planChat.ctl)planChat.ctl.abort();planChat=pcFresh()}return planChat}
 function pcError(why){
+ if(why==='medical_safety')return typeof lastAI!=='undefined'&&lastAI&&lastAI.safety||asReferral(typeof I18N==='object'?I18N.lang():'en');
  if(['signin','verify'].includes(why))return t('ai.'+why);
  if(why==='limit')return t('pc.limit');
  if(why==='offline')return t('pc.offline');
@@ -543,6 +544,11 @@ function pcPendingText(c,inputId){
  return [picked.join(', '),typed].filter(Boolean).join(', ').slice(0,1500);
 }
 async function pcSend(overrideText){
+  if(typeof aihWait==='function'&&aihWait('plan')){
+   const before=aihCurrent('plan');await before.aihLoading;
+   if(before.owner!==pcOwner())return;
+   return pcSend(overrideText);
+  }
  const c=pcState();if(c.busy)return;
  const input=document.getElementById('pcInput');
  const raw=typeof overrideText==='string'?overrideText:(input?input.value:c.text);
@@ -555,9 +561,10 @@ async function pcSend(overrideText){
  if(input&&typeof overrideText!=='string'){input.value='';pcFitInput()}
  const ctl=new AbortController();c.ctl=ctl;c.busy='chat';pcRender();
  let r;
- try{r=await aiChatRequest('/ai/plan-chat',{action:'chat',messages:pcTranscript(c),known:c.known||{}},ctl.signal)}catch(e){r={ok:false}}
+ try{r=await aiChatRequest('/ai/plan-chat',aihRequest(c,{action:'chat',messages:pcTranscript(c),known:c.known||{}},true),ctl.signal)}catch(e){r={ok:false}}
  if(planChat!==c||c.ctl!==ctl||c.owner!==pcOwner())return;
  c.busy='';c.ctl=null;
+   if(!aihSaved('plan',c,r,text))return;
  const limitMsg=pcTakeQuota(c,r,'chat');
  if(r&&r.ok&&r.j&&typeof r.j.reply==='string'&&r.j.reply.trim()){
   c.messages.push({role:'assistant',content:r.j.reply.trim().slice(0,1500)});
@@ -574,16 +581,21 @@ async function pcSend(overrideText){
  pcRender();
 }
 Object.assign(ACT,{
- planChat:()=>{pcState();go('planChat');scrollTo(0,0);pcLoadQuota()},
+ planChat:()=>{aihReopen('plan');go('planChat');scrollTo(0,0);pcLoadQuota()},
  pcSend:()=>pcSend(),
  pcReset:async()=>{
   const c=pcState();
-  if(!await ask(t('wiz.startOver'),t('pc.resetMsg'),t('wiz.startOver'),'bad',t('cancel')))return;
+  if(!await ask(t('wiz.startOver'),t('aih.newMsg'),t('wiz.startOver'),'bad',t('cancel')))return;
   if(planChat!==c)return;
-  if(c.ctl)c.ctl.abort();planChat=pcFresh();planChat.quota=c.quota;pcRender();pcLoadQuota();
+  planChat=aihFresh('plan',c);pcRender();pcLoadQuota();
  },
  pcCancel:()=>{const c=pcState();if(c.ctl)c.ctl.abort();c.ctl=null;c.busy='';pcRender()},
  pcBuild:async()=>{
+  if(typeof aihWait==='function'&&aihWait('plan')){
+   const before=aihCurrent('plan');await before.aihLoading;
+   if(before.owner!==pcOwner())return;
+   return ACT.pcBuild();
+  }
   const c=pcState();if(c.busy)return;
   const pending=pcPendingText(c,'pcInput');
   if(!pending&&!c.messages.some(m=>m.role==='user'))return;
@@ -593,9 +605,10 @@ Object.assign(ACT,{
    const inp=document.getElementById('pcInput');if(inp){inp.value='';pcFitInput()}}
   const ctl=new AbortController();c.ctl=ctl;c.busy='build';c.error='';pcRender();
   let r;
-  try{r=await aiChatRequest('/ai/plan-chat',{action:'build',messages:pcTranscript(c),known:c.known||{}},ctl.signal)}catch(e){r={ok:false}}
+  try{r=await aiChatRequest('/ai/plan-chat',aihRequest(c,{action:'build',messages:pcTranscript(c),known:c.known||{}},!!pending),ctl.signal)}catch(e){r={ok:false}}
   if(planChat!==c||c.ctl!==ctl||c.owner!==pcOwner())return;
   c.busy='';c.ctl=null;
+   if(!aihSaved('plan',c,r,pending))return;
   const limitMsg=pcTakeQuota(c,r,'build');
   let p=null;
   try{if(r&&r.ok)p=pcDedupe(aiToPlan(r.j.plan))}catch(e){p=null}
@@ -603,6 +616,7 @@ Object.assign(ACT,{
   p.schedule=p.days.length===7?'week':'rotate';
   p.next=Math.max(0,p.days.findIndex(d=>!d.rest));
   c.plan=p;c.planCurrent=true;c.day=p.next;c.edit=null;c.editText='';c.editError='';
+  aihPlanSaved('plan',c,r,'build');
   if(route.v==='planChat'){go('planChatPreview');scrollTo(0,0)}
  },
  pcView:()=>{const c=pcState();if(c.plan){go('planChatPreview');scrollTo(0,0)}},
@@ -639,12 +653,12 @@ Object.assign(ACT,{
   const c=pcState();if(!c.plan||c.busy||c.edit)return;
   const p=clone(c.plan);tidyDays(p);autoRests(p);
   const started=pbStartPlan(p);
-  const done=ok=>{if(ok&&planChat===c)planChat=null;return ok};
+  const done=ok=>{if(ok)aihFeedback(c,'applied');if(ok&&planChat===c){planChat=aihFresh('plan',c)}return ok};
   return started&&typeof started.then==='function'?started.then(done):done(started);
  },
  pcHand:()=>{
   const c=pcState();if(!c.plan||c.busy||c.edit)return;
-  openDraft(clone(c.plan));draft._new=1;draft._ai={ai:true,remaining:null};draft._planChat=1;go('editor');
+  openDraft(clone(c.plan));draft._new=1;draft._ai={ai:true,remaining:null};draft._planChat=1;if(c.chatId)draft._aihId=c.chatId;go('editor');
  }
 });
 Object.assign(ACT,{
@@ -783,6 +797,11 @@ function pgAiSummary(){
  };
 }
 async function pgAiSend(overrideText){
+  if(typeof aihWait==='function'&&aihWait('progress')){
+   const before=aihCurrent('progress');await before.aihLoading;
+   if(before.owner!==pcOwner())return;
+   return pgAiSend(overrideText);
+  }
  const c=pgAiState();if(c.busy)return;
  const input=document.getElementById('pgAiInput');
  const raw=typeof overrideText==='string'?overrideText:(input?input.value:c.text);
@@ -795,9 +814,10 @@ async function pgAiSend(overrideText){
  if(input&&typeof overrideText!=='string'){input.value='';pcFitInput()}
  const ctl=new AbortController();c.ctl=ctl;c.busy='chat';pgAiRender();
  let r;
- try{r=await aiChatRequest('/ai/progress-chat',{action:'chat',messages:c.messages.slice(-24),summary:pgAiSummary()},ctl.signal)}catch(e){r={ok:false}}
+ try{r=await aiChatRequest('/ai/progress-chat',aihRequest(c,{action:'chat',messages:c.messages.slice(-24).map(m=>({role:m.role,content:m.content})),summary:pgAiSummary()},true),ctl.signal)}catch(e){r={ok:false}}
  if(pgAi!==c||c.ctl!==ctl||c.owner!==pcOwner())return;
  c.busy='';c.ctl=null;
+   if(!aihSaved('progress',c,r,text))return;
  const limitMsg=pcTakeQuota(c,r,'chat');
  if(planChat&&c.quota)planChat.quota=c.quota;
  if(r&&r.ok&&r.j&&typeof r.j.reply==='string'&&r.j.reply.trim()){
@@ -812,15 +832,20 @@ async function pgAiSend(overrideText){
  pgAiRender();
 }
 Object.assign(ACT,{
- progressAi:()=>{pgAiState();go('progressAi');scrollTo(0,0);pgAiLoadQuota()},
+ progressAi:()=>{aihReopen('progress');go('progressAi');scrollTo(0,0);pgAiLoadQuota()},
  pgAiPickChip:b=>{const c=pgAiState();const opt=c.options&&c.options[+b.dataset.i];if(opt)pgAiSend(opt)},
  pgAiReset:async()=>{
   const c=pgAiState();
-  if(!await ask(t('wiz.startOver'),t('pc.resetMsg'),t('wiz.startOver'),'bad',t('cancel')))return;
+  if(!await ask(t('wiz.startOver'),t('aih.newMsg'),t('wiz.startOver'),'bad',t('cancel')))return;
   if(pgAi!==c)return;
-  if(c.ctl)c.ctl.abort();pgAi=pgAiFresh();pgAi.quota=c.quota;pgAiRender();pgAiLoadQuota();
+  pgAi=aihFresh('progress',c);pgAiRender();pgAiLoadQuota();
  },
  pgAiAdjust:async()=>{
+  if(typeof aihWait==='function'&&aihWait('progress')){
+   const before=aihCurrent('progress');await before.aihLoading;
+   if(before.owner!==pcOwner())return;
+   return ACT.pgAiAdjust();
+  }
   const c=pgAiState(),ap=Store.activePlan();if(!ap||c.busy)return;
   const pending=pcPendingText(c,'pgAiInput');
   const pre=aiPrecheck();if(pre){c.error=pcError(pre);pgAiRender();return}
@@ -829,9 +854,10 @@ Object.assign(ACT,{
    const inp=document.getElementById('pgAiInput');if(inp){inp.value='';pcFitInput()}}
   const ctl=new AbortController();c.ctl=ctl;c.busy='adjust';c.error='';pgAiRender();
   let r;
-  try{r=await aiChatRequest('/ai/progress-chat',{action:'adjust',messages:c.messages.slice(-24),summary:pgAiSummary()},ctl.signal)}catch(e){r={ok:false}}
+  try{r=await aiChatRequest('/ai/progress-chat',aihRequest(c,{action:'adjust',messages:c.messages.slice(-24).map(m=>({role:m.role,content:m.content})),summary:pgAiSummary()},!!pending),ctl.signal)}catch(e){r={ok:false}}
   if(pgAi!==c||c.ctl!==ctl||c.owner!==pcOwner())return;
   c.busy='';c.ctl=null;
+   if(!aihSaved('progress',c,r,pending))return;
   const limitMsg=pcTakeQuota(c,r,'build');
   if(planChat&&c.quota)planChat.quota=c.quota;
   let p=null;
@@ -840,6 +866,7 @@ Object.assign(ACT,{
   const before=clone(ap.days);
   const lines=typeof PB!=='undefined'&&PB.diffLines?PB.diffLines(before,p.days):[];
   c.preview={plan:p,lines,note:p.notes||''};
+  aihPlanSaved('progress',c,r,'adjust');
   pgAiRender();
  },
  pgAiApply:()=>{
@@ -852,14 +879,16 @@ Object.assign(ACT,{
   updated.schedule=updated.days.length===7?'week':'rotate';
   tidyDays(updated);autoRests(updated);
   Store.upsertPlan(updated);
+  aihFeedback(c,'applied');
   c.preview=null;c.canAdjust=false;c.applied=true;
   toast(t('pgai.applied'));
   pgAiRender();
  },
- pgAiDiscard:()=>{pgAiState().preview=null;pgAiRender()},
+ pgAiDiscard:()=>{const c=pgAiState();if(c.preview)aihFeedback(c,'dismissed');c.preview=null;pgAiRender()},
  pgAiUndo:()=>{
   const c=pgAiState();if(!c.undoPlan)return;
   Store.upsertPlan(clone(c.undoPlan));
+  aihFeedback(c,'dismissed');
   c.undoPlan=null;
   toast(t('pgai.undone'));
   pgAiRender();
