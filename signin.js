@@ -43,7 +43,7 @@ const SignIn = (() => {
 
   function home() {
     const g = googleOn();
-    return '<section class="signin" id="signInGate"><div class="si-hero"><img class="logo" src="icon.svg" width="72" height="72" alt=""><h2>' + esc(tt('si.title', null, 'Sign in to My Bench Pad')) + '</h2>' +
+    return '<section class="signin" id="signInGate"><div class="si-hero"><img class="logo" src="bench-mark.png" width="72" height="72" alt=""><h2>' + esc(tt('si.title', null, 'Sign in to My Bench Pad')) + '</h2>' +
       '<p class="mut">' + esc(tt('si.sub', null, 'Your plans and workouts are saved to your account, so they stay safe if you change phones.')) + '</p></div>' +
       '<div class="si-opts">' +
       (g ? '<button type="button" class="si-opt si-google" id="siGoogle" data-act="siGoogle"><span class="si-ico">' + G_LOGO + '</span><span class="pb-opt-t"><b>' + esc(tt('si.google', null, 'Continue with Google')) + '</b><small>' + esc(tt('si.googleH', null, 'One tap. No password.')) + '</small></span></button><div id="siGis" class="si-gis" hidden></div>'

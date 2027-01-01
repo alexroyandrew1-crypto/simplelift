@@ -255,7 +255,7 @@ settings(p){
     <div class="row wrap mt2">
     ${/^[^@\s]+@[^@\s]+$/.test(SUPPORT_EMAIL)?`<a class="btn sm" href="mailto:${esc(SUPPORT_EMAIL)}?subject=My%20Bench%20Pad%20support">${t('set.email')}</a>`:''}
     </div></div>
-  <div class="card" id="legalCard"><h3>⚖️ ${t('lg.legal')}</h3>${legalLinks()}<div class="mut mt2" id="legalAcc"><b>${t('lg.yours')}:</b> ${legalAccText()}</div>
+  <div class="card" id="legalCard"><h3>⚖️ ${t('lg.legal')}</h3>${legalLinks()}<div class="row wrap mt2" id="siteLinks"><a class="btn sm" href="https://mybenchpad.com/" target="_blank" rel="noopener noreferrer">mybenchpad.com</a><a class="btn sm" href="https://mybenchpad.com/privacy" target="_blank" rel="noopener noreferrer">${t('lg.privacy')}</a><a class="btn sm" href="https://mybenchpad.com/delete" target="_blank" rel="noopener noreferrer">${t('acc.del')}</a></div><div class="mut mt2" id="legalAcc"><b>${t('lg.yours')}:</b> ${legalAccText()}</div>
     </div>`;
   if(sec==='customize')return look;
   if(sec==='workout')return work;
