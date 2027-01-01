@@ -67,7 +67,8 @@ for (const [name, page] of [['terms', L.docs.terms], ['privacy', L.docs.privacy]
 }
 ok(/support@mybenchpad\.com/.test(L.docs.privacy) && /support@mybenchpad\.com/.test(L.docs.terms) && /support@mybenchpad\.com/.test(del) && /support@mybenchpad\.com/.test(staticPrivacy), 'legal contact email is support@mybenchpad.com');
 ok(!/simpleliftsupport@gmail\.com/.test(L.docs.privacy + L.docs.terms + L.docs.health + del + staticPrivacy + t + pr + h), 'legal pages no longer show the old Gmail support address');
-ok(/github\.io\/simplelift\/delete\.html/.test(L.docs.privacy) && /github\.io\/simplelift\/delete\.html/.test(staticPrivacy), 'deletion URL keeps the simplelift path');
+ok(/https:\/\/mybenchpad\.com\/delete/.test(L.docs.privacy) && /https:\/\/mybenchpad\.com\/delete/.test(staticPrivacy) && /https:\/\/mybenchpad\.com\/delete/.test(pr), 'deletion URL is https://mybenchpad.com/delete');
+ok(!/github\.io\/simplelift\/delete/.test(L.docs.privacy + staticPrivacy + pr + del), 'legal pages no longer link the old GitHub Pages deletion URL');
 ok(/lg\.intro": "My Bench Pad/.test(i18n) && /lg\.p4": "[^"]*My Bench Pad/.test(i18n) && /lg\.riskLine": "[^"]*My Bench Pad/.test(i18n) && /lg\.healthShort": "My Bench Pad/.test(i18n) && /lg\.declined": "[^"]*My Bench Pad/.test(i18n), 'consent and 18+ strings use My Bench Pad');
 ok(/del\.msg": "[^"]*My Bench Pad/.test(i18n) && /ac\.stored": "[^"]*My Bench Pad/.test(i18n), 'account deletion and stored-data copy use My Bench Pad');
 ok(!/lg\.(intro|p4|riskLine|healthShort|declined)": "[^"]*Simple Lift/.test(i18n), 'English consent strings no longer say Simple Lift');

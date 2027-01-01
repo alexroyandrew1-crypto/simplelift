@@ -2,11 +2,11 @@
 
 This is the text to paste into Play Console for the Wear OS app in `wear/`. It matches the manifest and the code that is in this repository. It is not a medical claim. My Bench Pad is a workout log.
 
-The account-deletion URL Play asks for is the page in this repo:
+The account-deletion URL Play asks for is:
 
-`https://alexroyandrew1-crypto.github.io/simplelift/delete.html`
+`https://mybenchpad.com/delete`
 
-That URL works after this branch is on `main` and GitHub Pages has published it. Until then, do not submit the store listing against a URL that 404s.
+That page is the account-deletion page for My Bench Pad. Confirm it returns the deletion instructions before you submit the store listing.
 
 Package: `app.simplelift`, the same as the phone app, so Play serves both from one listing (Wear OS is added as a form factor on that listing) and the Wear OS data layer links them. The watch uses its own versionCode range, 1000 and up (first release 1001); the phone is in the 20s. Play needs a release build signed with the same upload key as the phone app, outside this repository. Do not commit a keystore.
 
@@ -34,7 +34,7 @@ Answer from what the apps actually transmit. Accelerometer samples are not decla
 | --- | --- |
 | Does the app collect or share any of the required user data types? | Yes. Only if the person creates a My Bench Pad account or uses AI plan features. The watch can be used with an account. |
 | Is all of the user data collected by your app encrypted in transit? | Yes. The app talks to the My Bench Pad server over HTTPS. |
-| Do you provide a way for users to request that their data be deleted? | Yes. In the app: Settings → Account & sync → Delete account. On the web: `https://alexroyandrew1-crypto.github.io/simplelift/delete.html`. Email `support@mybenchpad.com` from the account address if they cannot sign in. |
+| Do you provide a way for users to request that their data be deleted? | Yes. In the app: Settings → Account & sync → Delete account. On the web: `https://mybenchpad.com/delete`. Email `support@mybenchpad.com` from the account address if they cannot sign in. |
 
 Data types to declare, for account holders:
 
