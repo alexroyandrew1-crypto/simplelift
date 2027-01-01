@@ -18,6 +18,7 @@ const PAIR_FAIL_WIN = 900;
 import { AI_MAX_TEXT, AI_MAX_TOKENS, AI_TIMEOUT_MS, SCHEMA, normPlan, normAnswers, normEdit, messages, costMicros, worstMicros, worstImageMicros, capMicros, AI_MAX_IMAGE_BODY, AI_MAX_IMAGE_BYTES, AI_MAX_IMAGES, IMAGE_MIMES, utcDay, resetsAt, aiLang } from './ai.js';
 import { HttpError } from './errors.js';
 import { normChat, chatMessages, checkChat, chatPlan, CHAT_SCHEMA } from './plan-chat.js';
+import { REVIEW_SCHEMA, normReviewInput, reviewMessages, checkReview } from './workout-review.js';
 import { PROGRESS_CHAT_SCHEMA, normProgressSummary, progressChatMessages, checkProgressChat } from './progress-chat.js';
 import { validateAndFixPlan, inferContextFromChat, buildRetryMessage } from './plan-validator.js';
 import { workersAiOn, providerMode, cfRun, coercePlan, parseJsonLoose, checkPlanShape, neuronsFor, neuronsToMicros, estimateUsage, isNeuronLimitError, cfDailyNeuronLimit, cfModel } from './workers-ai.js';
@@ -228,7 +229,20 @@ function merge(server, incoming) {
   out.history = union(win.history, lose.history).sort((a, b) => (a.date || 0) - (b.date || 0));
   out.plans = union(win.plans, lose.plans);
   out.deleted = [...del].slice(-2000);
+  // Coach notes: exercise merges / keep-separate choices and saved reviews are unioned by id, and the higher
+  // version wins, so an older device cannot bring back an undone merge or drop notes written elsewhere.
+  if (Array.isArray(win.exerciseOps) || Array.isArray(lose.exerciseOps)) out.exerciseOps = unionVersioned(win.exerciseOps, lose.exerciseOps, 500);
+  if (Array.isArray(win.coachNotes) || Array.isArray(lose.coachNotes)) out.coachNotes = unionVersioned(win.coachNotes, lose.coachNotes, 1000).filter(x => !del.has(x.id));
   return out;
+}
+function unionVersioned(a, b, max) {
+  const m = new Map();
+  for (const x of [...(Array.isArray(b) ? b : []), ...(Array.isArray(a) ? a : [])]) {
+    if (!x || typeof x !== 'object' || typeof x.id !== 'string' || !x.id) continue;
+    const prev = m.get(x.id);
+    if (!prev || (+x.v || 0) > (+prev.v || 0) || ((+x.v || 0) === (+prev.v || 0) && (+x.at || 0) >= (+prev.at || 0))) m.set(x.id, x);
+  }
+  return [...m.values()].sort((x, y) => (+x.at || 0) - (+y.at || 0)).slice(-max);
 }
 
 // ---- watch workout: the web app pre-computes `watchCode` (with its progression logic) on every push ----
@@ -500,6 +514,120 @@ async function aiCall(req, env, kind) {
   } finally { await refundChat(); }
 }
 
+// ---- AI post-workout review (Coach notes) ----
+// One successful review uses 1 of the 25 daily chat messages; failures are refunded. One cached review per
+// workout (ai_review_cache, migration 0014), so reopening or retrying the same workout never charges again.
+let reviewTableReady = false;
+async function reviewCacheGet(env, userId, workoutId) {
+  try { return await env.DB.prepare('SELECT result FROM ai_review_cache WHERE user_id=? AND workout_id=?').bind(userId, workoutId).first(); }
+  catch (e) {
+    if (reviewTableReady) throw e;
+    await env.DB.prepare('CREATE TABLE IF NOT EXISTS ai_review_cache (user_id TEXT NOT NULL, workout_id TEXT NOT NULL, result TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY (user_id, workout_id))').run();
+    reviewTableReady = true;
+    return null;
+  }
+}
+async function workoutReview(req, env) {
+  const a = await auth(req, env, 'web'); await requireVerified(env, a.userId);
+  const pu = await env.DB.prepare('SELECT plan FROM users WHERE id=?').bind(a.userId).first();
+  if (!pu || pu.plan !== 'paid') throw new HttpError(403, 'AI building is a paid extra; the built-in builder is free.', 'not_paid');
+  const b = await body(req, 65536);
+  const input = normReviewInput(b);
+  if (!input) throw new HttpError(400, 'Invalid workout review request', 'bad_review');
+  await rateLimit(env, req, 'planChat', 'u:' + a.userId);
+  const cached = await reviewCacheGet(env, a.userId, input.workoutId);
+  if (cached && cached.result) {
+    try { return { ...JSON.parse(cached.result), cached: true, quota: await planChatQuota(env, a.userId) }; } catch (e) { /* regenerate */ }
+  }
+  const cf = workersAiOn(env), grokKey = !!env.XAI_API_KEY && providerMode(env) !== 'workers';
+  if (!cf && !grokKey) throw aiOff();
+  const sp = await env.DB.prepare('SELECT total_usd_micros FROM ai_spend WHERE id=1').first();
+  const worst = worstMicros(env);
+  const grokBudgetOk = (sp ? sp.total_usd_micros : 0) + worst < capMicros(env);
+  const grok = grokKey && grokBudgetOk;
+  if (!grok && !cf) { if (grokKey) await ownerAlert(env, 'cap'); throw aiOff(grokKey ? 'budget' : undefined); }
+  const day = utcDay(), glim = intVar(env.AI_GLOBAL_DAILY_LIMIT, 300), usageKey = planChatKey(a.userId, 'chat');
+  const u = await env.DB.prepare('INSERT INTO ai_usage(user_id,day,count) VALUES(?,?,1) ON CONFLICT(user_id,day) DO UPDATE SET count=count+1 WHERE count<? RETURNING count')
+    .bind(usageKey, day, PLAN_CHAT_LIMITS.chat).first();
+  if (!u) throw new HttpError(429, 'Daily chat message limit reached', 'limit', { remaining: 0, limitType: 'chat', resetsAt: resetsAt(), quota: await planChatQuota(env, a.userId) });
+  const g = await env.DB.prepare('INSERT INTO ai_usage(user_id,day,count) VALUES(?,?,1) ON CONFLICT(user_id,day) DO UPDATE SET count=count+1 RETURNING count').bind('*global*', day).first();
+  if (g.count > glim) {
+    await env.DB.prepare('UPDATE ai_usage SET count=count-1 WHERE user_id=? AND day=?').bind(usageKey, day).run();
+    throw new HttpError(429, 'Daily AI limit reached', 'limit', { remaining: 0, limitType: 'global', resetsAt: resetsAt(), quota: await planChatQuota(env, a.userId) });
+  }
+  let ok = false;
+  const msgs = reviewMessages(input);
+  const done = async (parsed, model, provider) => {
+    const review = checkReview(parsed, input);
+    ok = true;
+    try { await env.DB.prepare('INSERT OR REPLACE INTO ai_review_cache(user_id,workout_id,result,created) VALUES(?,?,?,?)').bind(a.userId, input.workoutId, JSON.stringify({ review, model, provider }), now()).run(); } catch (e) { console.error('review cache write failed'); }
+    return { review, model, provider, cached: false, remaining: Math.max(0, PLAN_CHAT_LIMITS.chat - u.count), quota: await planChatQuota(env, a.userId) };
+  };
+  try {
+    if (cf) {
+      const day0 = await cfNeuronsToday(env, day), lim = cfDailyNeuronLimit(env);
+      if (day0 == null || lim === 0 || day0 < lim) {
+        for (let attempt = 0; attempt < 2; attempt++) {
+          let got;
+          try { got = await cfRun(env, 'chat', msgs, REVIEW_SCHEMA, AI_TIMEOUT_MS); }
+          catch (e) {
+            const why = isNeuronLimitError(e) ? 'neuron_limit' : 'error';
+            console.error('workers ai review ' + why);
+            await cfRecord(env, day, 0, 0, 0, 0);
+            if (why === 'neuron_limit') break;
+            continue;
+          }
+          const usage = (got && got.usage) || estimateUsage(msgs, got && got.content, 0);
+          const neurons = neuronsFor(usage, env, got && got.model);
+          let parsed = null;
+          try { parsed = parseJsonLoose(got.content); checkReview(parsed, input); } catch { parsed = null; }
+          await cfRecord(env, day, neurons, 1, neuronsToMicros(neurons), !parsed && attempt === 1 && grok ? 1 : 0);
+          if (parsed) return await done(parsed, got.model, 'workers-ai');
+        }
+      }
+      if (!grok) {
+        if (grokKey && !grokBudgetOk) await ownerAlert(env, 'cap');
+        throw new HttpError(502, 'AI gave an unusable answer', 'ai_failed');
+      }
+    }
+    if (!grokBudgetOk) { await ownerAlert(env, 'cap'); throw aiOff('budget'); }
+    const f = env.FETCH || fetch, model = env.AI_MODEL || 'grok-4.3';
+    let grokErr = null;
+    for (let n = 0; n < 2; n++) {
+      let r = null, j = null;
+      try {
+        r = await f(env.XAI_URL || 'https://api.x.ai/v1/chat/completions', { method: 'POST', signal: AbortSignal.timeout(AI_TIMEOUT_MS),
+          headers: { Authorization: 'Bearer ' + env.XAI_API_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ model, max_tokens: 1200, temperature: 0.4, messages: msgs, response_format: { type: 'json_schema', json_schema: { name: 'bench_pad_workout_review', strict: false, schema: REVIEW_SCHEMA } } }) });
+        j = await r.json().catch(() => null);
+      } catch (e) { grokErr = 'fetch'; continue; }
+      const cost = j && j.usage ? costMicros(j.usage, env) : (r && r.ok ? worst : 0);
+      if (cost) {
+        const t = await env.DB.prepare('UPDATE ai_spend SET total_usd_micros=total_usd_micros+?,calls=calls+1,updated_at=? WHERE id=1 RETURNING total_usd_micros').bind(cost, now()).first();
+        const tot = t ? t.total_usd_micros : 0, cap = capMicros(env);
+        if (tot + worst >= cap) await ownerAlert(env, 'cap'); else if (tot >= cap * 0.8) await ownerAlert(env, 'low');
+      }
+      if (!r.ok) {
+        if ([401, 402, 403].includes(r.status) || /credit|balance|billing|payment|permission|quota|spend/i.test(JSON.stringify(j || ''))) { await ownerAlert(env, 'credit', { status: r.status }); grokErr = 'fatal'; break; }
+        grokErr = 'http'; if (r.status >= 500 || r.status === 429 || r.status === 408) continue; break;
+      }
+      let gp = null;
+      const c = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+      if (typeof c === 'object' && c) gp = c; else { try { gp = parseJsonLoose(c); } catch { gp = null; } }
+      if (gp == null) { grokErr = 'parse'; continue; }
+      try { return await done(gp, model, 'xai'); } catch { grokErr = 'shape'; continue; }
+    }
+    throw new HttpError(502, grokErr === 'parse' || grokErr === 'shape' ? 'AI gave an unusable answer' : 'AI request failed', 'ai_failed');
+  } finally {
+    if (!ok) {
+      try {
+        await env.DB.prepare('UPDATE ai_usage SET count=count-1 WHERE user_id=? AND day=? AND count>0').bind(usageKey, day).run();
+        await env.DB.prepare('UPDATE ai_usage SET count=count-1 WHERE user_id=? AND day=? AND count>0').bind('*global*', day).run();
+      } catch (e) { console.error('quota refund failed'); }
+    }
+  }
+}
+
 // Workers AI usage per UTC day: neurons, calls, estimated USD micros (paid rate), and how often Grok had to answer instead.
 // Stored in ai_cf_usage (migrations/0012_workers_ai.sql). If that table is missing, AI still works; usage just isn't recorded
 // and the daily neuron budget isn't enforced by us (Cloudflare still enforces its own limit, and that error falls back to Grok).
@@ -589,6 +717,7 @@ const routes = {
   'POST /ai/plan': (req, env) => aiCall(req, env, 'plan'),
   'POST /ai/plan-chat': (req, env) => aiCall(req, env, 'plan-chat'),
   'POST /ai/progress-chat': (req, env) => aiCall(req, env, 'progress-chat'),
+  'POST /ai/workout-review': (req, env) => workoutReview(req, env),
   'GET /ai/plan-chat': async (req, env) => {
     const a = await auth(req, env, 'web'); await requireVerified(env, a.userId);
     return { quota: await planChatQuota(env, a.userId) };
@@ -739,6 +868,7 @@ const routes = {
     await deleteFriendsData(env, id); // Friends: profile, links, blocks, events, fist bumps, reports by this user
     await deleteUserPhotos(env, id); // v52: progress photos and their deletion markers
     await env.DB.prepare('DELETE FROM ai_usage WHERE user_id IN (?,?)').bind(planChatKey(id, 'chat'), planChatKey(id, 'build')).run();
+    try { await env.DB.prepare('DELETE FROM ai_review_cache WHERE user_id=?').bind(id).run(); } catch (e) { /* pre-0014 */ }
     await env.DB.batch(['tokens', 'data', 'pairs', 'results', 'codes', 'ai_usage', 'admin_log', 'users'].map(t =>
       env.DB.prepare(t === 'users' ? 'DELETE FROM users WHERE id=?' : `DELETE FROM ${t} WHERE user_id=?`).bind(id)));
     return { ok: true, deleted: true };

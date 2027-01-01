@@ -226,6 +226,7 @@ hist({id}){
   return `<div class="mut">${fmtDate(w.date)} · ${esc(w.planName||'')}</div><h2>${esc(w.dayName)}</h2>
   ${w.exercises.map(e=>`<div class="card"><h3>${esc(I18N.exName(e.name))}</h3>${e.sets.map((s,k)=>`<div class="between"><span class="mut">${t('s.set')} ${k+1}</span><span>${esc(fmtW(s.w)||0)} ${esc(w.units)} × ${esc(s.r)}${rpeOf(s)!=null?` <span class="rpe-hist">${esc(t('rpe.hist',{v:rpeTxt(rpeOf(s))}))}</span>`:''}</span></div>${setNote(s)?`<div class="mut hnote"><span aria-hidden="true">📝</span> ${esc(setNote(s))}</div>`:''}`).join('')||`<div class="mut">${t('h.noSets')}</div>`}</div>`).join('')}
   ${typeof cdHistoryHTML==='function'?cdHistoryHTML(w):''}
+  ${typeof cnHistDetail==='function'?cnHistDetail(w):''}
   <button class="btn bad full" data-act="delHist" data-id="${w.id}">${t('h.del')}</button>`;
 },
 settings(p){
@@ -238,6 +239,7 @@ settings(p){
     <div class="grouped-row"><div class="between"><div><h3>${t('set.copyW')}</h3><div class="mut">${t('set.copyWHint')}</div></div><button class="chip ${db().settings.copyWeight!==false?'on':''}" data-act="copyW" aria-pressed="${db().settings.copyWeight!==false}">${db().settings.copyWeight!==false?t('on'):t('off')}</button></div></div>
     <div class="grouped-row" id="keepAwakeCard"><div class="between"><div><h3>${t('set.keepAwake')}</h3><div class="mut">${t('set.keepAwakeHint')}</div></div><button class="chip ${db().settings.keepAwake!==false?'on':''}" data-act="keepAwake" aria-pressed="${db().settings.keepAwake!==false}">${db().settings.keepAwake!==false?t('on'):t('off')}</button></div></div>
     <div class="grouped-row" id="rpeCard"><div class="between"><div><h3>${t('set.rpe')}</h3><div class="mut">${t('set.rpeHint')}</div></div><button class="chip ${db().settings.rpeLogging===true?'on':''}" data-act="toggleRpeSetting" aria-pressed="${db().settings.rpeLogging===true}">${db().settings.rpeLogging===true?t('on'):t('off')}</button></div></div>
+    <div class="grouped-row" id="coachCard"><div class="between"><div><h3>${t('cn.setting')}</h3><div class="mut">${t('cn.settingHint')}</div></div><button class="chip ${db().settings.coachNotes!==false?'on':''}" data-act="cnSetting" aria-pressed="${db().settings.coachNotes!==false}">${db().settings.coachNotes!==false?t('on'):t('off')}</button></div></div>
     <div class="grouped-row" id="warmupCard"><div class="between"><div><h3>${t('set.warmup')}</h3><div class="mut">${t('set.warmupHint')}</div></div><button class="chip ${db().settings.showWarmup!==false?'on':''}" data-act="toggleWarmupSetting" aria-pressed="${db().settings.showWarmup!==false}">${db().settings.showWarmup!==false?t('on'):t('off')}</button></div></div>`+alertCard()+`</div>`;
   const look=langCard()+fsCard()+Appearance.card()+units;
   const data=`<div class="card"><div class="mut">${on?t('set.dataSynced',{email:esc(Sync.a.email||'')}):t('set.dataLocal')}</div>
