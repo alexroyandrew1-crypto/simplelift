@@ -229,7 +229,7 @@ hist({id}){
   <button class="btn bad full" data-act="delHist" data-id="${w.id}">${t('h.del')}</button>`;
 },
 settings(p){
-  const sec=p&&p.sec,bs=bgSettings(),on=Sync.on(),img=localStorage.getItem(BG_KEY);
+  const sec=p&&p.sec,on=Sync.on();
   const S=(id,lab,b)=>`<section aria-labelledby="sec-${id}"><h2 class="sec" id="sec-${id}">${lab}</h2>${b}</section>`;
   const acct=accountCard()||`<div class="card mut">${t('set.noAccounts')}</div>`;
   const units=`<div class="card"><h3>${t('set.units')}</h3><div class="chips"><button class="chip ${U()==='lb'?'on':''}" data-act="units" data-v="lb" aria-pressed="${U()==='lb'}">lb</button><button class="chip ${U()==='kg'?'on':''}" data-act="units" data-v="kg" aria-pressed="${U()==='kg'}">kg</button></div>
@@ -239,13 +239,7 @@ settings(p){
     <div class="grouped-row" id="keepAwakeCard"><div class="between"><div><h3>${t('set.keepAwake')}</h3><div class="mut">${t('set.keepAwakeHint')}</div></div><button class="chip ${db().settings.keepAwake!==false?'on':''}" data-act="keepAwake" aria-pressed="${db().settings.keepAwake!==false}">${db().settings.keepAwake!==false?t('on'):t('off')}</button></div></div>
     <div class="grouped-row" id="rpeCard"><div class="between"><div><h3>${t('set.rpe')}</h3><div class="mut">${t('set.rpeHint')}</div></div><button class="chip ${db().settings.rpeLogging===true?'on':''}" data-act="toggleRpeSetting" aria-pressed="${db().settings.rpeLogging===true}">${db().settings.rpeLogging===true?t('on'):t('off')}</button></div></div>
     <div class="grouped-row" id="warmupCard"><div class="between"><div><h3>${t('set.warmup')}</h3><div class="mut">${t('set.warmupHint')}</div></div><button class="chip ${db().settings.showWarmup!==false?'on':''}" data-act="toggleWarmupSetting" aria-pressed="${db().settings.showWarmup!==false}">${db().settings.showWarmup!==false?t('on'):t('off')}</button></div></div>`+alertCard()+`</div>`;
-  const look=langCard()+fsCard()+`<div class="card"><h3>${t('set.bg')}</h3><div class="mut">${t('set.bgHint')}</div>
-   <div class="bggrid"><button class="bgopt ${bs.kind==='blue'?'on':''}" data-act="bgBlue" aria-pressed="${bs.kind==='blue'}"><span>${t('bg.blue')}</span></button>
-   <button class="bgopt ${bs.kind==='none'?'on':''}" data-act="bgNone" aria-pressed="${bs.kind==='none'}"><span>${t('set.none')}</span></button>
-   ${Object.entries(BGS).map(([k,v])=>`<button class="bgopt ${bs.kind==='preset'&&bs.id===k?'on':''}" style="background:${v}" data-act="bgPreset" data-id="${k}" aria-label="${tA('bg.'+k)}" aria-pressed="${bs.kind==='preset'&&bs.id===k}"><span>${t('bg.'+k)}</span></button>`).join('')}
-   <button class="bgopt ${bs.kind==='custom'?'on':''}" data-act="bgPhoto" ${img?`style="background:center/cover url('${img}')"`:''}><span>📷 ${t('set.photo')}</span></button></div>
-   <input type="file" id="bgFile" accept="image/*" hidden>
-   <label for="dim">${t('set.dim')} <b id="dimv">${Math.round(bs.dim*100)}%</b></label><input type="range" id="dim" class="range" min="0" max="85" value="${Math.round(bs.dim*100)}"></div>`;
+  const look=langCard()+fsCard()+Appearance.card()+units;
   const data=`<div class="card"><div class="mut">${on?t('set.dataSynced',{email:esc(Sync.a.email||'')}):t('set.dataLocal')}</div>
     <button class="btn bad full" data-act="reset">${t('set.reset')}</button></div>`;
   if(WATCH_ENABLED&&on&&Sync.watchList==null){Sync.listWatches().then(()=>{if(route.v==='settings')render()})}
@@ -263,7 +257,7 @@ settings(p){
     </div></div>
   <div class="card" id="legalCard"><h3>⚖️ ${t('lg.legal')}</h3>${legalLinks()}<div class="mut mt2" id="legalAcc"><b>${t('lg.yours')}:</b> ${legalAccText()}</div>
     </div>`;
-  if(sec==='customize')return look+units;
+  if(sec==='customize')return look;
   if(sec==='workout')return work;
   if(sec==='account')return acct;
   if(sec==='devices'&&WATCH_ENABLED)return watch;

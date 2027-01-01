@@ -1,33 +1,8 @@
 // Plans, suggestions, backgrounds, and starting or finishing a workout.
 'use strict';
-const BGS={
- aurora:'radial-gradient(ellipse at 20% 10%,#1f7a4d 0,transparent 55%),radial-gradient(ellipse at 80% 30%,#1e3a8a 0,transparent 50%),linear-gradient(160deg,#0b1020,#05070c)',
- sunset:'linear-gradient(170deg,#3b0d2e 0%,#7c2d12 45%,#f59e0b 100%)',
- ocean:'radial-gradient(circle at 70% 20%,#0ea5e9 0,transparent 45%),linear-gradient(180deg,#082f49,#020617)',
- steel:'repeating-linear-gradient(135deg,#1c2028 0 14px,#171a21 14px 28px)',
- forest:'radial-gradient(circle at 30% 80%,#166534 0,transparent 50%),linear-gradient(200deg,#052e16,#0a0f0a)',
- ember:'radial-gradient(circle at 50% 110%,#dc2626 0,transparent 55%),radial-gradient(circle at 10% 0,#7c2d12 0,transparent 40%),#0c0a09',
- grape:'linear-gradient(135deg,#2e1065,#701a75 55%,#0f0a1a)',
- grid:'linear-gradient(#ffffff0d 1px,transparent 1px) 0 0/32px 32px,linear-gradient(90deg,#ffffff0d 1px,transparent 1px) 0 0/32px 32px,linear-gradient(180deg,#111827,#030712)'};
-const BG_KEY='simplelift_bg_img';
-const THEME_VER=46;
-// v46: default background is named Blue (darker Theme B). Legacy kind "none" was that same blue
-// gradient, so one-time migrate it to kind "blue". After themeVer is set, kind "none" means black.
-function migrateBg(){const s=db().settings;if((s.themeVer||0)>=THEME_VER)return;
-  const b=s.bg;if(!b||!b.kind||b.kind==='none')s.bg=Object.assign({dim:.45},b||{},{kind:'blue'});
-  s.themeVer=THEME_VER;Store.save()}
-function bgSettings(){migrateBg();return db().settings.bg||{kind:'blue',dim:.45}}
-function applyBg(){const b=bgSettings();let el=$('#bg');if(!el){el=document.createElement('div');el.id='bg';document.body.prepend(el)}
-  let css='';if(b.kind==='preset'&&BGS[b.id])css=BGS[b.id];else if(b.kind==='custom'){const u=localStorage.getItem(BG_KEY);if(u)css=`center/cover no-repeat url("${u}")`}
-  el.style.background=css;el.style.setProperty('--dim',css?b.dim:0);document.body.classList.toggle('hasbg',!!css);
-  document.body.classList.toggle('theme-black',!css&&b.kind==='none')}
-function setBg(o){db().settings.bg=Object.assign(bgSettings(),o);Store.save();applyBg()}
-function loadBgFile(file){return new Promise((res,rej)=>{if(!file||!/^image\//.test(file.type))return rej(new Error(t('err.notPic')));
-  if(file.size>25e6)return rej(new Error(t('err.picBig')));
-  const img=new Image();img.onload=()=>{const sc=Math.min(1,1080/img.width);const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
-    c.getContext('2d').drawImage(img,0,0,c.width,c.height);let q=.8,u=c.toDataURL('image/jpeg',q);while(u.length>1.4e6&&q>.35){q-=.15;u=c.toDataURL('image/jpeg',q)}
-    URL.revokeObjectURL(img.src);if(u.length>1.8e6)return rej(new Error(t('err.picStillBig')));res(u)};
-  img.onerror=()=>rej(new Error(t('err.picRead')));img.src=URL.createObjectURL(file)})}
+// Appearance update: background presets, the photo background and the black "None" option were removed.
+// The dark theme is always the default dark blue gradient; appearance.js switches between dark and light.
+function applyBg(){const el=$('#bg');if(el)el.remove();document.body.classList.remove('hasbg','theme-black')}
 const COLORS=['#4ade80','#60a5fa','#f472b6','#facc15','#fb923c','#a78bfa','#2dd4bf','#f87171'];
 // Wizard steps. Questions, hints, option labels and descriptions are translation keys: q.KEY, qh.KEY (or qh.HINT), o.KEY.VALUE, od.KEY.VALUE.
 // opts: [value, hasDescription]. v48: 10 questions + review. opt = optional step (header says Optional, Next skips it),

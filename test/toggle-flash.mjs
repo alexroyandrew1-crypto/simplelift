@@ -96,7 +96,7 @@ async function main(){
  }
  // Settings > Customize
  await go(page,()=>{go('settings',{sec:'customize'})});
- for(const sel of ['[data-act="units"][data-v="kg"]','[data-act="units"][data-v="lb"]','[data-act="bgNone"]','[data-act="bgBlue"]']){
+ for(const sel of ['[data-act="units"][data-v="kg"]','[data-act="units"][data-v="lb"]','[data-act="setAppearance"][data-v="light"]','[data-act="setAppearance"][data-v="dark"]','[data-act="setAccent"][data-v="blue"]','[data-act="setAccent"][data-v="mint"]']){
   r=await tap(page,sel);noFlash(r,'Settings Customize '+sel);
  }
  r=await tap(page,'[data-act="setFs"][data-v="l"]');noFlash(r,'Settings text size');
