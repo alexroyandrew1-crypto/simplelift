@@ -3,6 +3,14 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0828"><title>My Bench Pad</title>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script>
+/* Appearance before the first paint: Dark (default) | Light | Match phone, plus the accent colour. */
+(function(){try{var h=document.documentElement,p=localStorage.getItem('simplelift_appearance'),a=localStorage.getItem('simplelift_accent');
+if(p!=='light'&&p!=='system')p='dark';if(['blue','purple','orange','red','pink'].indexOf(a)<0)a='mint';
+var light=p==='light'||(p==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches);
+h.setAttribute('data-theme',light?'light':'dark');h.setAttribute('data-accent',a);h.style.colorScheme=light?'light':'dark';
+var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',light?'#f6f7f9':'#0a0828');}catch(e){}})();
+</script>
 <link rel="stylesheet" href="style.css">
 <script src="config.js"></script>
 <script src="weblock.js"></script>
@@ -19,7 +27,7 @@
 <script src="legal.js"></script>
 <script src="i18n.js"></script>
 <script src="library.js"></script>
-<script src="store.js"></script>
+<script src="store.js"></script><script src="appearance.js"></script>
 <script src="generator.js"></script>
 <script src="parser.js"></script>
 <script src="changes.js"></script>

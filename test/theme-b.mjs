@@ -34,7 +34,7 @@ for (const l of LANGS) {
 const css = read('style.css');
 check(!/rgba\(9,11,16/.test(css) && !/#090b10/.test(css + read('index.html') + read('manifest.json') + read('delete.html')), 'no v44 near-black surfaces left in the stylesheet, theme-color, manifest or delete page');
 check(/#0a0828/.test(read('index.html') + read('manifest.json') + read('delete.html')) && !/#0b0620/.test(read('index.html') + read('manifest.json') + read('delete.html') + css), 'theme-color, manifest and the default gradient use the darker blue, not the old Theme B stops');
-const blurs = (css.match(/(?<!-webkit-)backdrop-filter:blur/g) || []).length;
+const blurs = (css.split('\n').filter(l => !l.trim().startsWith('@supports')).join('\n').match(/(?<!-webkit-)backdrop-filter:blur/g) || []).length;
 check(blurs <= 5, 'backdrop-filter stays on a few elements: header, tab dock, welcome panel, photo backgrounds (' + blurs + ')');
 // liteFx is a plain function in app-shell.js: run just that line.
 {
@@ -206,8 +206,8 @@ async function main() {
       const r = {h: h.backdropFilter, n: n.backdropFilter, hb: h.backgroundColor}; document.documentElement.classList.remove('lite'); return r; });
     check(st.h === 'none' && st.n === 'none' && rgba(st.hb)[3] >= .95, 'html.lite turns off the blur and makes the bars nearly solid');
     // photo / preset backgrounds still replace the gradient
-    st = await page.evaluate(() => { setBg({kind: 'preset', id: 'ocean'}); const d = getComputedStyle(document.body, '::before').display; setBg({kind: 'none'}); return {d, after: getComputedStyle(document.body, '::before').display}; });
-    check(st.d === 'none' && st.after !== 'none', 'a chosen background hides the theme gradient, None brings it back');
+    st = await page.evaluate(() => ({bg: !!document.querySelector('#bg'), d: getComputedStyle(document.body, '::before').display, hasbg: document.body.classList.contains('hasbg')}));
+    check(!st.bg && st.d !== 'none' && !st.hasbg, 'background presets are gone: the theme gradient is always shown');
     await page.screenshot({path: path.join(ART, 'today.png')});
     await page.close();
     check(errs.length === 0, 'no page errors (' + errs.join(' | ') + ')');

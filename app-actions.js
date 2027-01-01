@@ -66,11 +66,9 @@ const ACT={
  saveDay:()=>{commitDay(route.p.i);toast(t('day.saved'))},
  rateApp:()=>rateApp(),
  shareApp:()=>shareApp(),
+ setAppearance:b=>{Appearance.setPref(b.dataset.v);render()},
+ setAccent:b=>{Appearance.setAccent(b.dataset.v);render()},
  setSec:b=>{if(!SET_SECS[b.dataset.sec])return;go('settings',{sec:b.dataset.sec})},
- bgBlue:()=>{setBg({kind:'blue'});render()},
- bgNone:()=>{setBg({kind:'none'});render()},
- bgPreset:b=>{setBg({kind:'preset',id:b.dataset.id});render()},
- bgPhoto:()=>{const f=$('#bgFile');f.value='';f.onchange=async()=>{try{const u=await loadBgFile(f.files[0]);try{localStorage.setItem(BG_KEY,u)}catch(e){throw new Error(t('err.noSpace'))}setBg({kind:'custom'});toast(t('set.bgSet'));render()}catch(e){toast(errMsg(e),'err')}};f.click()},
  paste:()=>go('paste',{text:flowGet().paste||''}),
  sessMenu:async()=>{const a=db().active;if(!a)return;const v=await sheet({title:t('s.options'),actions:[...(WATCH_ENABLED?[{v:'pair',label:t('watch.pair')}]:[]),{v:'discard',label:t('s.discard'),cls:'bad'},{v:null,label:t('close')}]});
    if(v==='pair'&&WATCH_ENABLED)go('pair');
@@ -234,7 +232,7 @@ const ACT={
    if(!Sync.on()){if(await ask(t('rst.q'),t('rst.msg'),t('rst.erase'),'bad')){localReset();tab('home');toast(t('rst.done'))}return}
    const v=await sheet({title:t('rst.q'),msg:t('rst.cloudMsg',{email:Sync.a.email||t('rst.yourAcct')}),
      actions:[{v:'all',label:t('rst.all'),cls:'bad'},{v:'local',label:t('rst.local')},{v:null,label:t('cancel')}]});
-   if(v==='all'){endSession();Store.wipeEverywhere();localStorage.removeItem(BG_KEY);applyBg();draft=null;await Sync.now();tab('home');toast(Sync.a.err?t('rst.later'):t('rst.allDone'))}
+   if(v==='all'){endSession();Store.wipeEverywhere();applyBg();draft=null;await Sync.now();tab('home');toast(Sync.a.err?t('rst.later'):t('rst.allDone'))}
    else if(v==='local'){await Sync.signOut();localReset();tab('home');toast(t('rst.localDone'))}}
 };
 function commitDay(sel){tidyDays(draft);draft.schedule=autoSchedule(draft);draft.days.forEach(d=>d.exercises=d.exercises.filter(e=>e.name.trim()));autoRests(draft);Store.upsertPlan(draft);draftSnap=snap(draft);
