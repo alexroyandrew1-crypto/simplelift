@@ -34,6 +34,7 @@ function aiPrecheck(){
 async function aiRequest(path,body,signal){
   lastAI=aiNote(null,'');lastAI.ai=false;
   try{
+    if((path==='/ai/plan-chat'||path==='/ai/progress-chat')&&typeof cnRememberChat==='function')cnRememberChat(body);
     const why=aiPrecheck();if(why){lastAI=aiNote(null,why);return{ok:false}}
     const a=Sync.a;
     // v52 test7: plan builds/adjustments can take a full generation + validator retry + fallback, so allow longer.
@@ -45,6 +46,7 @@ async function aiRequest(path,body,signal){
     const j=await r.json().catch(()=>({}));
     if(r.ok&&j&&(path==='/ai/plan-chat'||path==='/ai/progress-chat')&&body.action==='chat'&&typeof j.reply==='string'&&j.reply.trim()){lastAI=aiNote(j.remaining,null);return{ok:true,j}}
     if(r.ok&&j&&j.plan&&Array.isArray(j.plan.days)){lastAI=aiNote(j.remaining,null);return{ok:true,j}}
+    if(j.error==='medical_safety'){lastAI={ai:false,note:j.message||AS_REFERRAL,why:'medical_safety',safety:j.message||AS_REFERRAL};return{ok:false,j}}
     if(j.error==='not_paid'&&Sync.set)Sync.set({plan:'free'});lastAI=aiNote(j.remaining,r.status===429&&j.error==='limit'?'limit':j.error==='not_paid'?'paid':j.error==='unverified'?'verify':r.status===401?'signin':j.error==='ai_unavailable'?'':'bad');return (path==='/ai/plan-chat'||path==='/ai/progress-chat')?{ok:false,j}:{ok:false}
   }catch(e){lastAI=aiNote(null,typeof navigator!=='undefined'&&navigator.onLine===false?'offline':'bad');return{ok:false}}}
 // v52 test7: Android can drop an in-flight request when the app is briefly backgrounded. If the request failed

@@ -279,7 +279,7 @@ async function main() {
     const b = [...document.querySelectorAll('.sheet button')].find(x => /ticked set/.test(x.textContent));
     b.click();
   });
-  await alarm.waitForFunction(() => document.querySelector('#title').textContent === 'Progress');
+  await alarm.waitForFunction(() => ['Progress','Workout summary'].includes(document.querySelector('#title').textContent)); // Coach notes: finishing opens the summary
   await alarm.evaluate(async () => {
     localStorage.setItem('simplelift_owner', 'a@example.com');
     Sync.set({token:'tok-a@example.com', email:'a@example.com', verified:true});

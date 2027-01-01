@@ -2,7 +2,8 @@
 'use strict';
 /* ---------- rest timer alert (v27) ---------- */
 const ALERT_KEY='simplelift_alert',ALERTS=['vib','snd','both','off'];
-function alertGet(){const v=localStorage.getItem(ALERT_KEY);return ALERTS.includes(v)?v:'vib'}
+// Jan 1 2027: default rest end is sound + vibration ('both'); a missing key means the default. 'vib' is now stored explicitly.
+function alertGet(){const v=localStorage.getItem(ALERT_KEY);return ALERTS.includes(v)?v:'both'}
 // v42: when the background alert (restalert.js) already owns this rest end, the page skips its own beep so the person gets one alert.
 function restDone(row){if(!timer)return;
   if(!row)row=(timer.rows||[]).find(r=>!r.done&&r.end<=Date.now())||primaryOf(timer);
@@ -44,19 +45,21 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 // v29: the rest timer can be switched off entirely (a synced setting; on unless set to false)
 const restOn=()=>db().settings.restTimer!==false;
 // v29: one Rest timer card. The start buzz is a synced setting (default off). Chimes and the end vibration
-// stay on this phone, like the end chime (simplelift_alert: vib|snd|both|off, default vib).
+// stay on this phone, like the end chime (simplelift_alert: vib|snd|both|off, default both = sound + vibration).
+// Rest start defaults to vibration only: startBuzz unset means on, an explicit false (the person turned it off) stays off.
 // v43: the set-logged chime is gone; its old saved switch is cleared once.
 const CHIME_KEY={start:'simplelift_chime_start'};try{localStorage.removeItem('simplelift_chime_set')}catch(e){}
+function startBuzzOn(){const v=db().settings.startBuzz;return v==null?true:!!v}
 function chimeOn(kind){try{return localStorage.getItem(CHIME_KEY[kind])==='1'}catch(e){return false}}
 function chimeSet(kind,on){try{if(on)localStorage.setItem(CHIME_KEY[kind],'1');else localStorage.removeItem(CHIME_KEY[kind])}catch(e){}}
 const endGet=()=>{const a=alertGet();return{vib:a==='vib'||a==='both',snd:a==='snd'||a==='both'}};
-function endSet(vib,snd){const v=vib&&snd?'both':vib?'vib':snd?'snd':'off';if(v==='vib')localStorage.removeItem(ALERT_KEY);else localStorage.setItem(ALERT_KEY,v)}
+function endSet(vib,snd){const v=vib&&snd?'both':vib?'vib':snd?'snd':'off';if(v==='both')localStorage.removeItem(ALERT_KEY);else localStorage.setItem(ALERT_KEY,v)}
 function alertCard(){const on=restOn(),st=db().settings;if('startDing' in st){delete st.startDing;Store.save()}const e=endGet();
   const sw=(act,k,v,lbl,name)=>`<button class="chip ${v?'on':''}" data-act="${act}" data-k="${k}" aria-pressed="${v}" aria-label="${name||lbl}: ${v?t('on'):t('off')}">${lbl}</button>`;
   const row=(id,title,a,b)=>`<div class="between rtrow" id="${id}"><div>${title}</div><div class="row" style="gap:6px">${a}${b}</div></div>`;
   return `<div class="grouped-row" id="restCard"><div class="between"><div><h3>⏱️ ${t('rt.title')}</h3><div class="mut">${t('rt.hint')}</div></div><button class="chip ${on?'on':''}" data-act="restT" aria-pressed="${on}">${on?t('on'):t('off')}</button></div>`+
    // v43: start chime and start vibration share one row (same saved settings as before: simplelift_chime_start and startBuzz)
-   (on?row('rtStart',t('rs.title'),sw('startChime','chime',chimeOn('start'),t('rs.ding'),t('rs.startChime')),sw('startT','startBuzz',!!st.startBuzz,t('rs.buzz'),t('rs.title')+' · '+t('rs.buzz')))+
+   (on?row('rtStart',t('rs.title'),sw('startChime','chime',chimeOn('start'),t('rs.ding'),t('rs.startChime')),sw('startT','startBuzz',startBuzzOn(),t('rs.buzz'),t('rs.title')+' · '+t('rs.buzz')))+
     row('rtEnd',t('rt.end'),sw('endT','snd',e.snd,t('rs.ding')),sw('endT','vib',e.vib,t('rs.buzz')))+
     bgRow()+
     `<button type="button" class="btn full" data-act="chimeTest">${t('ra.test')}</button>`:'')+`</div>`}
@@ -79,7 +82,7 @@ ACT.setNote=async b=>{const a=db().active,j=+b.dataset.j,k=+b.dataset.k,e=a&&a.e
   if(v!=='save'&&v!=='clear')return;const a2=db().active,s2=a2&&a2===a&&a2.exercises[j]&&a2.exercises[j].sets[k];if(!s2)return;
   const n=v==='clear'?'':cleanNote(sheetVals.note);if(n)s2.note=n;else delete s2.note;Store.save();render()};
 ACT.restT=()=>{db().settings.restTimer=!restOn();Store.save();if(!restOn())stopTimer();render()};
-ACT.startT=b=>{const k=b.dataset.k;if(k!=='startBuzz')return;const st=db().settings;st[k]=!st[k];Store.save();render();if(st[k])tap()};
+ACT.startT=b=>{const k=b.dataset.k;if(k!=='startBuzz')return;const st=db().settings;st[k]=!startBuzzOn();Store.save();render();if(st[k])tap()};
 ACT.startChime=()=>{const on=!chimeOn('start');chimeSet('start',on);render();if(on)playChime('start')};
 ACT.chimeTest=()=>playChimes(['start','end'],.32);
 ACT.endT=b=>{const k=b.dataset.k;if(k!=='vib'&&k!=='snd')return;const e=endGet();e[k]=!e[k];endSet(e.vib,e.snd);render();if(e[k])(k==='vib'?buzz:beep)()};

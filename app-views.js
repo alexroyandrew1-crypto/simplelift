@@ -226,6 +226,7 @@ hist({id}){
   return `<div class="mut">${fmtDate(w.date)} · ${esc(w.planName||'')}</div><h2>${esc(w.dayName)}</h2>
   ${w.exercises.map(e=>`<div class="card"><h3>${esc(I18N.exName(e.name))}</h3>${e.sets.map((s,k)=>`<div class="between"><span class="mut">${t('s.set')} ${k+1}</span><span>${esc(fmtW(s.w)||0)} ${esc(w.units)} × ${esc(s.r)}${rpeOf(s)!=null?` <span class="rpe-hist">${esc(t('rpe.hist',{v:rpeTxt(rpeOf(s))}))}</span>`:''}</span></div>${setNote(s)?`<div class="mut hnote"><span aria-hidden="true">📝</span> ${esc(setNote(s))}</div>`:''}`).join('')||`<div class="mut">${t('h.noSets')}</div>`}</div>`).join('')}
   ${typeof cdHistoryHTML==='function'?cdHistoryHTML(w):''}
+  ${typeof cnHistDetail==='function'?cnHistDetail(w):''}
   <button class="btn bad full" data-act="delHist" data-id="${w.id}">${t('h.del')}</button>`;
 },
 settings(p){
@@ -238,6 +239,7 @@ settings(p){
     <div class="grouped-row"><div class="between"><div><h3>${t('set.copyW')}</h3><div class="mut">${t('set.copyWHint')}</div></div><button class="chip ${db().settings.copyWeight!==false?'on':''}" data-act="copyW" aria-pressed="${db().settings.copyWeight!==false}">${db().settings.copyWeight!==false?t('on'):t('off')}</button></div></div>
     <div class="grouped-row" id="keepAwakeCard"><div class="between"><div><h3>${t('set.keepAwake')}</h3><div class="mut">${t('set.keepAwakeHint')}</div></div><button class="chip ${db().settings.keepAwake!==false?'on':''}" data-act="keepAwake" aria-pressed="${db().settings.keepAwake!==false}">${db().settings.keepAwake!==false?t('on'):t('off')}</button></div></div>
     <div class="grouped-row" id="rpeCard"><div class="between"><div><h3>${t('set.rpe')}</h3><div class="mut">${t('set.rpeHint')}</div></div><button class="chip ${db().settings.rpeLogging===true?'on':''}" data-act="toggleRpeSetting" aria-pressed="${db().settings.rpeLogging===true}">${db().settings.rpeLogging===true?t('on'):t('off')}</button></div></div>
+    <div class="grouped-row" id="coachCard"><div class="between"><div><h3>${t('cn.setting')}</h3><div class="mut">${t('cn.settingHint')}</div></div><button class="chip ${db().settings.coachNotes!==false?'on':''}" data-act="cnSetting" aria-pressed="${db().settings.coachNotes!==false}">${db().settings.coachNotes!==false?t('on'):t('off')}</button></div></div>
     <div class="grouped-row" id="warmupCard"><div class="between"><div><h3>${t('set.warmup')}</h3><div class="mut">${t('set.warmupHint')}</div></div><button class="chip ${db().settings.showWarmup!==false?'on':''}" data-act="toggleWarmupSetting" aria-pressed="${db().settings.showWarmup!==false}">${db().settings.showWarmup!==false?t('on'):t('off')}</button></div></div>`+alertCard()+`</div>`;
   const look=langCard()+fsCard()+Appearance.card()+units;
   const data=`<div class="card"><div class="mut">${on?t('set.dataSynced',{email:esc(Sync.a.email||'')}):t('set.dataLocal')}</div>
@@ -259,9 +261,9 @@ settings(p){
     </div>`;
   if(sec==='customize')return look;
   if(sec==='workout')return work;
-  if(sec==='account')return acct;
+  if(sec==='account')return acct+aihSettingsHTML();
   if(sec==='devices'&&WATCH_ENABLED)return watch;
-  if(sec==='data')return S('data',t('sec.data'),data)+S('about',t('sec.about'),about)+errorLogCard();
+  if(sec==='data')return S('data',t('sec.data'),data)+aihSettingsHTML()+S('about',t('sec.about'),about)+errorLogCard();
   // v50: Rate / Share My Bench Pad (tester suggestions), button only: nothing asks for a rating on its own
   const share=`<button type="button" class="card plain hrow setsec" id="setRate" data-act="rateApp"><div class="between"><div class="grow"><h3>★ ${t('set.rate')}</h3><div class="mut">${t('set.rateHint')}</div></div><span class="chev" aria-hidden="true">›</span></div></button>
     <button type="button" class="card plain hrow setsec" id="setManageSub" data-act="manageSub"><div class="between"><div class="grow"><h3>${t('set.manageSub')}</h3><div class="mut">${t('set.manageSubHint')}</div></div><span class="chev" aria-hidden="true">›</span></div></button>
@@ -285,10 +287,10 @@ VIEWS.planChat=()=>{
  const c=pcState(),pre=aiPrecheck(),hasUser=c.messages.some(m=>m.role==='user');
  const loading=c.busy==='chat'?'<div class="pc-msg pc-ai pc-loading" role="status" aria-label="'+tA('pc.thinking')+'">'+aiDots('sm')+'</div>':'';
  return '<div class="pc">'+
-  '<div class="pc-top"><span class="pc-coach"><span class="pc-dot" aria-hidden="true"></span>'+esc(t('pc.coach'))+'</span><span class="pc-tools">'+(c.messages.length?'<button type="button" class="linkbtn pc-subtle" data-act="pcReset">'+esc(t('wiz.startOver'))+'</button>':'')+AIReport.btn('planChat')+'</span></div>'+
+  '<div class="pc-top"><span class="pc-coach"><span class="pc-dot" aria-hidden="true"></span>'+esc(t('pc.coach'))+'</span><span class="pc-tools">'+aihTools('plan',c)+(c.messages.length?'<button type="button" class="linkbtn pc-subtle" data-act="pcReset">'+esc(t('wiz.startOver'))+'</button>':'')+AIReport.btn('planChat')+'</span></div>'+
   '<div class="pc-log" id="pcLog" role="log" aria-live="polite" aria-label="'+tA('pc.title')+'">'+
-   '<div class="pc-msg pc-ai" dir="auto">'+esc(t('pc.welcome'))+'</div>'+
-   c.messages.map(m=>'<div class="pc-msg '+(m.role==='user'?'pc-user':'pc-ai')+'" dir="auto">'+esc(m.content)+'</div>').join('')+
+   '<div class="pc-msg pc-ai" dir="auto">'+esc(t('pc.welcome'))+'</div>'+aihNotice('plan',c)+
+   c.messages.map(m=>'<div class="pc-msg '+(m.role==='user'?'pc-user':'pc-ai')+'" dir="auto">'+esc(aihContent(m))+'</div>'+(m.role==='assistant'?'<p class="cn-disclaimer pc-disclaimer">'+esc(AS_DISCLAIMER)+'</p>':'')).join('')+
    loading+
    (c.error?'<div class="pc-error warn-txt" role="alert">'+esc(c.error)+'</div>':'')+
    (!c.error&&pre?'<div class="pc-error warn-txt">'+esc(pcError(pre))+'</div>':'')+
@@ -297,7 +299,7 @@ VIEWS.planChat=()=>{
   '<div class="pc-bottom">'+
    '<div class="pc-quota" id="pcQuota">'+pcQuotaHTML(c)+'</div>'+
    (c.plan&&!c.busy&&c.planCurrent?'<button type="button" class="btn full pc-view" data-act="pcView">'+esc(t('pb.preview'))+'</button>':'')+
-   (c.ready||hasUser?'<button type="button" class="btn acc full pc-build'+(c.busy==='build'?' busy':'')+'" data-act="pcBuild"'+(c.busy||(pcQuota(c)&&pcQuota(c).build.remaining<=0)?' disabled':'')+(c.busy==='build'?' aria-busy="true" aria-label="'+tA('wiz.building')+'">'+aiDots('sm'):'>'+esc(t('pc.build')))+'</button>':'')+
+   ((c.ready||hasUser)&&!asChatHealth(c.messages)?'<button type="button" class="btn acc full pc-build'+(c.busy==='build'?' busy':'')+'" data-act="pcBuild"'+(c.busy||(pcQuota(c)&&pcQuota(c).build.remaining<=0)?' disabled':'')+(c.busy==='build'?' aria-busy="true" aria-label="'+tA('wiz.building')+'">'+aiDots('sm'):'>'+esc(t('pc.build')))+'</button>':'')+
    '<form class="pc-compose" id="pcForm" autocomplete="off">'+
     '<textarea id="pcInput" rows="1" maxlength="1500" autocomplete="off" enterkeyhint="'+(kbMobile()?'enter':'send')+'" dir="auto" aria-label="'+tA('pc.placeholder')+'" placeholder="'+tA('pc.placeholder')+'">\n'+esc(c.text)+'</textarea>'+
     '<button type="submit" class="btn acc pc-send"'+(c.busy||(pcQuota(c)&&pcQuota(c).chat.remaining<=0)?' disabled':'')+'>'+esc(t('pc.send'))+'</button>'+
@@ -325,6 +327,7 @@ VIEWS.planChatPreview=()=>{
   (p.notes?'<div class="mut pc-plan-notes" dir="auto">'+esc(p.notes)+'</div>':'')+
   '<div class="daytabs pb-days mt3" role="tablist">'+tabs+'</div>'+list+
   '<div class="card pb-ai"><b>✨ '+esc(t('pc.edit'))+'</b>'+edit+(c.editError?'<div class="warn-txt mt2" role="alert">'+esc(c.editError)+'</div>':'')+'</div>'+
+  cnDisclaimer()+
   '<div class="pb-start"><button type="button" class="btn acc full" data-act="pcStart"'+(c.busy||A?' disabled':'')+'>'+esc(t('pc.start'))+'</button>'+
    '<button type="button" class="linkbtn" data-act="pcHand"'+(c.busy||A?' disabled':'')+'>✎ '+esc(t('pc.hand'))+'</button></div></div>';
 };
@@ -341,11 +344,11 @@ VIEWS.progressAi=()=>{
  }
  const undoBar=c.undoPlan&&!c.preview?'<div class="pgai-undo"><span>'+esc(t('pgai.applied'))+'</span><button type="button" class="btn sm" data-act="pgAiUndo">'+esc(t('pgai.undo'))+'</button></div>':'';
  return '<div class="pc">'+
-  '<div class="pc-top"><span class="pc-coach"><span class="pc-dot" aria-hidden="true"></span>'+esc(t('pgai.title'))+'</span><span class="pc-tools">'+(c.messages.length?'<button type="button" class="linkbtn pc-subtle" data-act="pgAiReset">'+esc(t('wiz.startOver'))+'</button>':'')+AIReport.btn('progressAi')+'</span></div>'+
+  '<div class="pc-top"><span class="pc-coach"><span class="pc-dot" aria-hidden="true"></span>'+esc(t('pgai.title'))+'</span><span class="pc-tools">'+aihTools('progress',c)+(c.messages.length?'<button type="button" class="linkbtn pc-subtle" data-act="pgAiReset">'+esc(t('wiz.startOver'))+'</button>':'')+AIReport.btn('progressAi')+'</span></div>'+
   '<div class="pgai-disc" role="note">'+esc(t('pgai.disclaimer'))+'</div>'+
   '<div class="pc-log" id="pcLog" role="log" aria-live="polite" aria-label="'+tA('pgai.title')+'">'+
-   '<div class="pc-msg pc-ai" dir="auto">'+esc(welcome)+'</div>'+
-   c.messages.map(m=>'<div class="pc-msg '+(m.role==='user'?'pc-user':'pc-ai')+'" dir="auto">'+esc(m.content)+'</div>').join('')+
+   '<div class="pc-msg pc-ai" dir="auto">'+esc(welcome)+'</div>'+aihNotice('progress',c)+
+   c.messages.map(m=>'<div class="pc-msg '+(m.role==='user'?'pc-user':'pc-ai')+'" dir="auto">'+esc(aihContent(m))+'</div>'+(m.role==='assistant'?'<p class="cn-disclaimer pc-disclaimer">'+esc(AS_DISCLAIMER)+'</p>':'')).join('')+
    loading+
    preview+
    undoBar+

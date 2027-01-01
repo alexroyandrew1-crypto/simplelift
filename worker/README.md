@@ -157,3 +157,15 @@ name = "EMAIL"
 ```
 
 The sending domain must be on Cloudflare DNS and onboarded for Email Sending. `MAIL_FROM` must be an address on that domain. On the Workers Free plan, Cloudflare only delivers to verified destination addresses; Workers Paid includes outbound sending. Gmail and Resend still work as before. Nothing here was deployed.
+
+## Saved AI chat history (migration 0015)
+
+`ai_chats`, `ai_messages`, and `ai_history_state` store private conversations per account. They are retained until the user deletes a chat, clears AI history, or deletes the account. `POST /auth/delete-account` removes them from D1 immediately. The app creates no separate backups of these chats; any database backup containing them must expire within 30 days (Cloudflare D1 Time Travel retains at most 30 days). AI reports keep their separate 90-day retention.
+
+- `GET /ai/chats?kind=plan|progress|coach&limit=30&cursor=...`: list the signed-in user's chats.
+- `GET /ai/chats/:id?before=...`: read one chat and its messages.
+- `DELETE /ai/chats/:id`: delete one chat.
+- `DELETE /ai/chats`: clear all of the user's AI chats.
+- `POST /ai/chats/:id/feedback {suggestionId,status}`: record `applied`, `dismissed`, or `given`.
+
+`POST /ai/plan-chat` and `POST /ai/progress-chat` save successful turns. The current client sends `history:true`, a `turnId`, and the returned `chatId` for later turns. Providers receive at most the last 8 messages (4,000 characters) for these requests, plus a bounded recap. `worker/src/ai-history.js` exports `saveCoachNote` and `loadAiMemory` for integrating post-workout coach notes as chats of kind `coach`.

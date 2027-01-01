@@ -242,12 +242,14 @@ async function main() {
   await page.evaluate(() => { const f = document.querySelector('[data-act="finish"]'); if (f) f.scrollIntoView({block: 'center'}); });
   await sleep(80);
   await clickStable(page, '[data-act="finish"]');
-  await page.waitForFunction(() => document.querySelector('#title') && document.querySelector('#title').textContent === 'Progress');
+  await page.waitForFunction(() => document.querySelector('#title') && ['Progress','Workout summary'].includes(document.querySelector('#title').textContent));
   const hist = await page.evaluate(() => {
     const w = Store.db.history[0];
     return { n: w.exercises.reduce((s, e) => s + e.sets.length, 0), bench: w.exercises[0].sets.map(s => s.w), row: w.exercises[1].sets.map(s => s.w) };
   });
   check(hist.n === 5 && hist.row.every(w => w === 105), 'history keeps every set, including the edited exercise: ' + JSON.stringify(hist));
+  await page.evaluate(() => { const d = document.querySelector('[data-act="cnDone"]'); if (d) d.click(); }); // Coach notes: Done leaves the summary for Progress
+  await new Promise(r => setTimeout(r, 200));
   const landing = await page.evaluate(() => ({
     bars: document.querySelectorAll('.bars').length,
     stats: document.querySelectorAll('.stat-card').length,

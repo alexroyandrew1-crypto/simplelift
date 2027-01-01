@@ -109,7 +109,7 @@ function trackPrefs(){const s=db().settings&&db().settings.track;return{days:s&&
 function saveTrack(next){db().settings.track={days:next.days.slice(),exercises:next.exercises.slice()};Store.save()}
 function exSeries(name){const key=String(name||'').toLowerCase(),rows=[];
   db().history.slice().sort((a,b)=>a.date-b.date).forEach(w=>(w.exercises||[]).forEach(e=>{
-    if(String(e.name||'').toLowerCase()!==key)return;
+    if(cnCanonKey(e.name)!==cnCanonKey(key))return;
     const sets=e.sets||[],top=sets.reduce((b,s)=>{const score=(+s.w||0)*(+s.r||0),bs=b?(+b.w||0)*(+b.r||0):-1;return score>bs?s:b},null);
     const hw=sets.reduce((b,s)=>(+s.w||0)>(+((b&&b.w))||0)?s:b,null); // v52: heaviest set of this session (weight PR)
     rows.push({date:w.date,started:w.started,day:w.dayName,w:+(top&&top.w)||0,r:+(top&&top.r)||0,sets:sets.length,units:w.units||U(),hw:hw&&+hw.w>0?+hw.w:0,hr:hw&&+hw.w>0?(+hw.r||0):0,notes:[...new Set(sets.map(setNote).filter(Boolean))],rpes:sets.map(rpeOf).filter(v=>v!=null)})}));
@@ -289,11 +289,13 @@ async function finishFlow(){const a=db().active;if(!a)return;
   if(v==='fill'){fillRemaining(a);finishWorkout()}else if(v==='ticked'||v==='close')finishWorkout()}
 function finishWorkout(){
   const a=db().active;if(!a)return;
+  const cnSnap=typeof cnSnapshot==='function'&&cnEnabled()?cnSnapshot(a):null; // Coach notes: planned vs done sets, before unfinished sets are dropped
   if(typeof Live!=='undefined')Live.finish();
   const exs=a.exercises.map(e=>({name:e.alt||e.name,...(e.alt?{base:e.name}:{}),oldId:e.alt?undefined:e.oldId,type:e.type,lower:e.lower,sets:e.sets.filter(s=>s.done).map(s=>{const o={w:+s.w||0,r:+s.r||0},n=setNote(s);if(n)o.note=n;const rp=rpeOf(s);if(rp!=null)o.rpe=rp;return o})})).filter(e=>e.sets.length);
-  if(exs.length)Store.addHistory({id:a.id,date:Date.now(),...(+a.started>0&&+a.started<=Date.now()?{started:+a.started}:{}),planId:a.planId,planName:a.planName,dayName:a.dayName,units:U(),minutes:Math.round((Date.now()-a.started)/6e4),exercises:exs});
+  if(exs.length)Store.addHistory({id:a.id,date:Date.now(),...(cnSnap?{_cnSnap:cnSnap}:{}),...(+a.started>0&&+a.started<=Date.now()?{started:+a.started}:{}),planId:a.planId,planName:a.planName,dayName:a.dayName,units:U(),minutes:Math.round((Date.now()-a.started)/6e4),exercises:exs});
   const p=Store.plan(a.planId);if(p){p.next=(a.dayIndex+1)%p.days.length;Store.upsertPlan(p)}
-  endSession();stack=[];toast(exs.length?t('fin.saved'):t('fin.closed'));route={v:'history',p:{}};afterNav()}
+  endSession();stack=[];if(exs.length&&cnSnap&&typeof cnPrepare==='function'){cnPrepare(a.id);stack=[];route={v:'summary',p:{id:a.id}};afterNav();cnFlush();return}
+  route={v:'history',p:{}};afterNav()}
 async function wipeLocalAppData(){
   endSession();draft=null;
   try{if(typeof phWipeAll==='function')await phWipeAll()}catch(e){} // v52: clear the on-device progress photo cache (the account copy is removed by /auth/delete-account)

@@ -447,6 +447,7 @@ try{
  await page.evaluate(()=>document.activeElement&&document.activeElement.blur());await sleep(80);
  await page.click('.pc-build');
  await page.waitForFunction(()=>route.v==='planChatPreview',{timeout:5000});
+ await page.evaluate(()=>document.querySelector('[data-act="pcStart"]').scrollIntoView({block:'center'}));await sleep(100);
  await page.click('[data-act="pcStart"]');await sleep(100);
  await page.evaluate(()=>{stack=[{v:'plans',p:{}}];ACT.planChat();});await sleep(100);
  check(await page.evaluate(()=>route.v==='planChat'&&pcState().messages.length===0&&!document.querySelector('.pc-build')),'Chat with AI: after starting the built plan, reopening the chat shows no Build plan button');

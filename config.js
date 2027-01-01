@@ -1,6 +1,6 @@
 // My Bench Pad config.
 // Support email shown in Settings > Support (mailto link). Empty = hidden.
-const SUPPORT_EMAIL='simpleliftsupport@gmail.com';
+const SUPPORT_EMAIL='support@mybenchpad.com';
 // Shown in Settings > About. Bump together with the cache name in sw.js.
 const APP_VERSION='58';
 // Fallback rest (seconds) for exercises not in the library's per-exercise defaults.
