@@ -189,7 +189,10 @@ async function main() {
     check(after.alert === 'vib' && after.end === 'false,true', 'turning end sound off saves vibrate only explicitly (' + JSON.stringify(after) + ')');
     await t.page.reload({waitUntil: 'networkidle2'});
     await sleep(500); await t.page.evaluate(() => document.querySelector('#tabs button[data-tab="settings"]').click());
-    await t.page.waitForSelector('#setSec-workout'); await t.page.click('#setSec-workout'); await t.page.waitForSelector('#rtStart');
+    await t.page.waitForSelector('#setSec-workout');
+    // Settings re-renders when the watch list arrives, which can detach the row mid-click.
+    await t.page.evaluate(() => document.querySelector('#setSec-workout').click());
+    await t.page.waitForSelector('#rtStart');
     const again = await t.page.evaluate(() => [...document.querySelectorAll('#rtStart .chip,#rtEnd .chip')].map(x => x.getAttribute('aria-pressed')).join(','));
     check(again === 'false,false,false,true', 'those choices survive a reload (' + again + ')');
     await t.page.__ctx.close();
