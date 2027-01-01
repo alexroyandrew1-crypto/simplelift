@@ -13,6 +13,10 @@ for (const re of [/not a medical device/, /assume all risks, known and unknown/,
   ok(re.test(t), 'terms contain ' + re);
 ok(!/If we offer Friends/.test(t), 'terms describe Friends as a live feature');
 ok(/Cloudflare D1/.test(t) && /encrypts/.test(t), 'terms describe progress-photo storage as Cloudflare D1 encryption at rest');
+ok(/Workout plans, exercise, weight and rep suggestions, and coach notes produced by AI/.test(t) && /general fitness information/.test(t) && /not medical, physiotherapy or nutrition advice/.test(t), 'terms say AI plans, suggestions and coach notes are general fitness information, not medical advice');
+ok(/may be inaccurate/.test(t) && /choosing loads within your ability/.test(t), 'terms say AI suggestions may be inaccurate and the user chooses loads within their ability');
+ok(/stop and consult a qualified professional/.test(t) && /injury or a medical condition/.test(t), 'terms tell the user to stop and consult a professional for pain, injury or a medical condition');
+ok(/section 4/.test(t) && /section 12/.test(t) && /assumption of risk in section 4/.test(t) && /limitation of liability in section 12/.test(t), 'AI clause ties into assumption of risk and limitation of liability instead of restating them');
 const h = (await get('/health')).t; ok(/pregnant/.test(h) && /physician/.test(h) && /Stop exercising immediately/.test(h) && /9-8-8/.test(h) && /not a mental health service/.test(h), 'health: physician, pregnancy, stop, mental health');
 ok(!/provided free|Simple Lift is free|My Bench Pad is free/.test(t), 'terms no longer say the app is free');
 const pr = (await get('/privacy')).t; ok(/does not store or log it/.test(pr) && /simpleliftsupport@gmail\.com/.test(pr) && !/alexroyandrew1@gmail/.test(pr), 'privacy kept, support contact');
@@ -25,6 +29,7 @@ ok(/Cloudflare D1/.test(pr) && /encrypts D1/.test(pr) && !/encrypted in transit 
 ok(/does not read heart rate/.test(pr), 'privacy still says the Galaxy Watch app does not read heart rate');
 ok(/do not have a password/.test(pr) && /type DELETE/.test(pr), 'privacy explains deletion for Google-only accounts');
 const app = fs.readFileSync(appLegalPath(), 'utf8'); const L = JSON.parse(app.slice(app.indexOf('{'), app.lastIndexOf('}') + 1));
+ok(L.docs.terms.includes('Workout plans, exercise, weight and rep suggestions, and coach notes produced by AI') && L.docs.terms.includes('assumption of risk in section 4') && L.docs.terms.includes('limitation of liability in section 12'), 'in-app terms include the same AI-suggestions clause');
 for (const [name, page] of [['/privacy', pr], ['/terms', t]]) {
   ok(!/free app|free workout|completely free|free to use|provided free|Simple Lift is free|My Bench Pad is free|no cost/i.test(page), name + ': no free-app wording');
   ok(/paid subscription/.test(page) && /free trial/i.test(page), name + ': paid subscription and free trial');
@@ -44,21 +49,20 @@ ok(/does <strong>not<\/strong> cancel a Google Play subscription/.test(del), 'de
 const wearManifest = fs.readFileSync(path.join(dir, '..', '..', 'wear/app/src/main/AndroidManifest.xml'), 'utf8');
 ok(!/BODY_SENSORS/.test(wearManifest), 'Wear manifest no longer declares BODY_SENSORS');
 ok(!fs.existsSync(path.join(dir, '..', '..', 'wear/app/src/main/kotlin/app/simplelift/wear/data/HeartRate.kt')), 'Wear HeartRate.kt is gone');
-ok(t.includes(L.docs.terms.slice(0, 300)) && pr.includes(L.docs.privacy.slice(0, 200)), 'Worker text matches the app');
+ok(t.includes(L.docs.terms) && pr.includes(L.docs.privacy), 'Worker text matches the app');
 ok(/at least 18 years old/.test(t) && !/13 years|guardian|age of majority/.test(t), 'terms: 18+ only, no 13+/guardian wording');
 ok(/aged 18 and over/.test(pr) && !/under 13/.test(pr), 'privacy: 18+ only');
 ok(/only for adults aged 18 and over/.test(h), 'health: 18+ only');
 const i18n = fs.readFileSync(path.join(dir, '..', '..', 'i18n.js'), 'utf8');
 ok(/lg\.age": "I confirm I am 18 or older\."/.test(i18n) && /lg\.agree": "[^"]*confirm I am healthy enough to exercise or have my doctor's approval/.test(i18n) && /lg\.riskLine": "Exercise can cause injury/.test(i18n), 'onboarding: separate 18+ checkbox, terms checkbox confirms health; bold risk line present');
-const FORMER = 'My Bench Pad (formerly Simple Lift)';
-const withoutFormer = s => String(s).split(FORMER).join('');
 ok(L.v === '2026-12-28', 'legal version stays 2026-12-28');
-ok(L.docs.terms.includes(FORMER) && L.docs.privacy.includes(FORMER), 'in-app terms and privacy name My Bench Pad (formerly Simple Lift)');
-ok(t.includes(FORMER) && pr.includes(FORMER), 'Worker /terms and /privacy name My Bench Pad (formerly Simple Lift)');
-ok(staticPrivacy.includes(FORMER), 'static privacy.html names My Bench Pad (formerly Simple Lift)');
+ok(/My Bench Pad/.test(L.docs.terms) && /My Bench Pad/.test(L.docs.privacy), 'in-app terms and privacy name My Bench Pad');
+ok(/My Bench Pad/.test(t) && /My Bench Pad/.test(pr), 'Worker /terms and /privacy name My Bench Pad');
+ok(/My Bench Pad/.test(staticPrivacy), 'static privacy.html names My Bench Pad');
 ok(/My Bench Pad/.test(h) && /My Bench Pad/.test(del), 'health disclaimer and delete.html use My Bench Pad');
 for (const [name, page] of [['terms', L.docs.terms], ['privacy', L.docs.privacy], ['health', L.docs.health], ['/terms', t], ['/privacy', pr], ['/health', h], ['privacy.html', staticPrivacy], ['delete.html', del]]) {
-  ok(!/Simple Lift/.test(withoutFormer(page)), name + ': product name is My Bench Pad except the formerly line');
+  ok(!/formerly Simple Lift/i.test(page), name + ': no formerly Simple Lift line');
+  ok(!/Simple Lift/.test(page), name + ': no Simple Lift in user-facing legal text');
   ok(!/®/.test(page), name + ': no registered-trademark mark');
 }
 ok(/simpleliftsupport@gmail\.com/.test(L.docs.privacy) && /simpleliftsupport@gmail\.com/.test(del), 'support email is unchanged');
