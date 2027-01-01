@@ -324,9 +324,10 @@ VIEWS.planChatPreview=()=>{
  else edit='<div class="pb-ai-row"><input id="pcEditInput" type="text" maxlength="300" autocomplete="off" enterkeyhint="send" aria-label="'+tA('pc.edit')+'" placeholder="'+tA('pc.editPh')+'" value="'+esc(c.editText)+'"><button type="button" class="btn acc" data-act="pcEdit">'+esc(t('pc.send'))+'</button></div>';
  return '<div class="pb"><div class="between"><div class="acc-txt pb-kicker">💬 '+esc(t('pc.title'))+'</div>'+AIReport.btn('planChatPreview')+'</div>'+
   '<h2 class="pb-h" dir="auto">'+esc(p.name)+'</h2>'+
-  (p.notes?'<div class="mut pc-plan-notes" dir="auto">'+esc(p.notes)+'</div>':'')+cnDisclaimer()+
+  (p.notes?'<div class="mut pc-plan-notes" dir="auto">'+esc(p.notes)+'</div>':'')+
   '<div class="daytabs pb-days mt3" role="tablist">'+tabs+'</div>'+list+
   '<div class="card pb-ai"><b>✨ '+esc(t('pc.edit'))+'</b>'+edit+(c.editError?'<div class="warn-txt mt2" role="alert">'+esc(c.editError)+'</div>':'')+'</div>'+
+  cnDisclaimer()+
   '<div class="pb-start"><button type="button" class="btn acc full" data-act="pcStart"'+(c.busy||A?' disabled':'')+'>'+esc(t('pc.start'))+'</button>'+
    '<button type="button" class="linkbtn" data-act="pcHand"'+(c.busy||A?' disabled':'')+'>✎ '+esc(t('pc.hand'))+'</button></div></div>';
 };
