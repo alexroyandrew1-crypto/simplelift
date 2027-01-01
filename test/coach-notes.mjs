@@ -21,22 +21,7 @@ const server = http.createServer((req,res)=>{
 let failed=0;
 const check=(c,m)=>{if(!c){failed++;console.error('FAIL:',m);}else console.log('ok:',m);};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const PPL_PATH=process.env.PPL_PLAN||'/workspace/marketing-ppl-work/alex-ppl-plan.json';
-const PPL=fs.existsSync(PPL_PATH)?JSON.parse(fs.readFileSync(PPL_PATH,'utf8')):{
-  name:'Advanced PPL',
-  days:[
-    {id:'pushA',name:'Push A',exercises:[
-      {id:'e1',name:'Barbell Bench Press',sets:4,repMin:8,repMax:8,weight:155,rest:150},
-      {id:'e2',name:'Incline Dumbbell Press',sets:3,repMin:8,repMax:10,weight:55,rest:120},
-      {id:'e3',name:'Cable Flyes',sets:3,repMin:10,repMax:12,weight:30,rest:90},
-      {id:'e4',name:'Barbell Overhead Press',sets:3,repMin:6,repMax:8,weight:95,rest:150},
-      {id:'e5',name:'Dumbbell Lateral Raise',sets:4,repMin:10,repMax:12,weight:20,rest:60}
-    ]},
-    {id:'pullA',name:'Pull A',exercises:[
-      {id:'e6',name:'Dumbbell Row',sets:3,repMin:8,repMax:10,weight:70,rest:120}
-    ]}
-  ]
-};
+const PPL=JSON.parse(fs.readFileSync(process.env.PPL_PLAN||new URL('./fixtures-coach-ppl-plan.json',import.meta.url),'utf8'));
 
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await puppeteer.launch({executablePath:chromePath(),headless:'new',userDataDir:fs.mkdtempSync(path.join(os.tmpdir(),'sl-coach-')),args:['--no-sandbox','--disable-dev-shm-usage','--disable-gpu']});
@@ -177,9 +162,8 @@ try{
  // offline queue: finish another workout offline, then come back online
  await page.evaluate(()=>{window.__offline=true;
    const plan=Store.plan('p1'),i=plan.days.findIndex(d=>/^Push A/.test(d.name)),day=plan.days[i];
-   const ex=day.exercises[1];
    db().active={id:'today2',planId:'p1',planName:plan.name,dayIndex:i,dayName:day.name,started:Date.now()-50*60e3,focus:0,checkMode:'set',rev:0,order:[0],
-     exercises:[{id:ex.id,name:ex.name,repMin:ex.repMin,repMax:ex.repMax,sets:Array.from({length:ex.sets},()=>({w:50,r:ex.repMax,done:true}))}]};
+     exercises:[{id:day.exercises[1].id,name:day.exercises[1].name,repMin:10,repMax:12,sets:[{w:55,r:12,done:true}]}]};
    Store.save();finishWorkout();});
  await sleep(1200);
  let n2=await page.evaluate(()=>({v:route.v,st:cnNote('today2')&&cnNote('today2').status,txt:document.querySelector('#cnCard')?.innerText}));

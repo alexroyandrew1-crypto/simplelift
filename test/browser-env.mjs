@@ -52,3 +52,10 @@ export function pipeFile(file, res, { watch = true } = {}) {
   }
   fs.createReadStream(file).pipe(res);
 }
+
+// Windows contrast themes turn on forced-colors in headless Chrome and flatten every colour assertion.
+// Every test that imports this file gets the flag, so colour tests give the same result on any machine.
+import { createRequire } from 'node:module';
+const pptr = createRequire(import.meta.url)('puppeteer-core');
+const launch = pptr.launch.bind(pptr);
+pptr.launch = (o = {}) => launch({ ...o, args: [...(o.args || []), '--disable-features=ForcedColors'] });

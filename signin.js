@@ -99,7 +99,7 @@ const SignIn = (() => {
     return new Promise((res, rej) => {
       if (window.google && google.accounts && google.accounts.id) return res();
       const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
-      s.onload = () => res(); s.onerror = () => rej(new Error('gis')); document.head.appendChild(s);
+      s.onload = () => window.google ? res() : rej(new Error('gis')); s.onerror = () => rej(new Error('gis')); document.head.appendChild(s);
     });
   }
   async function mountGis() {
