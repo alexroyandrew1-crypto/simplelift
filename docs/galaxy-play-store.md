@@ -34,7 +34,7 @@ Answer from what the apps actually transmit. Accelerometer samples are not decla
 | --- | --- |
 | Does the app collect or share any of the required user data types? | Yes. Only if the person creates a My Bench Pad account or uses AI plan features. The watch can be used with an account. |
 | Is all of the user data collected by your app encrypted in transit? | Yes. The app talks to the My Bench Pad server over HTTPS. |
-| Do you provide a way for users to request that their data be deleted? | Yes. In the app: Settings → Account & sync → Delete account. On the web: `https://alexroyandrew1-crypto.github.io/simplelift/delete.html`. Email `simpleliftsupport@gmail.com` from the account address if they cannot sign in. |
+| Do you provide a way for users to request that their data be deleted? | Yes. In the app: Settings → Account & sync → Delete account. On the web: `https://alexroyandrew1-crypto.github.io/simplelift/delete.html`. Email `support@mybenchpad.com` from the account address if they cannot sign in. |
 
 Data types to declare, for account holders:
 
