@@ -9,7 +9,7 @@ const get = async p => { const r = await W.fetch(new Request('https://a' + p), e
 for (const [p, re] of [['/terms', /Terms of Use/], ['/health', /Health &amp; Safety Disclaimer/], ['/privacy', /Privacy Policy/]]) {
   const r = await get(p); ok(r.s === 200 && re.test(r.t) && /text\/html/.test(r.h.get('Content-Type')) && /default-src 'none'/.test(r.h.get('Content-Security-Policy')), p + ' served as HTML with strict CSP'); }
 const t = (await get('/terms')).t;
-for (const re of [/not a medical device/, /assume all risks, known and unknown/, /death/, /release, waive and forever discharge/, /"as is"/, /maximum extent permitted by law/, /indemnify/, /18 years old/, /British Columbia/, /non-refundable/, /xAI/, /Garmin/, /support@mybenchpad\.com/, /Version 2026-12-28/, /mental health/i, /9-8-8/, /CAD \$50/, /shared by other users/, /continue to apply/, /discontinue/i, /does not cancel your subscription|does <strong>not<\/strong> cancel|Deleting your My Bench Pad account or uninstalling the App does not cancel/, /Google Play/, /Friends/, /personal, non-exclusive, non-transferable/, /survive|continue to apply/, /Events beyond our control/, /pre-existing/, /rate-capped/, /do not guarantee that the App or any feature will be available/, /handled under Google Play's refund policy/])
+for (const re of [/not a medical device/, /assume all risks, known and unknown/, /death/, /release, waive and forever discharge/, /"as is"/, /maximum extent permitted by law/, /indemnify/, /18 years old/, /British Columbia/, /non-refundable/, /xAI/, /Garmin/, /support@mybenchpad\.com/, /Version 2027-01-01/, /mental health/i, /9-8-8/, /CAD \$50/, /shared by other users/, /continue to apply/, /discontinue/i, /does not cancel your subscription|does <strong>not<\/strong> cancel|Deleting your My Bench Pad account or uninstalling the App does not cancel/, /Google Play/, /Friends/, /personal, non-exclusive, non-transferable/, /survive|continue to apply/, /Events beyond our control/, /pre-existing/, /rate-capped/, /do not guarantee that the App or any feature will be available/, /handled under Google Play's refund policy/])
   ok(re.test(t), 'terms contain ' + re);
 ok(!/If we offer Friends/.test(t), 'terms describe Friends as a live feature');
 ok(/Cloudflare D1/.test(t) && /encrypts/.test(t), 'terms describe progress-photo storage as Cloudflare D1 encryption at rest');
@@ -21,7 +21,10 @@ const h = (await get('/health')).t; ok(/pregnant/.test(h) && /physician/.test(h)
 ok(!/provided free|Simple Lift is free|My Bench Pad is free/.test(t), 'terms no longer say the app is free');
 const pr = (await get('/privacy')).t; ok(/does not store or log it/.test(pr) && /support@mybenchpad\.com/.test(pr) && !/simpleliftsupport@gmail\.com/.test(pr) && !/alexroyandrew1@gmail/.test(pr), 'privacy kept, support contact');
 ok(/Cloudflare \(Workers AI\)/.test(pr) && /does <strong>not<\/strong> cancel|does not cancel a Google Play subscription/.test(pr) && /Shared plan links/.test(pr) && !/is free/.test(pr), 'privacy: AI providers, subscription note, shared links, not free');
-ok(/Version 2026-12-28/.test(pr) && /December 28, 2026/.test(pr), 'privacy version date is 2026-12-28');
+ok(/Version 2027-01-01/.test(pr) && /January 1, 2027/.test(pr), 'privacy version date is 2027-01-01');
+ok(/Saved AI chats/.test(pr) && /coach chats/.test(pr) && /Clear AI history/.test(pr) && /Time Travel/.test(pr), 'privacy discloses saved AI chats, coach reviews, clearing history, and D1 Time Travel');
+ok(/does not share them with friends/.test(pr) && /not repeat itself/.test(pr), 'privacy says saved chats stay private and help the AI avoid repeating itself');
+ok(/saved AI chats and cached post-workout reviews/.test(pr), 'privacy says account deletion removes saved AI chats and cached reviews');
 ok(/Continue with Google/.test(pr) && /Google receives/.test(pr) && !/If we add "Continue with Google"/.test(pr), 'privacy describes Google Sign-In as live');
 ok(/<h2>Friends<\/h2>/.test(pr) && /time-zone offset/.test(pr) && /display name/.test(pr) && /friend code/.test(pr) && !/Friends \(if offered\)/.test(pr) && !/before Friends launches/.test(pr), 'privacy describes live Friends data, including time-zone offset');
 ok(/6,000 characters/.test(pr) && /90 days/.test(pr) && /AI content/.test(pr), 'privacy discloses stored AI reports and a 90-day retention period');
@@ -55,7 +58,8 @@ ok(/aged 18 and over/.test(pr) && !/under 13/.test(pr), 'privacy: 18+ only');
 ok(/only for adults aged 18 and over/.test(h), 'health: 18+ only');
 const i18n = fs.readFileSync(path.join(dir, '..', '..', 'i18n.js'), 'utf8');
 ok(/lg\.age": "I confirm I am 18 or older\."/.test(i18n) && /lg\.agree": "[^"]*confirm I am healthy enough to exercise or have my doctor's approval/.test(i18n) && /lg\.riskLine": "Exercise can cause injury/.test(i18n), 'onboarding: separate 18+ checkbox, terms checkbox confirms health; bold risk line present');
-ok(L.v === '2026-12-28', 'legal version stays 2026-12-28');
+ok(L.v === '2027-01-01', 'legal version is 2027-01-01');
+ok(/Saved AI chats/.test(L.docs.privacy) && /Clear AI history/.test(del), 'in-app privacy and delete.html disclose saved AI chats');
 ok(/My Bench Pad/.test(L.docs.terms) && /My Bench Pad/.test(L.docs.privacy), 'in-app terms and privacy name My Bench Pad');
 ok(/My Bench Pad/.test(t) && /My Bench Pad/.test(pr), 'Worker /terms and /privacy name My Bench Pad');
 ok(/My Bench Pad/.test(staticPrivacy), 'static privacy.html names My Bench Pad');
