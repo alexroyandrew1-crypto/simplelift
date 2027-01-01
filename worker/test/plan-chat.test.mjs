@@ -211,7 +211,7 @@ console.log('multi-answer known tracking & no re-asking');
   const bigMsg =
     'I want to build muscle. I have been lifting for about 5 years so I am advanced. ' +
     'I can lift 4 days a week for 60 minutes per session at a full gym. ' +
-    'I like an Upper / Lower split and want to focus on chest and arms, and avoid heavy barbell squats because of a bad knee.';
+    'I like an Upper / Lower split and want to focus on chest and arms, and avoid heavy barbell squats because I prefer machines for squats.';
   const multiConv = [
     { role: 'assistant', content: 'Hi! Tell me about your goals and schedule.' },
     { role: 'user', content: bigMsg },
@@ -226,7 +226,7 @@ console.log('multi-answer known tracking & no re-asking');
         sessionLength: '60 min',
         equipment: 'Full gym',
         split: 'Upper / Lower',
-        focusOrAvoid: 'Focus on chest and arms; avoid heavy barbell squats (bad knee)',
+        focusOrAvoid: 'Focus on chest and arms; avoid heavy barbell squats (prefers machines)',
       },
       reply: 'Got it: 4-day Upper/Lower muscle plan, 60 min at a full gym, emphasizing chest and arms while skipping heavy barbell squats. Tap Build plan whenever you are ready.',
       ready: true,

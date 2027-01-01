@@ -26,7 +26,7 @@ import { workersAiOn, providerMode, cfRun, coercePlan, parseJsonLoose, checkPlan
 import { googleVerify } from './play-billing.js';
 import { createShare, readShare, sharePage, assetLinks } from './plan-share.js';
 import { saveReport } from './ai-report.js';
-import { beginAiHistory, saveAiTurn, historyKnown, withAiMemory, aiHistoryRoutes, deleteUserAiHistory } from './ai-history.js';
+import { beginAiHistory, saveAiTurn, historyKnown, withAiMemory, aiHistoryRoutes, deleteUserAiHistory, loadAiMemory, saveCoachNote } from './ai-history.js';
 import { LIVE_MAX_BODY, validateSnap, saveSnap, readSnap, readCheckMode, readAutoDetect, normMode, serverNow } from './live-routes.js';
 import { watchPlanRoutes, activeDayExact } from './watch-plans.js';
 import { verifyGoogleIdToken, googleClientIds } from './google-signin.js';
@@ -612,6 +612,26 @@ async function aiCallInner(req, env, kind, historyBox) {
 }
 
 // ---- AI post-workout review (Coach notes) ----
+// Save a finished review as a private 'coach' chat in the account's AI history. Never fails the review.
+async function rememberCoachReview(env, userId, input, review) {
+  try {
+    if (!review || review.safety) return;
+    const lines = [];
+    for (const c of review.compliments || []) if (c) lines.push(String(c));
+    for (const h of review.highlights || []) if (h && h.text) lines.push(String(h.text));
+    const suggestions = [];
+    for (const s of review.suggestions || []) {
+      if (!s) continue;
+      if (s.type === 'weight') suggestions.push(`${s.exercise}: ${s.from} to ${s.to} ${input.units || ''}`.trim() + (s.reason ? '. ' + s.reason : ''));
+      else if (s.type === 'tip' && s.text) suggestions.push(String(s.text));
+    }
+    for (const m of review.merges || []) if (m && m.keep && m.merge) suggestions.push(`Combine ${m.merge} into ${m.keep}`);
+    const day = input.workout && input.workout.day ? String(input.workout.day).slice(0, 60) : '';
+    const content = lines.join('\n').trim();
+    if (!content) return;
+    await saveCoachNote(env, userId, { title: day ? 'Workout review: ' + day : 'Workout review', content, suggestions });
+  } catch (e) { /* history table missing or write failed: the review itself is unaffected */ }
+}
 // One successful review uses 1 of the 25 daily chat messages; failures are refunded. One cached review per
 // workout (ai_review_cache, migration 0014), so reopening or retrying the same workout never charges again.
 let reviewTableReady = false;
@@ -668,11 +688,15 @@ async function workoutReview(req, env) {
     throw new HttpError(429, 'Daily AI limit reached', 'limit', { remaining: 0, limitType: 'global', resetsAt: resetsAt(), quota: await planChatQuota(env, a.userId) });
   }
   let ok = false;
-  const msgs = reviewMessages(input);
+  // Saved AI chats: give the coach this account's memory so it does not repeat earlier suggestions.
+  let reviewMemory = null;
+  try { reviewMemory = (await loadAiMemory(env, a.userId)).memory; } catch (e) { reviewMemory = null; }
+  const msgs = reviewMessages(input, reviewMemory);
   const done = async (parsed, model, provider) => {
     const review = checkReview(parsed, input);
     ok = true;
     try { await env.DB.prepare('INSERT OR REPLACE INTO ai_review_cache(user_id,workout_id,result,created) VALUES(?,?,?,?)').bind(a.userId, input.workoutId, JSON.stringify({ review, model, provider }), now()).run(); } catch (e) { console.error('review cache write failed'); }
+    await rememberCoachReview(env, a.userId, input, review);
     return { review, model, provider, cached: false, remaining: Math.max(0, PLAN_CHAT_LIMITS.chat - u.count), quota: await planChatQuota(env, a.userId) };
   };
   try {

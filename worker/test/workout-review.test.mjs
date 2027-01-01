@@ -197,5 +197,32 @@ console.log('AI safety guardrails');
   ok(merged.aiSafetyAt === 123, 'sync keeps the chat safety timestamp');
 }
 
+console.log('coach reviews saved in AI history');
+{
+  const hu = mkUser();
+  cfSeen = []; cfQueue = [{ response: JSON.stringify(good), usage }];
+  let r = await call('/ai/workout-review', hu.tok, reqBody('hist1'));
+  ok(r.s === 200 && r.j.review && !r.j.cached, 'first review generated');
+  const chats = sdb.exec("SELECT kind,title FROM ai_chats WHERE user_id='" + hu.id + "'");
+  const rows = chats[0] ? chats[0].values : [];
+  ok(rows.length === 1 && rows[0][0] === 'coach' && /Push A/.test(rows[0][1]), 'review saved as a coach chat in AI history: ' + JSON.stringify(rows));
+  const list = await call('/ai/chats', hu.tok, null, base, 'GET');
+  ok(list.s === 200 && JSON.stringify(list.j).includes('coach'), 'coach chat appears in the history list');
+  cfSeen = [];
+  r = await call('/ai/workout-review', hu.tok, reqBody('hist1'));
+  ok(r.s === 200 && r.j.cached === true && cfSeen.length === 0, 'reopening the same workout uses the cache');
+  ok(sdb.exec("SELECT count(*) FROM ai_chats WHERE user_id='" + hu.id + "'")[0].values[0][0] === 1, 'cached review is not saved twice');
+  cfSeen = []; cfQueue = [{ response: JSON.stringify(good), usage }];
+  r = await call('/ai/workout-review', hu.tok, reqBody('hist2'));
+  const sent = cfSeen[0] && JSON.parse(cfSeen[0].req.messages[1].content);
+  ok(r.s === 200 && sent && sent.memory && JSON.stringify(sent.memory).includes('Great bench work'), 'next review gets the account memory with the earlier coach note');
+  ok(cfSeen[0] && /do not repeat/i.test(cfSeen[0].req.messages[0].content), 'review prompt tells the coach not to repeat earlier suggestions');
+  const other = mkUser();
+  cfSeen = []; cfQueue = [{ response: JSON.stringify(good), usage }];
+  await call('/ai/workout-review', other.tok, reqBody('hist3'));
+  const sent2 = cfSeen[0] && JSON.parse(cfSeen[0].req.messages[1].content);
+  ok(sent2 && !sent2.memory, 'another account gets no memory from this one');
+}
+
 console.log(n + ' checks, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
