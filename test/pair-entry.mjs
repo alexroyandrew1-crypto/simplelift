@@ -21,6 +21,27 @@ function check(cond, msg) {
   else console.log('ok:', msg);
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// Settings re-renders when the watch list returns, which can replace the pair button mid-click.
+async function clickStable(page, sel) {
+  const deadline = Date.now() + 8000;
+  let last;
+  while (Date.now() < deadline) {
+    try {
+      await page.waitForSelector(sel, { visible: true, timeout: 2000 });
+      const handle = await page.$(sel);
+      if (!handle) { await sleep(80); continue; }
+      const connected = await handle.evaluate(el => el.isConnected);
+      if (!connected) { await sleep(80); continue; }
+      await handle.click();
+      return;
+    } catch (e) {
+      last = e;
+      if (!/detached|not clickable|Execution context was destroyed|Node is/i.test(String(e && e.message || e))) throw e;
+    }
+    await sleep(80);
+  }
+  throw last || new Error('could not click ' + sel);
+}
 
 function serve(port) {
   const server = http.createServer((req, res) => {
@@ -72,9 +93,9 @@ async function openApp(browser, port) {
 }
 
 async function pick(page, id) {
-  await page.click('#back');
+  await clickStable(page, '#back');
   await page.waitForSelector('#pairPick');
-  await page.click('[data-act="pairType"][data-v="' + id + '"]');
+  await clickStable(page, '[data-act="pairType"][data-v="' + id + '"]');
   await sleep(150);
 }
 
@@ -87,14 +108,14 @@ async function main() {
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu']
   });
   const page = await openApp(browser, 8775);
-  await page.click('#tabs button[data-tab="settings"]');
+  await clickStable(page, '#tabs button[data-tab="settings"]');
   await page.waitForSelector('#setSec-devices');
-  await page.click('#setSec-devices');
+  await clickStable(page, '#setSec-devices');
   await page.waitForSelector('#watchCard [data-act="pair"]');
-  await page.click('#watchCard [data-act="pair"]');
+  await clickStable(page, '#watchCard [data-act="pair"]');
   await page.waitForSelector('#pairPick');
 
-  await page.click('[data-act="pairType"][data-v="samsung"]');
+  await clickStable(page, '[data-act="pairType"][data-v="samsung"]');
   await page.waitForSelector('#pairIn');
   const samsung = await page.evaluate(() => ({
     flow: !!document.getElementById('pairFlow'),
@@ -124,7 +145,7 @@ async function main() {
     link: (document.querySelector('[data-act="pairShowCode"]') || {}).textContent || ''
   }));
   check(!garmin.box && /enter code/i.test(garmin.link), 'Garmin stays on the lead with the fallback link: ' + garmin.link.trim());
-  await page.click('[data-act="pairShowCode"]');
+  await clickStable(page, '[data-act="pairShowCode"]');
   await page.waitForSelector('#pairIn');
   check(await page.evaluate(() => document.activeElement && document.activeElement.id) === 'pairIn', 'Garmin fallback focuses the code box');
 

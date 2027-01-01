@@ -852,6 +852,7 @@ I18N.add('id',{
 "lg.f1": "Catat setiap set dalam hitungan detik",
 "lg.f2": "Program yang cocok dengan gym kamu",
 "lg.f3": "Jam tangan dan AI, saat kamu mau",
+"lg.f3.nw": "Paket AI, saat kamu mau",
 "lg.review": "Tinjau ketentuan dan privasi",
 "lg.langPill": "{name} · ubah di Pengaturan",
 "lg.signupNote": "Dengan membuat akun, kamu menyetujui Ketentuan Penggunaan, Kebijakan Privasi, dan Penafian Kesehatan.",

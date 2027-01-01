@@ -262,6 +262,9 @@ export async function deleteFriendsData(env, id) {
     'DELETE FROM friend_profiles WHERE user_id=?']) {
     try { await run(env, sql, id); } catch (e) { if (!/no such table/i.test(String(e && e.message))) throw e; }
   }
+  // Reports filed about this user stay for review, without the deleted user id or display name.
+  try { await run(env, 'UPDATE friend_reports SET target=?, target_name=NULL WHERE target=?', 'deleted', id); }
+  catch (e) { if (!/no such table/i.test(String(e && e.message))) throw e; }
 }
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

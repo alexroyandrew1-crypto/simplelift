@@ -1182,6 +1182,7 @@ const D={en:{
 "lg.f1": "Log every set in seconds",
 "lg.f2": "Plans that fit your gym",
 "lg.f3": "Watch and AI, when you want them",
+"lg.f3.nw": "AI plans, when you want them",
 "lg.review": "Review terms and privacy",
 "lg.langPill": "{name} · change in Settings",
 "lg.signupNote": "By creating an account you agree to the Terms of Use, Privacy Policy and Health Disclaimer.",

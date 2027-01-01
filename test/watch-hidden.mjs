@@ -62,7 +62,8 @@ async function main() {
     await page.goto('http://127.0.0.1:' + PORT + '/?dev=1', {waitUntil: 'domcontentloaded'});
     await page.evaluate(() => { localStorage.clear(); localStorage.setItem('simplelift_lang', 'en'); localStorage.setItem('simplelift_lang_toast', 'en'); });
     await page.reload({waitUntil: 'domcontentloaded'}); await sleep(600);
-    check(await page.$$eval('.features li', l => l.length) === 2, 'welcome: two feature rows (the watch row is hidden)');
+    check(await page.$$eval('.features li', l => l.length) === 3, 'welcome: three feature rows, with the watch row replaced');
+    check(await page.$$eval('.features li b', l => l.map(x => x.textContent).join('|')) === 'Log every set in seconds|Plans that fit your gym|AI plans, when you want them', 'welcome: third row is AI, not a watch');
     await scan('welcome');
     await page.screenshot({path: path.join(ART, 'welcome.png')});
 
@@ -71,7 +72,8 @@ async function main() {
       localStorage.clear();
       localStorage.setItem('simplelift_terms', JSON.stringify({v: LEGAL.v, at: new Date().toISOString()}));
       localStorage.setItem('simplelift_lang', 'en'); localStorage.setItem('simplelift_lang_toast', 'en'); localStorage.setItem('simplelift_bgalert_asked', '1');
-      localStorage.setItem('simplelift_auth', JSON.stringify({token: 'tok', email: 'tester@example.test', verified: true, plan: 'free', lastSync: Date.now()}));
+      localStorage.setItem('simplelift_auth', JSON.stringify({token: 'tok', email: 'tester@example.test', verified: true, plan: 'paid', lastSync: Date.now()}));
+      localStorage.setItem('simplelift_sub_v1', JSON.stringify({state: 'active', checkedAt: Date.now()}));
       localStorage.setItem('simplelift_owner', 'tester@example.test');
       localStorage.setItem('simplelift_v1', JSON.stringify({version: 1, settings: {units: 'lb', unitsChosen: true}, plans: [plan], activePlanId: 'p1', history: hist, active: null, updatedAt: 1}));
     }, PLAN, HIST);
@@ -107,7 +109,7 @@ async function main() {
       await sleep(300); await scan('account card ' + (auth ? 'unverified' : 'signed out'));
     }
     for (const mode of ['up', 'in', 'verify', 'forgot']) { await page.evaluate(m => go('account', {mode: m}), mode); await sleep(250); await scan('account screen ' + mode); }
-    await page.evaluate(() => localStorage.setItem('simplelift_auth', JSON.stringify({token: 'tok', email: 'tester@example.test', verified: true, plan: 'free', lastSync: Date.now()})));
+    await page.evaluate(() => localStorage.setItem('simplelift_auth', JSON.stringify({token: 'tok', email: 'tester@example.test', verified: true, plan: 'paid', lastSync: Date.now()})));
 
     // Old watch routes are redirected to Settings
     for (const r of [['pair', {}], ['pair', {type: 'garmin'}], ['watch', {i: 0}], ['watchSettings', {}], ['settings', {sec: 'devices'}]]) {

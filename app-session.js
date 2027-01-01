@@ -150,7 +150,7 @@ function legalNotice(){const prev=legalAcc(),open=gate.open||!!prev;
     <img class="logo" src="bench-mark.png" width="80" height="80" alt="">
     <h2 id="gateTitle">${t('lg.hl').split('\n').map(esc).join('<br>')}</h2><p class="sub">${t('lg.sub')}</p></div>
     <div class="mid" aria-hidden="true"></div>
-    <div class="glass"><ul class="features">${[['log','lg.f1'],['plan','lg.f2'],...(WATCH_ENABLED?[['watch','lg.f3']]:[])].map(([k,s])=>`<li>${ico(k)}<b>${t(s)}</b></li>`).join('')}</ul>
+    <div class="glass"><ul class="features">${[['log','lg.f1'],['plan','lg.f2'],[WATCH_ENABLED?'watch':'plan', WATCH_ENABLED?'lg.f3':'lg.f3.nw']].map(([k,s])=>`<li>${ico(k)}<b>${t(s)}</b></li>`).join('')}</ul>
     ${prev?`<div class="note warn">${t('lg.changed')}</div>`:''}
     <details class="legalbox" id="legalBox"${open?' open':''}><summary><span>${t('lg.review')}</span><span class="chev" aria-hidden="true">›</span></summary>
     <p class="intro">${t('lg.intro')}</p>${legalLinks()}${I18N.lang()!=='en'?`<p class="ennote">${t('lg.enNote')}</p>`:''}</details>

@@ -15,7 +15,6 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import app.simplelift.wear.data.ApiClient
-import app.simplelift.wear.data.HeartRateMonitor
 import app.simplelift.wear.data.MotionFeed
 import app.simplelift.wear.data.TokenStore
 import app.simplelift.wear.data.WearBus
@@ -27,19 +26,15 @@ import app.simplelift.wear.data.StartNotice
 import app.simplelift.wear.ui.AppActions
 import app.simplelift.wear.ui.WatchApp
 import app.simplelift.wear.ui.WorkoutActions
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val store by lazy { TokenStore(this) }
-    private val heart by lazy { HeartRateMonitor(this) }
     private val motion by lazy { MotionFeed(this) }
     private val link by lazy { WearLink(this) }
     private val controller by lazy { WearController(store, ApiClient(), link) }
     private var frame by mutableIntStateOf(0)
-    private val sensorPermission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        if (controller.ui.screen == Screen.Workout) lifecycleScope.launch { heart.start() }
-    }
+    private val sensorPermission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -54,8 +49,6 @@ class MainActivity : ComponentActivity() {
         WearBus.drain()
         val preview = if (BuildConfig.DEBUG) intent.getStringExtra("preview") else null
         if (preview != null) controller.preview(preview)
-        val seeded = if (BuildConfig.DEBUG) intent.getIntExtra("bpm", 0) else 0
-        if (seeded > 0) controller.bpm(seeded)
         setContent {
             frame.let { }
             val ui = controller.ui
@@ -64,12 +57,6 @@ class MainActivity : ComponentActivity() {
         }
         handleLaunch(intent)
         lifecycleScope.launch { link.latestFromPhone()?.let { WearBus.post(it) } }
-        lifecycleScope.launch {
-            while (true) {
-                delay(1000)
-                controller.bpm(heart.bpm ?: controller.ui.bpm)
-            }
-        }
         lifecycleScope.launch { controller.start(WearController.modelName()) }
     }
 
@@ -155,18 +142,15 @@ class MainActivity : ComponentActivity() {
         }
         if (missing.isNotEmpty()) sensorPermission.launch(missing.toTypedArray())
         WorkoutService.start(this)
-        lifecycleScope.launch { heart.start() }
     }
 
     private fun endWorkout() {
         motion.stop()
-        lifecycleScope.launch { heart.stop() }
         WorkoutService.stop(this)
     }
 
     companion object {
         private val SENSOR_PERMS = buildList {
-            add(Manifest.permission.BODY_SENSORS)
             add(Manifest.permission.ACTIVITY_RECOGNITION)
             // Needed for the "Workout started on phone" fallback notice on Wear OS 4+.
             if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)

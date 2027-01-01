@@ -873,6 +873,7 @@ I18N.add('de',{
 "lg.f1": "Jeder Satz in Sekunden notiert",
 "lg.f2": "Pläne, die zu deinem Gym passen",
 "lg.f3": "Uhr und KI, wenn du sie willst",
+"lg.f3.nw": "KI-Pläne, wenn du sie willst",
 "lg.review": "Nutzungsbedingungen und Datenschutz ansehen",
 "lg.langPill": "{name} · in den Einstellungen ändern",
 "lg.signupNote": "Mit dem Erstellen eines Kontos stimmst du den Nutzungsbedingungen, der Datenschutzerklärung und dem Gesundheitshinweis zu.",

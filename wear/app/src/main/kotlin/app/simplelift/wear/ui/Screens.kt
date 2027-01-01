@@ -1,6 +1,5 @@
 package app.simplelift.wear.ui
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -35,8 +34,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
@@ -105,24 +102,6 @@ fun Pill(text: String, dot: Boolean = false) {
     ) {
         if (dot) Box(Modifier.padding(end = 3.dp).size(5.dp).clip(CircleShape).background(Acc))
         Text(text, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, color = AccSoft, maxLines = 1)
-    }
-}
-
-@Composable
-fun HeartChip(bpm: Int, modifier: Modifier = Modifier) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Canvas(Modifier.padding(end = 2.dp).size(width = 9.dp, height = 8.dp)) {
-            val w = size.width
-            val h = size.height
-            val path = Path().apply {
-                moveTo(w / 2f, h * 0.92f)
-                cubicTo(-w * 0.05f, h * 0.35f, w * 0.18f, 0f, w / 2f, h * 0.38f)
-                cubicTo(w * 0.82f, 0f, w * 1.05f, h * 0.35f, w / 2f, h * 0.92f)
-                close()
-            }
-            drawPath(path, Heart, style = Fill)
-        }
-        Text("$bpm", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = Txt)
     }
 }
 

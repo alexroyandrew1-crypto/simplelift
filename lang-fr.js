@@ -873,6 +873,7 @@ I18N.add('fr',{
 "lg.f1": "Note chaque série en quelques secondes",
 "lg.f2": "Des programmes adaptés à ta salle",
 "lg.f3": "Montre et IA, quand tu le souhaites",
+"lg.f3.nw": "Plans IA, quand tu le souhaites",
 "lg.review": "Voir les conditions et la confidentialité",
 "lg.langPill": "{name} · à modifier dans Réglages",
 "lg.signupNote": "En créant un compte, tu acceptes les Conditions d'utilisation, la Politique de confidentialité et l'Avertissement santé.",

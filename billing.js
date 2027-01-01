@@ -331,15 +331,18 @@ const Paywall = (() => {
     const o = state.options[state.sel];
     const per = !o || o.kind === 'yearly' ? tt('pw.perYrShort', null, 'year') : tt('pw.perMoShort', null, 'month');
     const price = o ? o.price : '—';
-    let line = o && !o.trial ? tt('pw.discNoTrial', { price, per }, price + '/' + per + '. Cancel anytime in Google Play.')
-      : tt('pw.discLine', { n: o && o.trial ? o.trial.days : 7, price, per }, 'Free for ' + (o && o.trial ? o.trial.days : 7) + ' days, then ' + price + '/' + per + '. Cancel anytime in Google Play.');
+    let line = o && o.trial
+      ? tt('pw.discLine', { n: o.trial.days, price, per }, 'Free for ' + o.trial.days + ' days, then ' + price + '/' + per + '. Cancel anytime in Google Play.')
+      : tt('pw.discNoTrial', { price, per }, price + '/' + per + '. Cancel anytime in Google Play.');
     if (o && o.intro && o.intro.length) {
       const intro = o.intro.map(introText).join(', then ');
       line = o.trial
         ? tt('pw.discIntroTrial', { n: o.trial.days, intro, price, per }, 'Free for ' + o.trial.days + ' days, then ' + intro + ', then ' + price + '/' + per + '. Cancel anytime in Google Play.')
         : tt('pw.discIntro', { intro, price, per }, intro + ', then ' + price + '/' + per + '. Cancel anytime in Google Play.');
     }
-    const renew = tt('pw.discRenew', null, 'Payment is charged to your Google Play account. Unless cancelled before the trial ends, the subscription starts automatically and renews until you cancel in Google Play > Payments & subscriptions.');
+    const renew = o && o.trial
+      ? tt('pw.discRenew', null, 'Payment is charged to your Google Play account. Unless cancelled before the trial ends, the subscription starts automatically and renews until you cancel in Google Play > Payments & subscriptions.')
+      : tt('pw.discRenewPaid', null, 'Payment is charged to your Google Play account. The subscription renews until you cancel in Google Play > Payments & subscriptions.');
     return esc2(line) + '<br>' + esc2(renew);
   }
 
@@ -353,14 +356,17 @@ const Paywall = (() => {
 
   function html() {
     const o = state.options[state.sel];
-    const cta = state.busy ? tt('pw.wait', null, 'Please wait…') : o && o.trial ? tt('pw.startTrial', { n: o.trial.days }, 'Start ' + o.trial.days + '-day free trial') : o ? tt('pw.subscribe', null, 'Subscribe') : tt('pw.startTrial', { n: 7 }, 'Start 7-day free trial');
+    const cta = state.busy ? tt('pw.wait', null, 'Please wait…') : o && o.trial ? tt('pw.startTrial', { n: o.trial.days }, 'Start ' + o.trial.days + '-day free trial') : tt('pw.subscribe', null, 'Subscribe');
     const bullets = [
       tt('pw.b1', null, 'Log every set, rep and weight in seconds'),
       tt('pw.b2', null, 'Build plans with AI, paste a plan, or write your own'),
       tt('pw.b3', null, 'Rest timer with alerts, supersets and exercise swaps'),
       tt('pw.b4', null, 'Progress charts, streaks and full workout history')
     ];
-    return '<div class="pw-scroll"><div class="pw-hero"><img class="pw-logo" src="bench-mark.png" width="72" height="72" alt=""><h2>' + esc2(state.unlockPlan ? tt('pw.unlockTitle', null, 'Start your 7-day free trial to unlock this plan') : tt('pw.title', null, 'My Bench Pad')) + '</h2><p class="pw-sub">' + esc2(tt('pw.sub', null, 'Your training log, plans and progress. Try everything free for 7 days.')) + '</p></div>' +
+    const trialOffer = !!(o && o.trial);
+    const unlock = trialOffer ? tt('pw.unlockTitle', null, 'Start your 7-day free trial to unlock this plan') : tt('pw.unlockTitlePaid', null, 'Subscribe to unlock this plan');
+    const sub = trialOffer ? tt('pw.sub', null, 'Your training log, plans and progress. Try everything free for 7 days.') : tt('pw.subPaid', null, 'Your training log, plans and progress. A subscription is required.');
+    return '<div class="pw-scroll"><div class="pw-hero"><img class="pw-logo" src="bench-mark.png" width="72" height="72" alt=""><h2>' + esc2(state.unlockPlan ? unlock : tt('pw.title', null, 'My Bench Pad')) + '</h2><p class="pw-sub">' + esc2(sub) + '</p></div>' +
       '<ul class="pw-bullets">' + bullets.map(b => '<li><span class="pw-check">' + CHECK + '</span><span>' + esc2(b) + '</span></li>').join('') + '</ul>' +
       statusNote() +
       '<div class="pw-opts" role="radiogroup" aria-label="' + esc2(tt('pw.choose', null, 'Choose a plan')) + '">' + optionCard('yearly') + optionCard('monthly') + '</div>' +

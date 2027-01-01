@@ -7,7 +7,7 @@ import fs from 'fs';
 import path from 'path';
 import os from 'os';
 import {fileURLToPath} from 'url';
-import {chromePath, artifactDir, pipeFile} from './browser-env.mjs';
+import {chromePath, artifactDir, pipeFile, legalVersion} from './browser-env.mjs';
 
 const require = createRequire(import.meta.url);
 const puppeteer = require('puppeteer-core');
@@ -36,9 +36,9 @@ const server = http.createServer((req, res) => {
 async function open(browser, {appearance, ls = {}, settings = {}} = {}) {
   const ctx = await browser.createBrowserContext();
   const page = await ctx.newPage();
-  await page.evaluateOnNewDocument((plan, appearance, ls, settings) => {
+  await page.evaluateOnNewDocument((plan, appearance, ls, settings, termsV) => {
     if (!localStorage.getItem('simplelift_auth')) localStorage.setItem('simplelift_auth', JSON.stringify({token: 'a'.repeat(64), email: 'tester@example.test', verified: true, plan: 'paid'}));
-    localStorage.setItem('simplelift_terms', JSON.stringify({v: '2026-12-25', at: new Date().toISOString()}));
+    localStorage.setItem('simplelift_terms', JSON.stringify({v: termsV, at: new Date().toISOString()}));
     localStorage.setItem('simplelift_lang', 'en'); localStorage.setItem('simplelift_lang_toast', 'en');
     localStorage.setItem('simplelift_bgalert_asked', '1');
     if (appearance) localStorage.setItem('simplelift_appearance', appearance);
@@ -50,7 +50,7 @@ async function open(browser, {appearance, ls = {}, settings = {}} = {}) {
     // record vibration calls (navigator.vibrate path)
     window.__vib = [];
     try { Object.defineProperty(navigator, 'vibrate', {configurable: true, value: p => { window.__vib.push(p); return true; }}); } catch (e) {}
-  }, PLAN, appearance || '', ls, settings);
+  }, PLAN, appearance || '', ls, settings, legalVersion(ROOT));
   page.touchscreen.idGenerator = () => 0;
   await page.setViewport({width: 412, height: 915, deviceScaleFactor: 2, isMobile: true, hasTouch: true});
   const errors = [];
@@ -189,7 +189,10 @@ async function main() {
     check(after.alert === 'vib' && after.end === 'false,true', 'turning end sound off saves vibrate only explicitly (' + JSON.stringify(after) + ')');
     await t.page.reload({waitUntil: 'networkidle2'});
     await sleep(500); await t.page.evaluate(() => document.querySelector('#tabs button[data-tab="settings"]').click());
-    await t.page.waitForSelector('#setSec-workout'); await t.page.click('#setSec-workout'); await t.page.waitForSelector('#rtStart');
+    await t.page.waitForSelector('#setSec-workout');
+    // Settings re-renders when the watch list arrives, which can detach the row mid-click.
+    await t.page.evaluate(() => document.querySelector('#setSec-workout').click());
+    await t.page.waitForSelector('#rtStart');
     const again = await t.page.evaluate(() => [...document.querySelectorAll('#rtStart .chip,#rtEnd .chip')].map(x => x.getAttribute('aria-pressed')).join(','));
     check(again === 'false,false,false,true', 'those choices survive a reload (' + again + ')');
     await t.page.__ctx.close();

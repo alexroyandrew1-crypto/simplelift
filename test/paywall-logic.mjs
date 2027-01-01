@@ -108,8 +108,11 @@ const normalHtml = await renderPreview(prod);
 check(normalHtml.includes('Free for 7 days, then CA$10.00/year. Cancel anytime in Google Play.') && !normalHtml.includes('for the first year'), 'rendered two-phase paywall keeps its existing disclosure');
 const baseHtml = await renderPreview({ offers: [launchBase] });
 check(baseHtml.includes('CA$24.99/year. Cancel anytime in Google Play.') && !baseHtml.includes('CA$19.99'), 'rendered base-plan paywall shows only the regular price');
+check(!/free trial|Try everything free|Free for 7 days/i.test(baseHtml) && /Subscribe/.test(baseHtml), 'base-plan paywall does not promise a free trial');
 const noTrialIntro = await renderPreview({ offers: [{ ...launchOffer, phases: launchOffer.phases.slice(1) }] });
 check(noTrialIntro.includes('CA$19.99 for the first year, then CA$24.99/year. Cancel anytime in Google Play.'), 'introductory offer without a trial shows both paid phases');
+check(!/free trial|Try everything free|Free for 7 days/i.test(noTrialIntro), 'introductory offer without a trial does not promise a free trial');
+check(/Try everything free for 7 days/.test(normalHtml) && /Start 7-day free trial/.test(normalHtml), 'trial offer still shows free-trial wording');
 const recurringIntro = await renderPreview({ offers: [{ basePlanId: 'yearly', offerId: 'intro', offerToken: 'yi', phases: [
   launchPhase('CA$1.50', 1500000, 'P1M', 3, 2), launchPhase('CA$24.99', 24990000, 'P1Y', 0, 1)] }] });
 check(recurringIntro.includes('CA$1.50 per month for 3 months, then CA$24.99/year'), 'multi-cycle introductory offer states how often it charges');

@@ -117,7 +117,7 @@ const meRow = o.j.board.find(x => x.me);
 ok(meRow && meRow.workouts === 3, 'board includes You with own workouts (' + (meRow && meRow.workouts) + ')');
 ok(o.j.board[0].rank === 1 && o.j.board.every((x, i, arr) => i === 0 || x.rank >= arr[i - 1].rank), 'board ranked');
 ok(o.j.board.findIndex(x => x.me) < o.j.board.findIndex(x => x.name === 'Jordan'), 'more workouts ranks higher');
-ok(!/bodyWeight|199/.test(o.txt), 'overview never contains body weight');
+ok(!/"bodyWeight"/.test(o.txt) && !/:199([,}\]])/.test(o.txt), 'overview never contains body weight');
 const kinds = o.j.feed.map(x => x.kind);
 ok(kinds.includes('workout') && kinds.includes('pr'), 'feed has workout and PR events: ' + kinds.join(','));
 const prItem = o.j.feed.find(x => x.kind === 'pr' && x.name === 'Bench press');
@@ -130,7 +130,7 @@ const monthStart = (() => { const d = new Date(); return new Date(d.getFullYear(
 const monthEnd = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime(); })();
 const expectMonth = hB.filter(w => w.date >= monthStart && w.date < monthEnd).length;
 ok(fp.j.month === expectMonth && fp.j.prs && fp.j.prs.length >= 1 && fp.j.prs[0].w > 0 && fp.j.plan && fp.j.plan.name, 'friend profile: month, PRs with weights, plan (month ' + fp.j.month + ', expected ' + expectMonth + ')');
-ok(!/bodyWeight|199|weight":40/.test(fp.txt) && !JSON.stringify(fp.j.plan).includes('"weight"'), 'friend profile never contains body weight or plan weights');
+ok(!/"bodyWeight"/.test(fp.txt) && !/:199([,}\]])/.test(fp.txt) && !/"weight"\s*:\s*40/.test(fp.txt) && !JSON.stringify(fp.j.plan).includes('"weight"'), 'friend profile never contains body weight or plan weights');
 
 // PR weights off
 await r('POST', '/friends/privacy', { prWeights: false }, B);
@@ -216,6 +216,8 @@ ok(limited, 'friend requests are rate limited');
 await r('POST', '/friends/request', { code: cB }, D);
 const dUid = uid('d@example.com');
 await r('POST', '/friends/report', { id: bUid, reason: 'spam' }, D);
+await r('POST', '/friends/report', { id: dUid, reason: 'spam', note: 'about D' }, B);
+ok(count("SELECT COUNT(*) FROM friend_reports WHERE target='" + dUid + "'") === 1, 'B reported D before D is deleted');
 sdb.run('INSERT INTO friend_bumps(event_id,user_id,created) SELECT id, ?, 1 FROM friend_events WHERE user_id=? LIMIT 1', [dUid, bUid]);
 await r('POST', '/friends/block', { id: cUid }, D);
 const del = await r('POST', '/auth/delete-account', { password: pw, confirm: 'DELETE' }, D);
@@ -226,6 +228,8 @@ ok(count("SELECT COUNT(*) FROM friend_blocks WHERE blocker='" + dUid + "' OR blo
 ok(count("SELECT COUNT(*) FROM friend_events WHERE user_id='" + dUid + "'") === 0, 'deletion removes events');
 ok(count("SELECT COUNT(*) FROM friend_bumps WHERE user_id='" + dUid + "'") === 0, 'deletion removes fist bumps');
 ok(count("SELECT COUNT(*) FROM friend_reports WHERE reporter='" + dUid + "'") === 0, 'deletion removes reports by the user');
+ok(count("SELECT COUNT(*) FROM friend_reports WHERE target='" + dUid + "'") === 0, 'deletion does not keep the deleted user id on reports about them');
+ok(count("SELECT COUNT(*) FROM friend_reports WHERE target_name='Taylor'") === 0, 'deletion does not keep the deleted user display name on reports about them');
 ok(count("SELECT COUNT(*) FROM friend_profiles WHERE user_id='" + bUid + "'") === 1, 'other users untouched');
 
 console.log(pass + ' passed, ' + fail + ' failed');

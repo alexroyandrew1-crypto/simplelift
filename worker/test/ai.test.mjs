@@ -167,5 +167,5 @@ console.log('normPlan dedupe'); {
   ] }] });
   ok(dp.days[0].exercises.length === 2 && dp.days[0].exercises[0].name === 'Leg Press' && dp.days[0].exercises[1].name === 'Bench Press', 'normPlan deduplicates exercises within a day case-insensitively');
 }
-console.log('privacy'); const pv = await W.fetch(new Request('https://a/privacy'), env); const pvt = await pv.text(); ok(pvt.includes('Cloudflare (Workers AI)') && pvt.includes('xAI (Grok API)'), 'privacy mentions Cloudflare Workers AI and xAI'); ok(pvt.includes('photos or plan you submit are sent to the My Bench Pad server'), 'privacy mentions photos');
+console.log('privacy'); const pv = await W.fetch(new Request('https://a/privacy'), env); const pvt = await pv.text(); ok(pvt.includes('Cloudflare (Workers AI)') && pvt.includes('xAI (Grok API)'), 'privacy mentions Cloudflare Workers AI and xAI'); ok(pvt.includes('photos, plan, progress summary or workout data you submit are sent to the My Bench Pad server'), 'privacy mentions photos');
 console.log(`\n${n} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

@@ -873,6 +873,7 @@ I18N.add('nl',{
 "lg.f1": "Log elke set in een paar seconden",
 "lg.f2": "Schema's die bij jouw gym passen",
 "lg.f3": "Horloge en AI, wanneer je wilt",
+"lg.f3.nw": "AI-plannen, wanneer je wilt",
 "lg.review": "Voorwaarden en privacy bekijken",
 "lg.langPill": "{name} · wijzig in Instellingen",
 "lg.signupNote": "Door een account te maken ga je akkoord met de Gebruiksvoorwaarden, het Privacybeleid en de Gezondheidsdisclaimer.",
