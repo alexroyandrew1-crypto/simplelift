@@ -398,7 +398,7 @@ const Paywall = (() => {
       tt('pw.b3', null, 'Rest timer with alerts, supersets and exercise swaps'),
       tt('pw.b4', null, 'Progress charts, streaks and full workout history')
     ];
-    return '<div class="pw-scroll"><div class="pw-hero"><img class="pw-logo" src="icon.svg" width="72" height="72" alt=""><h2>' + esc2(state.unlockPlan ? tt('pw.unlockTitle', null, 'Start your 7-day free trial to unlock this plan') : tt('pw.title', null, 'My Bench Pad')) + '</h2><p class="pw-sub">' + esc2(tt('pw.sub', null, 'Your training log, plans and progress. Try everything free for 7 days.')) + '</p></div>' +
+    return '<div class="pw-scroll"><div class="pw-hero"><img class="pw-logo" src="bench-mark.png" width="72" height="72" alt=""><h2>' + esc2(state.unlockPlan ? tt('pw.unlockTitle', null, 'Start your 7-day free trial to unlock this plan') : tt('pw.title', null, 'My Bench Pad')) + '</h2><p class="pw-sub">' + esc2(tt('pw.sub', null, 'Your training log, plans and progress. Try everything free for 7 days.')) + '</p></div>' +
       '<ul class="pw-bullets">' + bullets.map(b => '<li><span class="pw-check">' + CHECK + '</span><span>' + esc2(b) + '</span></li>').join('') + '</ul>' +
       statusNote() +
       '<div class="pw-opts" role="radiogroup" aria-label="' + esc2(tt('pw.choose', null, 'Choose a plan')) + '">' + optionCard('yearly') + optionCard('monthly') + '</div>' +
