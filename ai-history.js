@@ -156,7 +156,7 @@ function aihFromData(d){
 }
 
 // Wait for the initial restore before sending, so a new message continues the saved conversation.
-async function aihWait(kind){
+function aihWait(kind){
  const c=aihCurrent(kind);
  if(!c.aihLoading&&!c.aihLoaded&&aihAvailable()&&!(typeof navigator!=='undefined'&&navigator.onLine===false)){
    aihRestore(kind);
@@ -169,7 +169,7 @@ function aihRequest(c,body,newUser){
  const out=Object.assign({},body,{history:true,newUser:!!newUser,turnId:aihId()});
  if(c.chatId){
    out.chatId=c.chatId;
-   if(!c.aihUnsaved)out.messages=body.messages.slice(-8);
+   if(!c.aihUnsaved)out.messages=body.messages.slice(-8).map(m=>({role:m.role,content:m.content}));
  } 
  if(Number.isInteger(c.historyEpoch))out.historyEpoch=c.historyEpoch;
  if(c.aihUnsaved&&!c.chatId)out.unsaved=true;
