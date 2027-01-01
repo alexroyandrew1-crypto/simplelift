@@ -250,7 +250,9 @@ export function historyKnown(h, b) {
   if (!h) return mergeKnown(normKnown(b.known), extractKnownFromMessages(b.messages));
   if (h.modern) {
     // Saved preferences first; the current conversation and its newest message can change them.
-    return mergeKnown(h.known, h.chatKnown, normKnown(b.known), extractKnownFromMessages(h.fresh));
+    // The server's remaining history is authoritative, so deleted chats cannot be restored by a stale client.
+    const local = b.unsaved && !h.chat ? normKnown(b.known) : {};
+    return mergeKnown(h.known, h.chatKnown, local, extractKnownFromMessages(h.fresh));
   }
   return mergeKnown(h.chatKnown, normKnown(b.known), extractKnownFromMessages(b.messages));
 }
@@ -279,9 +281,19 @@ export async function saveAiTurn(env, h, out) {
       if (!base) return { ...out, saved: false, historyChanged: true };
     }
     const savedKnown = base ? normKnown(obj(base.known)) : {};
-    const known = kind === 'plan'
-      ? (out.known ? mergeKnown(savedKnown, out.known) : mergeKnown(h.modern ? h.known : {}, savedKnown, h.baseKnown || {}, extractKnownFromMessages(h.fresh)))
-      : savedKnown;
+    let known = savedKnown;
+    if (kind === 'plan') {
+      const candidate = out.known ? normKnown(out.known) : mergeKnown(h.baseKnown || {}, extractKnownFromMessages(h.fresh));
+      if (!h.modern) known = mergeKnown(savedKnown, candidate);
+      else {
+        // Keep inherited preferences in the chats where the user originally gave them, so deleting one chat removes them.
+        const own = { ...savedKnown };
+        for (const [k, v] of Object.entries(candidate)) {
+          if (Object.prototype.hasOwnProperty.call(savedKnown, k) || h.known[k] !== v) own[k] = v;
+        }
+        known = mergeKnown(own, extractKnownFromMessages(h.fresh));
+      }
+    }
 
     const coachRecap = isPlan ? (h.action === 'build' ? 'Built plan: ' : 'Suggested plan adjustment: ') + reply : reply;
     const recap = rollRecap(base ? arr(base.recap) : [], h.fresh, coachRecap);
@@ -306,7 +318,9 @@ export async function saveAiTurn(env, h, out) {
       if (kind === 'plan') state.ready = out.ready === true;
       else state.canAdjust = out.canAdjust === true;
     }
-    state.lastTurn = h.turnId ? { id: h.turnId, action: h.action, result } : null;
+    const replay = { ...result };
+    if (kind === 'plan' && h.modern && out.known) replay.known = known;
+    state.lastTurn = h.turnId ? { id: h.turnId, action: h.action, result: replay } : null;
 
     const guard = 'EXISTS(SELECT 1 FROM users WHERE id=?) AND COALESCE((SELECT epoch FROM ai_history_state WHERE user_id=?),0)=?';
     const g = [user, user, h.epoch];

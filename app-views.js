@@ -265,9 +265,9 @@ settings(p){
     </div>`;
   if(sec==='customize')return look+units;
   if(sec==='workout')return work;
-  if(sec==='account')return acct;
+  if(sec==='account')return acct+aihSettingsHTML();
   if(sec==='devices'&&WATCH_ENABLED)return watch;
-  if(sec==='data')return S('data',t('sec.data'),data)+S('about',t('sec.about'),about)+errorLogCard();
+  if(sec==='data')return S('data',t('sec.data'),data)+aihSettingsHTML()+S('about',t('sec.about'),about)+errorLogCard();
   // v50: Rate / Share My Bench Pad (tester suggestions), button only: nothing asks for a rating on its own
   const share=`<button type="button" class="card plain hrow setsec" id="setRate" data-act="rateApp"><div class="between"><div class="grow"><h3>★ ${t('set.rate')}</h3><div class="mut">${t('set.rateHint')}</div></div><span class="chev" aria-hidden="true">›</span></div></button>
     <button type="button" class="card plain hrow setsec" id="setManageSub" data-act="manageSub"><div class="between"><div class="grow"><h3>${t('set.manageSub')}</h3><div class="mut">${t('set.manageSubHint')}</div></div><span class="chev" aria-hidden="true">›</span></div></button>
@@ -291,10 +291,10 @@ VIEWS.planChat=()=>{
  const c=pcState(),pre=aiPrecheck(),hasUser=c.messages.some(m=>m.role==='user');
  const loading=c.busy==='chat'?'<div class="pc-msg pc-ai pc-loading" role="status" aria-label="'+tA('pc.thinking')+'">'+aiDots('sm')+'</div>':'';
  return '<div class="pc">'+
-  '<div class="pc-top"><span class="pc-coach"><span class="pc-dot" aria-hidden="true"></span>'+esc(t('pc.coach'))+'</span><span class="pc-tools">'+(c.messages.length?'<button type="button" class="linkbtn pc-subtle" data-act="pcReset">'+esc(t('wiz.startOver'))+'</button>':'')+AIReport.btn('planChat')+'</span></div>'+
+  '<div class="pc-top"><span class="pc-coach"><span class="pc-dot" aria-hidden="true"></span>'+esc(t('pc.coach'))+'</span><span class="pc-tools">'+aihTools('plan',c)+(c.messages.length?'<button type="button" class="linkbtn pc-subtle" data-act="pcReset">'+esc(t('wiz.startOver'))+'</button>':'')+AIReport.btn('planChat')+'</span></div>'+
   '<div class="pc-log" id="pcLog" role="log" aria-live="polite" aria-label="'+tA('pc.title')+'">'+
-   '<div class="pc-msg pc-ai" dir="auto">'+esc(t('pc.welcome'))+'</div>'+
-   c.messages.map(m=>'<div class="pc-msg '+(m.role==='user'?'pc-user':'pc-ai')+'" dir="auto">'+esc(m.content)+'</div>').join('')+
+   '<div class="pc-msg pc-ai" dir="auto">'+esc(t('pc.welcome'))+'</div>'+aihNotice('plan',c)+
+   c.messages.map(m=>'<div class="pc-msg '+(m.role==='user'?'pc-user':'pc-ai')+'" dir="auto">'+esc(aihContent(m))+'</div>').join('')+
    loading+
    (c.error?'<div class="pc-error warn-txt" role="alert">'+esc(c.error)+'</div>':'')+
    (!c.error&&pre?'<div class="pc-error warn-txt">'+esc(pcError(pre))+'</div>':'')+
@@ -347,11 +347,11 @@ VIEWS.progressAi=()=>{
  }
  const undoBar=c.undoPlan&&!c.preview?'<div class="pgai-undo"><span>'+esc(t('pgai.applied'))+'</span><button type="button" class="btn sm" data-act="pgAiUndo">'+esc(t('pgai.undo'))+'</button></div>':'';
  return '<div class="pc">'+
-  '<div class="pc-top"><span class="pc-coach"><span class="pc-dot" aria-hidden="true"></span>'+esc(t('pgai.title'))+'</span><span class="pc-tools">'+(c.messages.length?'<button type="button" class="linkbtn pc-subtle" data-act="pgAiReset">'+esc(t('wiz.startOver'))+'</button>':'')+AIReport.btn('progressAi')+'</span></div>'+
+  '<div class="pc-top"><span class="pc-coach"><span class="pc-dot" aria-hidden="true"></span>'+esc(t('pgai.title'))+'</span><span class="pc-tools">'+aihTools('progress',c)+(c.messages.length?'<button type="button" class="linkbtn pc-subtle" data-act="pgAiReset">'+esc(t('wiz.startOver'))+'</button>':'')+AIReport.btn('progressAi')+'</span></div>'+
   '<div class="pgai-disc" role="note">'+esc(t('pgai.disclaimer'))+'</div>'+
   '<div class="pc-log" id="pcLog" role="log" aria-live="polite" aria-label="'+tA('pgai.title')+'">'+
-   '<div class="pc-msg pc-ai" dir="auto">'+esc(welcome)+'</div>'+
-   c.messages.map(m=>'<div class="pc-msg '+(m.role==='user'?'pc-user':'pc-ai')+'" dir="auto">'+esc(m.content)+'</div>').join('')+
+   '<div class="pc-msg pc-ai" dir="auto">'+esc(welcome)+'</div>'+aihNotice('progress',c)+
+   c.messages.map(m=>'<div class="pc-msg '+(m.role==='user'?'pc-user':'pc-ai')+'" dir="auto">'+esc(aihContent(m))+'</div>').join('')+
    loading+
    preview+
    undoBar+

@@ -1273,3 +1273,13 @@ body.home-swipe #view .daycard.home-day-in{animation:homeDayIn .22s ease-out}
 
 /* v52: on the active Workout screen the top header (back, "Workout", status) scrolls up and away with the page instead of staying pinned. The bottom tab bar stays fixed. */
 body.session-screen header#top{position:static}
+
+/* Saved AI chats */
+.pc .pc-tools{flex-wrap:wrap;justify-content:flex-end;gap:4px 12px}
+.aih-item{display:flex;align-items:center;gap:12px;padding:12px 14px}
+.aih-open{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;text-align:start;background:none;border:0;padding:4px 0;color:inherit;font:inherit;cursor:pointer;overflow-wrap:anywhere}
+.aih-kind{font-size:calc(12.5px*var(--fs))}
+.aih-delete{flex:none}
+.aih-settings{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.aih-more{align-self:center}
+.aih-note{white-space:pre-wrap;overflow-wrap:anywhere}
