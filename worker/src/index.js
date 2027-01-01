@@ -18,7 +18,8 @@ const PAIR_FAIL_WIN = 900;
 import { AI_MAX_TEXT, AI_MAX_TOKENS, AI_TIMEOUT_MS, SCHEMA, normPlan, normAnswers, normEdit, messages, costMicros, worstMicros, worstImageMicros, capMicros, AI_MAX_IMAGE_BODY, AI_MAX_IMAGE_BYTES, AI_MAX_IMAGES, IMAGE_MIMES, utcDay, resetsAt, aiLang } from './ai.js';
 import { HttpError } from './errors.js';
 import { normChat, chatMessages, checkChat, chatPlan, CHAT_SCHEMA } from './plan-chat.js';
-import { REVIEW_SCHEMA, normReviewInput, reviewMessages, checkReview } from './workout-review.js';
+import { REVIEW_SCHEMA, normReviewInput, reviewMessages, checkReview, safetyReview } from './workout-review.js';
+import { AS_DISCLAIMER, asReferral, asHealth, asChatHealth, asCapWeight, asUnsafe, asUnsafeProgress } from './ai-safety.js';
 import { PROGRESS_CHAT_SCHEMA, normProgressSummary, progressChatMessages, checkProgressChat } from './progress-chat.js';
 import { validateAndFixPlan, inferContextFromChat, buildRetryMessage } from './plan-validator.js';
 import { workersAiOn, providerMode, cfRun, coercePlan, parseJsonLoose, checkPlanShape, neuronsFor, neuronsToMicros, estimateUsage, isNeuronLimitError, cfDailyNeuronLimit, cfModel } from './workers-ai.js';
@@ -229,6 +230,7 @@ function merge(server, incoming) {
   out.history = union(win.history, lose.history).sort((a, b) => (a.date || 0) - (b.date || 0));
   out.plans = union(win.plans, lose.plans);
   out.deleted = [...del].slice(-2000);
+  if (+win.aiSafetyAt || +lose.aiSafetyAt) out.aiSafetyAt = Math.max(+win.aiSafetyAt || 0, +lose.aiSafetyAt || 0);
   // Coach notes: exercise merges / keep-separate choices and saved reviews are unioned by id, and the higher
   // version wins, so an older device cannot bring back an undone merge or drop notes written elsewhere.
   if (Array.isArray(win.exerciseOps) || Array.isArray(lose.exerciseOps)) out.exerciseOps = unionVersioned(win.exerciseOps, lose.exerciseOps, 500);
@@ -311,6 +313,51 @@ async function planChatQuota(env, id) {
   return q;
 }
 
+// Safety: names and notes saved in the user's synced data.
+function savedNotes(o, out = [], depth = 0) {
+  if (!o || typeof o !== 'object' || depth > 6) return out;
+  if (Array.isArray(o)) { for (const x of o) savedNotes(x, out, depth + 1); return out; }
+  for (const [k, v] of Object.entries(o)) {
+    if (['note', 'notes', 'comment', 'comments', 'memo'].includes(k)) { if (typeof v === 'string') out.push(v); }
+    else if (['exercises', 'sets', 'days'].includes(k)) savedNotes(v, out, depth + 1);
+  }
+  return out;
+}
+const SAFETY_WINDOW = 14 * 864e5;
+function savedHealth(d, workoutId = null) {
+  if (!d || typeof d !== 'object') return false;
+  const notes = [], list = Array.isArray(d.history) ? d.history : [];
+  const w = workoutId ? list.find(x => x && x.id === workoutId) : null;
+  const cutoff = (w && +w.date ? Math.min(+w.date, Date.now()) : Date.now()) - SAFETY_WINDOW;
+  if (+d.aiSafetyAt && +d.aiSafetyAt >= cutoff) return true;
+  for (const h of list) {
+    if (!h) continue;
+    if ((w && h.id === w.id) || +h.date >= cutoff) savedNotes(h, notes);
+  }
+  const plans = Array.isArray(d.plans) ? d.plans : [];
+  for (const p of plans) {
+    if (!p) continue;
+    if (w ? p.id === w.planId : p.id === d.activePlanId) savedNotes(p, notes);
+  }
+  if (w && Array.isArray(d.coachNotes)) {
+    const n = d.coachNotes.find(x => x && x.id === w.id);
+    if (n && n.snap) savedNotes(n.snap, notes);
+  }
+  return asHealth(notes);
+}
+async function loadSavedData(env, userId) {
+  const row = await env.DB.prepare('SELECT blob FROM data WHERE user_id=?').bind(userId).first();
+  if (!row || !row.blob) return null;
+  try { return JSON.parse(row.blob); } catch { return null; }
+}
+const unsafeChatText = x => asUnsafe(x) || asUnsafeProgress(x);
+const unsafePlan = p => {
+  // Plan notes and names must not contain diet, treatment or promised results.
+  const notes = savedNotes(p);
+  if (p && typeof p === 'object') for (const v of [p.name, ...(Array.isArray(p.days) ? p.days.map(d => d && d.name) : [])]) if (typeof v === 'string') notes.push(v);
+  return notes.some(unsafeChatText);
+};
+
 async function aiCall(req, env, kind) {
   const a = await auth(req, env, 'web'); await requireVerified(env, a.userId);
   const pu = await env.DB.prepare('SELECT plan FROM users WHERE id=?').bind(a.userId).first();
@@ -345,6 +392,18 @@ async function aiCall(req, env, kind) {
   }
   else { input = typeof b.text === 'string' ? b.text.slice(0, AI_MAX_TEXT).trim() : ''; if (!input) throw new HttpError(400, 'No text'); }
   if (kind === 'plan') { const ed = normEdit(b.edit); if (ed) input.edit = ed; }
+  if (kind === 'chat' || kind === 'chat-build' || kind === 'progress-chat' || kind === 'progress-adjust') {
+    const saved = await loadSavedData(env, a.userId);
+    const recentChat = saved && +saved.aiSafetyAt && +saved.aiSafetyAt >= Date.now() - SAFETY_WINDOW;
+    if (asChatHealth(b.messages) || asHealth(b.known || null) || recentChat || (kind.startsWith('progress') && savedHealth(saved))) {
+      const referral = asReferral(aiLang(b.lang));
+      if (kind === 'chat' || kind === 'progress-chat') {
+        const quota = await planChatQuota(env, a.userId);
+        return { reply: referral, ready: false, ...(kind === 'progress-chat' ? { canAdjust: false } : {}), options: [], multiSelect: false, safety: true, disclaimer: AS_DISCLAIMER, remaining: quota.chat.remaining, quota };
+      }
+      throw new HttpError(422, referral, 'medical_safety');
+    }
+  }
   const cf = workersAiOn(env), grokKey = !!env.XAI_API_KEY && providerMode(env) !== 'workers';
   if (!cf && !grokKey) throw aiOff();
   const sp = await env.DB.prepare('SELECT total_usd_micros FROM ai_spend WHERE id=1').first();
@@ -415,13 +474,29 @@ async function aiCall(req, env, kind) {
     if (!isPlanOut) return { plan: base, ok: true, majorIssues: [] };
     return validateAndFixPlan(base, planValCtx());
   };
-  const finish = (parsed, model, provider, preValidated) => {
+  const finishUnsafe = (parsed, model, provider, preValidated) => {
     if (kind === 'chat') return { ...checkChat(parsed), remaining, quota };
     if (kind === 'progress-chat') return { ...checkProgressChat(parsed), remaining, quota };
     const out = preValidated ? preValidated.plan : normalizeAndValidate(parsed).plan;
     const res = { plan: out, ai: true, model, provider, remaining };
     if (chatAction) res.quota = quota;
     if (!isPlanOut) { const un = parsed && parsed.unparsed; res.unparsed = (Array.isArray(un) ? un : []).filter(x => typeof x === 'string').slice(0, 30).map(x => x.slice(0, 200)); }
+    return res;
+  };
+
+  const finish = (...args) => {
+    const res = finishUnsafe(...args);
+    if (kind === 'chat' || kind === 'progress-chat') {
+      const opts = Array.isArray(res.options) ? res.options : [];
+      if (unsafeChatText(res.reply) || opts.some(unsafeChatText)) {
+        return { reply: 'I can help with general workout planning. Please ask about your training goals, schedule or equipment.', ready: false, ...(kind === 'progress-chat' ? { canAdjust: false } : {}), options: [], multiSelect: false, disclaimer: AS_DISCLAIMER, remaining, quota };
+      }
+      return { ...res, disclaimer: AS_DISCLAIMER };
+    }
+    if ((kind === 'chat-build' || kind === 'progress-adjust') && unsafePlan(res.plan)) {
+      aiSucceeded = false;
+      throw new HttpError(502, 'AI gave an unusable answer', 'ai_failed', { remaining });
+    }
     return res;
   };
 
@@ -535,9 +610,24 @@ async function workoutReview(req, env) {
   const input = normReviewInput(b);
   if (!input) throw new HttpError(400, 'Invalid workout review request', 'bad_review');
   await rateLimit(env, req, 'planChat', 'u:' + a.userId);
+  if (!input.healthConcern && savedHealth(await loadSavedData(env, a.userId), input.workoutId)) {
+    input.healthConcern = true; input.weightCandidates = [];
+  }
   const cached = await reviewCacheGet(env, a.userId, input.workoutId);
+  if (input.healthConcern) {
+    // Deterministic referral: no AI call and no charge.
+    return { review: safetyReview(input.lang), provider: 'safety', cached: !!(cached && cached.result), quota: await planChatQuota(env, a.userId) };
+  }
   if (cached && cached.result) {
-    try { return { ...JSON.parse(cached.result), cached: true, quota: await planChatQuota(env, a.userId) }; } catch (e) { /* regenerate */ }
+    try {
+      const previous = JSON.parse(cached.result);
+      const rv = previous.review || {};
+      const previousInput = { ...input, weightCandidates: (rv.suggestions || []).filter(s => s && s.type === 'weight').map(s => ({ id: s.id, exercise: s.exercise, from: s.from, to: asCapWeight(s.exercise, s.from, s.to, input.units), units: input.units })), mergeCandidates: Array.isArray(rv.merges) ? rv.merges : [] };
+      let review;
+      try { review = checkReview({ ...rv, compliments: rv.compliments && !asUnsafe(rv.compliments) && !asHealth(rv.compliments) && !asUnsafeProgress(rv.compliments.join(' ')) ? rv.compliments : ['Workout saved.'] }, previousInput); }
+      catch { review = { compliments: ['Workout saved.'], highlights: [], suggestions: [], merges: [], disclaimer: AS_DISCLAIMER }; }
+      return { ...previous, review, cached: true, quota: await planChatQuota(env, a.userId) };
+    } catch (e) { /* regenerate */ }
   }
   const cf = workersAiOn(env), grokKey = !!env.XAI_API_KEY && providerMode(env) !== 'workers';
   if (!cf && !grokKey) throw aiOff();
