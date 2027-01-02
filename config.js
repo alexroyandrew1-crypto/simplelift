@@ -2,7 +2,7 @@
 // Support email shown in Settings > Support (mailto link). Empty = hidden.
 const SUPPORT_EMAIL='support@mybenchpad.com';
 // Shown in Settings > About. Bump together with the cache name in sw.js.
-const APP_VERSION='57';
+const APP_VERSION='59';
 // Fallback rest (seconds) for exercises not in the library's per-exercise defaults.
 const DEFAULT_REST_SEC=120;
 // v49: one switch for every watch feature in the phone app (Wear OS, Galaxy, Garmin, Apple pairing, watch settings, live link
@@ -22,6 +22,10 @@ const BILLING_PACKAGE='app.simplelift';
 // true = also ask the My Bench Pad server (POST /billing/google/verify) to confirm the purchase with the Play Developer API.
 // Leave false until the Worker has BILLING_ENABLED=true and the Google service-account secret (see docs/SUBSCRIPTION-SETUP.md).
 const BILLING_SERVER_VERIFY=false;
+// iOS StoreKit 2 paywall. false = the iOS app is not locked and never calls StoreKit (no App Store products exist yet).
+// Turn on only after the subscription group exists in App Store Connect and the ids below match it (docs/IOS-SETUP.md).
+const IOS_BILLING_ENABLED=false;
+const IOS_PRODUCT_IDS={monthly:'simplelift_pro_monthly',yearly:'simplelift_pro_yearly'};
 // Shared plan links: base of the short link sent by Share (link = SHARE_BASE + '/p/<id>'). Empty = the API server (API_URL).
 // Set to the app's own https domain once /p/<id> and /.well-known/assetlinks.json are served there (see docs/PLAN-SHARING.md).
 const SHARE_BASE='';
