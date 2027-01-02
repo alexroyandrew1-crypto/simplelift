@@ -23,7 +23,12 @@ const SignIn = (() => {
   }
   const clientId = () => (typeof GOOGLE_WEB_CLIENT_ID === 'string' && GOOGLE_WEB_CLIENT_ID) || (S.cfg && S.cfg.googleClientId) || '';
   // Always offered (the screen has two options). If the server has no Google client id yet, tapping explains and email still works.
-  const googleOn = () => true;
+  // iOS: "Continue with Google" is hidden until the iOS Google Sign-In client and Sign in with Apple exist.
+  // App Store Guideline 4.8: an app that offers Google sign-in must also offer Sign in with Apple (or an equivalent
+  // privacy-focused login). TODO(ios): add Sign in with Apple + Google Sign-In for iOS, then show both here (docs/IOS-SETUP.md).
+  // Email + password with the 6-digit emailed code works on iOS unchanged.
+  const iosApp = () => typeof isIOSApp === 'function' && isIOSApp();
+  const googleOn = () => !iosApp();
 
   function done() {
     S.step = 'home'; S.note = ''; S.err = ''; S.busy = false;

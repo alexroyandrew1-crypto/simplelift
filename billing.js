@@ -117,6 +117,38 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PaywallLog
 
 
 /* ======================= runtime (browser only) ======================= */
+// ---- iOS billing provider (seam for StoreKit 2) ----
+// TODO(ios): implement this with a StoreKit 2 Capacitor plugin (Product.products, product.purchase(),
+// Transaction.currentEntitlements, AppStore.sync()) once there is an Apple Developer account and the
+// subscription group exists in App Store Connect (docs/IOS-SETUP.md). The plugin should be exposed as
+// window.Capacitor.Plugins.StoreKit and answer in the same shape the paywall already reads from Play:
+//   getProducts({ productIds })  -> { products: [{ productId, offers: [{ basePlanId: 'monthly'|'yearly', offerId, offerToken, phases }] }] }
+//   purchase({ productId, basePlanId, offerToken }) -> { purchaseToken: <signed transaction JWS>, pending?, cancelled? }
+//   restore()                    -> { code: 0, purchases: [{ productId, purchaseToken, expiryTime, ... }] }
+//   addListener('purchase', cb)  -> Transaction.updates
+// Server side: send the JWS to a new Worker route POST /billing/apple/verify (App Store Server API), see docs/IOS-SETUP.md.
+// Until then implemented=false: the iOS app is not locked by the paywall and the provider answers "unavailable".
+const IOSBilling = (() => {
+  const implemented = false;
+  const nativePlugin = () => { try { const P = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.StoreKit; return P && typeof P.restore === 'function' ? P : null; } catch (e) { return null; } };
+  const unavailable = async () => { throw Object.assign(new Error('StoreKit is not available yet'), { code: 'ios_unavailable' }); };
+  const stub = {
+    getProducts: async () => ({ products: [] }),
+    purchase: unavailable,
+    restore: async () => ({ code: -1, purchases: [], unavailable: true }),
+    acknowledge: async () => ({}),
+    addListener: () => ({ remove: async () => {} })
+  };
+  return {
+    provider: 'ios',
+    implemented,
+    plugin: () => (implemented && nativePlugin()) || stub,
+    // Ask the Worker to verify a StoreKit 2 signed transaction (JWS). Not wired until the Worker route exists.
+    verifyUrl: api => String(api || '').replace(/\/+$/, '') + '/billing/apple/verify'
+  };
+})();
+if (typeof window !== 'undefined') window.IOSBilling = IOSBilling;
+
 const Paywall = (() => {
   if (typeof window === 'undefined' || typeof document === 'undefined') return null;
   const L = PaywallLogic;
@@ -129,13 +161,18 @@ const Paywall = (() => {
     api: typeof API_URL !== 'undefined' ? API_URL : ''
   });
   const cap = () => window.Capacitor || null;
-  const plugin = () => { const c = cap(); return c && c.Plugins && c.Plugins.PlayBilling ? c.Plugins.PlayBilling : null; };
+  const playPlugin = () => { const c = cap(); return c && c.Plugins && c.Plugins.PlayBilling ? c.Plugins.PlayBilling : null; };
+  // iOS: purchases go through the 'ios' provider (StoreKit 2 later), never through Google Play Billing.
+  const ios = () => typeof isIOSApp === 'function' && isIOSApp();
+  const plugin = () => ios() ? IOSBilling.plugin() : playPlugin();
   const isNative = () => { const c = cap(); try { return !!(c && (c.isNativePlatform ? c.isNativePlatform() : c.getPlatform && c.getPlatform() !== 'web')); } catch (e) { return false; } };
   const params = new URLSearchParams(location.search);
   const preview = params.get('paywall') === 'preview'; // mockup / screenshot only: shows the paywall with sample Play prices
   // Enforced in the Android app only. The website / installed PWA cannot use Google Play Billing, so it is not locked here.
   const isTestBuild = () => typeof TEST_BUILD === 'boolean' && TEST_BUILD === true;
-  const enforced = () => !isTestBuild() && (preview || (cfg().required && isNative()));
+  // iOS: the paywall stays off until the StoreKit 2 provider is implemented (IOSBilling.implemented).
+  // TODO(ios): once StoreKit 2 works, enforce on iOS the same way as Android (and keep a Restore purchases button: App Store Guideline 3.1.1).
+  const enforced = () => !isTestBuild() && (preview || (cfg().required && isNative() && !(ios() && !IOSBilling.implemented)));
 
   const tt = (k, v, fallback) => { try { if (typeof t === 'function') { const s = t(k, v); if (s !== k) return s; } } catch (e) {} return fallback; };
   const esc2 = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -271,7 +308,8 @@ const Paywall = (() => {
     renderWall();
   }
 
-  function manageUrl() { return 'https://play.google.com/store/account/subscriptions?sku=' + encodeURIComponent(cfg().product) + '&package=' + encodeURIComponent(cfg().pkg); }
+  // iOS: Apple's subscription management page (opens the App Store / Settings > Apple Account > Subscriptions).
+  function manageUrl() { if (ios()) return 'https://apps.apple.com/account/subscriptions'; return 'https://play.google.com/store/account/subscriptions?sku=' + encodeURIComponent(cfg().product) + '&package=' + encodeURIComponent(cfg().pkg); }
   function openManage() { window.open(manageUrl(), '_blank', 'noopener'); }
 
   // ---- UI ----
@@ -474,6 +512,7 @@ const Paywall = (() => {
   // Settings > Manage subscription / Restore purchases
   function manage() { openManage(); }
   async function restorePurchases() {
+    if (ios() && !IOSBilling.implemented) { try { toast(tt('set.restoreSoonIOS', null, 'Restore purchases will be available with App Store subscriptions.')); } catch (e) {} return false; } // TODO(ios): StoreKit 2 AppStore.sync()
     if (!plugin()) { try { toast(tt('set.restoreBuyApp', null, 'Restore purchases works in the My Bench Pad Android app.')); } catch (e) {} return false; }
     const fresh = await checkPlay();
     await refresh();
@@ -486,5 +525,5 @@ const Paywall = (() => {
     try { toast(msg); } catch (e) {}
     return !!state.access;
   }
-  return { sync, refresh, locked, gateSave, onboarding, state: () => state, manageUrl, manage, restorePurchases, _logic: L };
+  return { sync, refresh, locked, gateSave, onboarding, state: () => state, manageUrl, manage, restorePurchases, provider: () => ios() ? 'ios' : (isNative() ? 'play' : 'none'), _logic: L };
 })();

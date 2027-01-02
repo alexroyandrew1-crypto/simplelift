@@ -1,11 +1,22 @@
 // v50: Rate / Share My Bench Pad (Settings rows) and the Android Back exit confirmation. See AGENTS.md.
 'use strict';
 const PLAY_URL='https://play.google.com/store/apps/details?id=app.simplelift',PLAY_MARKET='market://details?id=app.simplelift';
+// iOS: the store link is the App Store page (config.js APP_STORE_URL, empty until the App Store Connect record exists).
+const iosApp=()=>typeof isIOSApp==='function'&&isIOSApp();
+const storeUrl=()=>iosApp()?(typeof APP_STORE_URL==='string'?APP_STORE_URL:''):PLAY_URL;
 const capPlugin=n=>{try{const P=window.Capacitor&&Capacitor.Plugins;return P&&P[n]||null}catch(e){return null}};
 function openLink(u){try{const w=window.open(u,'_blank','noopener');if(w)return true}catch(e){}
   try{const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener noreferrer';document.body.appendChild(a);a.click();a.remove();return true}catch(e){return false}}
 // Android app: the Play in-app review card when the wrapper has the plugin (Google decides whether it shows), else the Play Store app, else the web page.
 async function rateApp(){
+  // iOS: StoreKit's requestReview (e.g. @capacitor-community/in-app-review, which supports iOS) when the wrapper has it,
+  // else the App Store page. Never opens Google Play.
+  if(iosApp()){
+    const R=capPlugin('InAppReview');
+    if(R&&typeof R.requestReview==='function'){try{await R.requestReview();return 'review'}catch(e){}}
+    const u=storeUrl();if(u){openLink(u);return 'web'}
+    return 'none';
+  }
   if(isNativeApp()){
     const R=capPlugin('InAppReview');
     if(R&&typeof R.requestReview==='function'){try{await R.requestReview();return 'review'}catch(e){}}
@@ -17,10 +28,10 @@ async function copyText(s){try{await navigator.clipboard.writeText(s);return tru
   try{const ta=document.createElement('textarea');ta.value=s;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();return ok}catch(e){return false}}
 // native share sheet (@capacitor/share in the app, navigator.share in a browser); if neither works or it fails, copy the link
 async function shareApp(){
-  const text=t('share.text'),S=capPlugin('Share');
-  if(S&&typeof S.share==='function'){try{await S.share({title:'My Bench Pad',text,url:PLAY_URL,dialogTitle:t('set.share')});return 'native'}catch(e){if(/cancel/i.test(String(e&&e.message||e)))return 'cancelled'}}
-  else if(typeof navigator.share==='function'){try{await navigator.share({title:'My Bench Pad',text,url:PLAY_URL});return 'web'}catch(e){if(e&&e.name==='AbortError')return 'cancelled'}}
-  const ok=await copyText(PLAY_URL);toast(ok?t('share.copied'):PLAY_URL,ok?'':'err');return ok?'copied':'none';
+  const text=t('share.text'),S=capPlugin('Share'),U=storeUrl(); // iOS: App Store link, or no link yet (never the Play link)
+  if(S&&typeof S.share==='function'){try{await S.share(Object.assign({title:'My Bench Pad',text,dialogTitle:t('set.share')},U?{url:U}:{}));return 'native'}catch(e){if(/cancel/i.test(String(e&&e.message||e)))return 'cancelled'}}
+  else if(typeof navigator.share==='function'){try{await navigator.share(Object.assign({title:'My Bench Pad',text},U?{url:U}:{}));return 'web'}catch(e){if(e&&e.name==='AbortError')return 'cancelled'}}
+  const C=U||text;const ok=await copyText(C);toast(ok?t('share.copied'):C,ok?'':'err');return ok?'copied':'none';
 }
 
 /* ---------- Android hardware Back on the main screen: ask before leaving ---------- */
@@ -45,7 +56,8 @@ async function nativeBack(){
   if(atMain()){await exitConfirm();return}
   await back();armBack();
 }
-(function(){const init=()=>{const A=capPlugin('App');if(!A||typeof A.addListener!=='function'||!isNativeApp())return;
+(function(){const init=()=>{if(iosApp())return; // iOS has no system Back button; the exit confirmation is Android-only
+  const A=capPlugin('App');if(!A||typeof A.addListener!=='function'||!isNativeApp())return;
   try{A.addListener('backButton',nativeBack)}catch(e){}};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init()})();
 
 /* ---------- v52: "? How to" on each workout exercise card: opens a Google search for how to do that exercise ---------- */

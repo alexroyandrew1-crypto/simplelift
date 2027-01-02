@@ -265,10 +265,12 @@ settings(p){
   if(sec==='devices'&&WATCH_ENABLED)return watch;
   if(sec==='data')return S('data',t('sec.data'),data)+aihSettingsHTML()+S('about',t('sec.about'),about)+errorLogCard();
   // v50: Rate / Share My Bench Pad (tester suggestions), button only: nothing asks for a rating on its own
-  const share=`<button type="button" class="card plain hrow setsec" id="setRate" data-act="rateApp"><div class="between"><div class="grow"><h3>★ ${t('set.rate')}</h3><div class="mut">${t('set.rateHint')}</div></div><span class="chev" aria-hidden="true">›</span></div></button>
-    <button type="button" class="card plain hrow setsec" id="setManageSub" data-act="manageSub"><div class="between"><div class="grow"><h3>${t('set.manageSub')}</h3><div class="mut">${t('set.manageSubHint')}</div></div><span class="chev" aria-hidden="true">›</span></div></button>
-    <button type="button" class="card plain hrow setsec" id="setRestore" data-act="restoreSub"><div class="between"><div class="grow"><h3>${t('set.restoreBuy')}</h3><div class="mut">${t('set.restoreBuyHint')}</div></div><span class="chev" aria-hidden="true">›</span></div></button>
-    <button type="button" class="card plain hrow setsec" id="setShare" data-act="shareApp"><div class="between"><div class="grow"><h3>↗ ${t('set.share')}</h3><div class="mut">${t('set.shareHint')}</div></div><span class="chev" aria-hidden="true">›</span></div></button>`;
+  // iOS: Rate is hidden until the App Store page exists; Restore purchases waits for StoreKit 2 (TODO(ios), docs/IOS-SETUP.md).
+  const ios=typeof isIOSApp==='function'&&isIOSApp(),iosStore=typeof APP_STORE_URL==='string'&&!!APP_STORE_URL;
+  const share=(ios&&!iosStore?'':`<button type="button" class="card plain hrow setsec" id="setRate" data-act="rateApp"><div class="between"><div class="grow"><h3>★ ${t('set.rate')}</h3><div class="mut">${ios?t('set.rateHintIOS'):t('set.rateHint')}</div></div><span class="chev" aria-hidden="true">›</span></div></button>
+    `)+`<button type="button" class="card plain hrow setsec" id="setManageSub" data-act="manageSub"><div class="between"><div class="grow"><h3>${t('set.manageSub')}</h3><div class="mut">${ios?t('set.manageSubHintIOS'):t('set.manageSubHint')}</div></div><span class="chev" aria-hidden="true">›</span></div></button>
+    `+(ios?'':`<button type="button" class="card plain hrow setsec" id="setRestore" data-act="restoreSub"><div class="between"><div class="grow"><h3>${t('set.restoreBuy')}</h3><div class="mut">${t('set.restoreBuyHint')}</div></div><span class="chev" aria-hidden="true">›</span></div></button>
+    `)+`<button type="button" class="card plain hrow setsec" id="setShare" data-act="shareApp"><div class="between"><div class="grow"><h3>↗ ${t('set.share')}</h3><div class="mut">${t('set.shareHint')}</div></div><span class="chev" aria-hidden="true">›</span></div></button>`;
   return `<div class="setlist"><div class="card grouped-list" id="settingsHub">${Object.entries(SET_SECS).map(([k,s])=>`<button type="button" class="card plain hrow setsec" id="setSec-${k}" data-act="setSec" data-sec="${k}"><div class="between"><div class="grow"><h3>${t(s.title)}</h3><div class="mut">${t(s.hint)}</div></div><span class="chev" aria-hidden="true">›</span></div></button>`).join('')}${share}</div></div>`;
 },
 watchSettings(){
