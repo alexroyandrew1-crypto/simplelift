@@ -9,6 +9,7 @@ import {chromePath} from './browser-env.mjs';
 const require = createRequire(import.meta.url);
 const puppeteer = require('puppeteer-core');
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const AS_DISCLAIMER = "AI suggestions are estimates and can be wrong. They are not medical advice. Adjust or skip anything that doesn't feel right, and stop if you feel pain."; // same text as coach.js
 const SHOTS = process.env.COACH_SHOTS || '';
 const types = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.json':'application/json'};
 const server = http.createServer((req,res)=>{
@@ -104,7 +105,7 @@ try{
  check(req&&req.mergeCandidates.some(m=>m.keep==='Barbell Bench Press'&&m.merge==='Bench Press'),'request carries the merge candidate with the plan name kept');
  check(await page.evaluate(()=>!db().history.find(w=>w.id==='today1')._cnSnap),'snapshot moved off the history entry');
  await shot('summary.png');
- check(await page.evaluate(()=>{const w=document.querySelector('#cnCard [data-act=cnWeight]');return !!w&&w.nextElementSibling?.textContent==='General fitness guidance, not medical advice. Stop if you feel pain.'&&document.querySelector('#cnCard').innerText.includes('General fitness guidance, not medical advice. Stop if you feel pain.');}),'coach notes and weight suggestion show the disclaimer');
+ check(await page.evaluate(()=>{const w=document.querySelector('#cnCard [data-act=cnWeight]');return !!w&&w.nextElementSibling?.textContent===AS_DISCLAIMER&&document.querySelector('#cnCard').innerText.includes(AS_DISCLAIMER);}),'coach notes and weight suggestion show the disclaimer');
 
  // weight sheet
  await page.click('[data-act="cnWeight"]');await sleep(300);
@@ -112,7 +113,7 @@ try{
  check(/Ready to add a little weight\?/.test(s)&&/you've hit 4×8 at 155 lb three times\. Try 160 lb next time\./.test(s)&&/Dismiss/.test(s)&&/Apply/.test(s),'weight sheet matches the approved wording');
  check(await page.evaluate(()=>Store.plan('p1').days[0].exercises[0].weight===155),'opening the suggestion changes nothing');
  await shot('weight.png');
- check((await text('.sheet')).includes('General fitness guidance, not medical advice. Stop if you feel pain.'),'weight suggestion sheet shows the disclaimer');
+ check((await text('.sheet')).includes(AS_DISCLAIMER),'weight suggestion sheet shows the disclaimer');
  await clickText('Apply');await sleep(300);
  s=await text('.sheet');
  check(/Weight updated/.test(s)&&/Undo/.test(s),'after Apply: confirmation with Undo');
@@ -153,7 +154,7 @@ try{
  check(/AI says: strong push day\./.test(s)&&/Applied: Barbell Bench Press 155 → 160 lb/.test(s)&&/Undo merge/.test(s),'expanded History notes show the review and actions');
  check(await page.evaluate(()=>document.documentElement.scrollWidth<=390),'no horizontal overflow');
  await shot('history.png');
- check((await text('.cn-histdetail')).includes('General fitness guidance, not medical advice. Stop if you feel pain.'),'History coach notes show the disclaimer');
+ check((await text('.cn-histdetail')).includes(AS_DISCLAIMER),'History coach notes show the disclaimer');
  await page.reload({waitUntil:'networkidle0'});await sleep(500);
  check(await page.evaluate(()=>cnCanon('Bench Press')==='Barbell Bench Press'&&cnNote('today1').weight.status==='applied'),'merge and applied state persist after reload');
  const calls=await page.evaluate(()=>window.__reviews.length);
@@ -273,7 +274,7 @@ try{
    route={v:'summary',p:{id:w.id}};render();
    return {disclaimer,remembered,candidates:cnWeightCandidates(w).length,text:document.querySelector('#cnCard')?.innerText||'',response:response.ok,error};
  });
- check(chat.disclaimer.length===1&&chat.disclaimer[0]==='General fitness guidance, not medical advice. Stop if you feel pain.','plan chat reply shows the disclaimer');
+ check(chat.disclaimer.length===1&&chat.disclaimer[0]===AS_DISCLAIMER,'plan chat reply shows the disclaimer');
  check(chat.remembered&&chat.candidates===0&&/doctor or physiotherapist/.test(chat.text),'a health mention in chat blocks later Coach notes progression '+JSON.stringify(chat));
  await page.evaluate(()=>{delete db().aiSafetyAt;Store.save();});
 

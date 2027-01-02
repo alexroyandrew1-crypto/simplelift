@@ -120,13 +120,14 @@ function rulePlan(a){
     else if(st==='fatloss')r=c?[3,10,12,75]:[3,12,15,45];
     else r=c?[3,8,12,90]:[3,10,15,60];
     r[0]=Math.max(2,r[0]+(baseSets-3));if(mins<=30)r[3]=Math.min(r[3],60);return r};
+  const muscleOf={};
   const mk=(x,i)=>{let[s,lo,hi,r]=scheme(x.compound);
     // Per-exercise library default; strength never shortens it, fat-loss/endurance never lengthens it, short sessions cap at 60s.
     const bank=restFor(x.name);r=st==='strength'?Math.max(r,bank):st==='fatloss'?Math.min(r,bank):bank;if(mins<=30)r=Math.min(r,60);
     if(a.experience==='beginner')s=Math.max(2,s-1);if(a.experience==='advanced'&&x.compound)s++;
     if(x.equip==='bodyweight'&&x.muscle!=='core'){lo=Math.max(lo,8);hi=Math.max(hi,15)}
     if(x.name==='Plank'){lo=30;hi=60}
-    return{id:Store.uid(),name:x.name,sets:s,repMin:lo,repMax:hi,weight:'',rest:r,note:x.name==='Plank'?t('g.plank'):''}};
+    const o={id:Store.uid(),name:x.name,sets:s,repMin:lo,repMax:hi,weight:'',rest:r,note:x.name==='Plank'?t('g.plank'):''};muscleOf[o.id]=x.muscle;return o};
   const layout=rotate?rotateLayout(days):weekLayout(days,a.weekdays,auto);
   const out=[];let wi=0;const variant={},altUsed=new Set();
   layout.forEach((ch,di)=>{
@@ -151,8 +152,9 @@ function rulePlan(a){
     // fallback: if filters left the day thin, fill with any allowed exercise for this day's muscles
     for(const x of ok){if(ex.length>=n)break;if(!used.has(x.name)&&T[tpl].some(m=>slotFit(tpl,m,x))){used.add(x.name);ex.push(mk(x))}}
     if(ch==='A')ex.forEach(e=>{e.sets=2;e.rest=45;e.note=(e.note?e.note+' · ':'')+t('g.easy')});
-    // short sessions: pair accessories as supersets
-    if(mins<=30&&ch!=='A')for(let i=ex.length%2?1:0;i+1<ex.length;i+=2){ex[i].note=(ex[i].note?ex[i].note+' · ':'')+t('g.superset');ex[i].rest=0}
+    // short sessions: pair accessories as supersets, only when the two train different muscles (same muscle would compete, so keep the rest)
+    // shortcut: different muscle counts as non-competing; push/pull synergy (e.g. chest + triceps) is not modelled
+    if(mins<=30&&ch!=='A')for(let i=ex.length%2?1:0;i+1<ex.length;i+=2){if(muscleOf[ex[i].id]===muscleOf[ex[i+1].id])continue;ex[i].note=(ex[i].note?ex[i].note+' · ':'')+t('g.superset');ex[i].rest=0}
     out.push({id:Store.uid(),name:pre+name,rest:false,exercises:ex});
   });
   const gl=t('g.goal.'+({strength:1,muscle:1,general:1,fatloss:1}[a.goal]?a.goal:'general'));
