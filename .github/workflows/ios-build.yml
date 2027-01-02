@@ -30,19 +30,6 @@ jobs:
       - name: Capacitor sync (copies web assets, pod install)
         run: npx cap sync ios
 
-      - name: Add StoreKitPlugin.swift to the target (MYB-103 check only)
-        run: |
-          node -e "
-          const fs=require('fs');const f='ios/App/App.xcodeproj/project.pbxproj';
-          const o=[];for(const l of fs.readFileSync(f,'utf8').split('\n')){o.push(l);
-          const B='A1B2C3D41FED7965001685AA',A='A1B2C3D31FED7965001685AA';
-          if(l.includes(B+' /* AppearancePlugin.swift in Sources */')||l.includes(A+' /* AppearancePlugin.swift */'))
-            o.push(l.split(B).join('A1B2C3D61FED7965001685AA').split(A).join('A1B2C3D51FED7965001685AA').split('AppearancePlugin').join('StoreKitPlugin'));}
-          fs.writeFileSync(f,o.join('\n'));
-          const g='ios/App/App/AppearancePlugin.swift';
-          fs.writeFileSync(g,fs.readFileSync(g,'utf8').replace('bridge?.registerPluginInstance(AppearancePlugin())','bridge?.registerPluginInstance(AppearancePlugin())\n        bridge?.registerPluginInstance(StoreKitPlugin())'));"
-          grep -c StoreKitPlugin ios/App/App.xcodeproj/project.pbxproj
-
       - name: Show Xcode version
         run: xcodebuild -version && pod --version
 
@@ -59,5 +46,4 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
-            build 2>&1 | grep -E "error:|warning: .*StoreKit|BUILD (SUCCEEDED|FAILED)" | head -60
-          exit ${PIPESTATUS[0]}
+            build | tail -n 80

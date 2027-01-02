@@ -3,7 +3,7 @@ import Capacitor
 import StoreKit
 
 /// window.Capacitor.Plugins.StoreKit: StoreKit 2 subscriptions, same JS shape as the Android PlayBilling plugin.
-/// Needs iOS 15+ (StoreKit 2); on iOS 14 every call answers "unavailable".
+/// Needs iOS 15+ (StoreKit 2); the project target is 15.0, the #available guards are kept as a safety net.
 /// Apple: https://developer.apple.com/documentation/storekit/product
 @objc(StoreKitPlugin)
 public class StoreKitPlugin: CAPPlugin, CAPBridgedPlugin {
@@ -16,6 +16,8 @@ public class StoreKitPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "acknowledge", returnType: CAPPluginReturnPromise)
     ]
     private var updates: Any?
+    // Verified but unfinished transactions by JWS. finish() runs only when the app reports the Worker verified it (acknowledge).
+    private let pending = PendingTx()
 
     override public func load() {
         if #available(iOS 15.0, *) {
@@ -23,15 +25,19 @@ public class StoreKitPlugin: CAPPlugin, CAPBridgedPlugin {
             updates = Task.detached { [weak self] in
                 for await result in Transaction.updates {
                     guard case .verified(let t) = result else { continue }
-                    await t.finish()
+                    await self?.pending.put(result.jwsRepresentation, t)
                     self?.notifyListeners("purchase", data: StoreKitPlugin.purchaseDict(t, jws: result.jwsRepresentation))
                 }
             }
         }
     }
 
-    // StoreKit has no acknowledge step (finish() does it); kept so the paywall code is the same on both stores.
-    @objc func acknowledge(_ call: CAPPluginCall) { call.resolve(["ok": true, "code": 0]) }
+    // StoreKit's acknowledge step is Transaction.finish(): called after the Worker verified the JWS (see billing.js).
+    @objc func acknowledge(_ call: CAPPluginCall) {
+        guard #available(iOS 15.0, *) else { return call.resolve(["ok": false, "code": -1]) }
+        guard let jws = call.getString("purchaseToken") else { return call.reject("Missing token", "bad_request") }
+        Task { await pending.finish(jws); call.resolve(["ok": true, "code": 0]) }
+    }
 
     @objc func getProducts(_ call: CAPPluginCall) {
         guard #available(iOS 15.0, *) else { return call.reject("StoreKit 2 needs iOS 15", "ios_unavailable") }
@@ -67,7 +73,7 @@ public class StoreKitPlugin: CAPPlugin, CAPBridgedPlugin {
                 switch try await product.purchase() {
                 case .success(let result):
                     guard case .verified(let t) = result else { return call.reject("Purchase could not be verified", "unverified") }
-                    await t.finish()
+                    await pending.put(result.jwsRepresentation, t)
                     call.resolve(StoreKitPlugin.purchaseDict(t, jws: result.jwsRepresentation))
                 case .pending: call.resolve(["pending": true])
                 case .userCancelled: call.resolve(["cancelled": true])
@@ -84,7 +90,7 @@ public class StoreKitPlugin: CAPPlugin, CAPBridgedPlugin {
             do { try await AppStore.sync() } catch { /* sign-in cancelled: still report what the device already has */ }
             var list: [[String: Any]] = []
             for await result in Transaction.currentEntitlements {
-                if case .verified(let t) = result { list.append(StoreKitPlugin.purchaseDict(t, jws: result.jwsRepresentation)) }
+                if case .verified(let t) = result { await pending.put(result.jwsRepresentation, t); list.append(StoreKitPlugin.purchaseDict(t, jws: result.jwsRepresentation)) }
             }
             call.resolve(["code": 0, "purchases": list])
         }
@@ -93,8 +99,9 @@ public class StoreKitPlugin: CAPPlugin, CAPBridgedPlugin {
     @available(iOS 15.0, *)
     static func purchaseDict(_ t: Transaction, jws: String) -> [String: Any] {
         // purchaseToken = the signed transaction (JWS); the Worker reads its ids and asks the App Store Server API.
-        ["productId": t.productID, "purchaseToken": jws, "acknowledged": true, "pending": false,
-         "purchaseState": t.revocationDate == nil ? 1 : 0, "autoRenewing": true,
+        ["productId": t.productID, "purchaseToken": jws, "acknowledged": false, "pending": false,
+         // no autoRenewing here: the Worker answer (App Store status) decides active vs canceled_active
+         "purchaseState": t.revocationDate == nil ? 1 : 0,
          "expiryTime": t.expirationDate.map { Int($0.timeIntervalSince1970 * 1000) } ?? 0]
     }
     @available(iOS 15.0, *)
@@ -107,4 +114,10 @@ public class StoreKitPlugin: CAPPlugin, CAPBridgedPlugin {
     static func kind(_ p: Product.SubscriptionPeriod) -> String? {
         p.value == 1 && p.unit == .month ? "monthly" : p.value == 1 && p.unit == .year ? "yearly" : nil
     }
+}
+
+actor PendingTx {
+    private var byJws: [String: Any] = [:]
+    @available(iOS 15.0, *) func put(_ jws: String, _ t: Transaction) { byJws[jws] = t }
+    @available(iOS 15.0, *) func finish(_ jws: String) async { if let t = byJws.removeValue(forKey: jws) as? Transaction { await t.finish() } }
 }
