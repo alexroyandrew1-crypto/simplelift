@@ -12,6 +12,9 @@ for (const f of files) {
 }
 const en = R('i18n.js');
 for (const k of ['o.goal.fatloss', 'od.goal.fatloss', 'pc.opt.fatloss', 'g.goal.fatloss']) assert(!/fat|burn|lose/i.test(en.match(new RegExp('"' + k.replace(/\./g, '\\.') + '": "([^"]*)'))[1]), 'English goal label must not claim fat loss: ' + k);
+// MYB-78: Lawyer wording, 'Higher reps' only
+for (const k of ['o.goal.fatloss','pc.opt.fatloss','g.goal.fatloss','od.goal.fatloss']) for (const f of files) assert(!/lean|schlank|tonique|definido|definito|slank|lean|рельеф|fit\b|ramping|引き締め|탄탄|精瘦|رشيق|लीन|szczupła|burn|fat\b/i.test(R(f).match(new RegExp('"' + k.replace(/\./g, '\\.') + '": "([^"]*)'))[1]), f + ' ' + k + ' must not use lean/fat wording');
+assert(/"o\.goal\.fatloss": "Higher reps"/.test(en) && /"od\.goal\.fatloss": "More reps per set with lighter weights\. Builds muscular endurance\."/.test(en), 'Higher reps title and subtitle');
 assert(/"rpe\.help": "RPE 10 = no reps left, RPE 8 = about 2 reps left/.test(en), 'RPE defined');
 const block = s => s.slice(s.indexOf('const AS_DISCLAIMER'), s.indexOf('const AS_HEALTH='));
 assert.strictEqual(block(R('coach.js')).replace(/\s+/g, ' '), block(R('worker/src/ai-safety.js')).replace(/\s+/g, ' '), 'coach.js and ai-safety.js safety text differ');

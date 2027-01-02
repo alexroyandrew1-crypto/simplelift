@@ -103,7 +103,7 @@
     endurance: { beginner: 'Muscular Endurance', intermediate: 'Conditioning', advanced: 'Endurance Athlete' }
   };
   const EQUIP_LABEL = { full: 'Full Gym', limited: 'Limited Gym', body: 'Bodyweight' };
-  const GOAL_LABEL = { lose: 'Lean / higher reps', muscle: 'Build muscle', strength: 'Get stronger', general: 'General fitness', endurance: 'Endurance' };
+  const GOAL_LABEL = { lose: 'Higher reps', muscle: 'Build muscle', strength: 'Get stronger', general: 'General fitness', endurance: 'Endurance' };
   const LEVEL_LABEL = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' };
   const MINS_LABEL = { 20: '20 min', 30: '30 min', 45: '45 min', 60: '1 hr', 90: '1.5 hr' };
 
