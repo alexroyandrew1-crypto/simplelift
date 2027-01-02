@@ -556,7 +556,7 @@ I18N.add('fr',{
 "pgai.title": "Demander à l’IA",
 "pgai.card": "Interroger l’IA sur vos progrès",
 "pgai.cardHint": "Tendances, décharge ou aperçu d’ajustements du programme",
-"pgai.disclaimer": "Informations générales de fitness uniquement, pas un avis médical. Arrêtez en cas de douleur.",
+"pgai.disclaimer": "Les suggestions de l'IA sont des estimations et peuvent être erronées. Elles ne constituent pas un avis médical. Adaptez ou ignorez ce qui ne vous convient pas, et arrêtez en cas de douleur.",
 "pgai.welcome": "Bonjour ! Posez vos questions sur vos progrès, votre rythme, votre volume hebdomadaire ou un ajustement de votre programme.",
 "pgai.welcomeFew": "Bonjour ! Posez vos questions sur votre programme actif. Enregistrez encore quelques séances pour débloquer les tendances.",
 "pgai.placeholder": "Posez une question sur vos progrès…",

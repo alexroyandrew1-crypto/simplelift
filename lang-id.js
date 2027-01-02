@@ -546,7 +546,7 @@ I18N.add('id',{
 "pgai.title": "Tanya AI",
 "pgai.card": "Tanya AI tentang progresmu",
 "pgai.cardHint": "Cek tren, deload, atau pratinjau penyesuaian rencana",
-"pgai.disclaimer": "Hanya info kebugaran umum, bukan saran medis. Berhenti jika merasa nyeri.",
+"pgai.disclaimer": "Saran AI hanyalah perkiraan dan bisa salah. Ini bukan saran medis. Sesuaikan atau lewati apa pun yang terasa tidak pas, dan berhenti jika merasa nyeri.",
 "pgai.welcome": "Hai! Tanyakan apa saja tentang progres latihanmu, kecepatan perkembangan, volume mingguan, atau penyesuaian rencana aktif.",
 "pgai.welcomeFew": "Hai! Tanyakan tentang rencana aktifmu kapan saja. Catat beberapa latihan lagi untuk membuka wawasan tren.",
 "pgai.placeholder": "Tanya tentang progresmu…",

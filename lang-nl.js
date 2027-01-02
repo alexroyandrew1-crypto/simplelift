@@ -556,7 +556,7 @@ I18N.add('nl',{
 "pgai.title": "Vraag AI",
 "pgai.card": "Vraag AI over je voortgang",
 "pgai.cardHint": "Bekijk trends, deloads of voorbeeld van planaanpassingen",
-"pgai.disclaimer": "Alleen algemene fitnessinfo, geen medisch advies. Stop als je pijn voelt.",
+"pgai.disclaimer": "AI-suggesties zijn schattingen en kunnen fout zijn. Ze zijn geen medisch advies. Pas aan of sla over wat niet goed voelt, en stop als je pijn voelt.",
 "pgai.welcome": "Hoi! Vraag me naar je voortgang, tempo, weekvolume of of je je actieve plan wilt aanpassen.",
 "pgai.welcomeFew": "Hoi! Stel gerust vragen over je actieve plan. Log nog een paar trainingen voor trendinzichten.",
 "pgai.placeholder": "Vraag over je voortgang…",

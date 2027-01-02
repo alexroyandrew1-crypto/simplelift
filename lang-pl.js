@@ -576,7 +576,7 @@ I18N.add('pl',{
 "pgai.title": "Zapytaj AI",
 "pgai.card": "Zapytaj AI o swoje postępy",
 "pgai.cardHint": "Sprawdź trendy, deload lub podgląd zmian w planie",
-"pgai.disclaimer": "Wyłącznie ogólne informacje treningowe, nie porada medyczna. Przerwij, jeśli czujesz ból.",
+"pgai.disclaimer": "Sugestie AI to szacunki i mogą być błędne. Nie są poradą medyczną. Zmień lub pomiń to, co wydaje się niewłaściwe, i przerwij, jeśli czujesz ból.",
 "pgai.welcome": "Cześć! Zapytaj o swoje postępy, tempo progresu, objętość tygodniową lub dostosowanie aktywnego planu.",
 "pgai.welcomeFew": "Cześć! Możesz pytać o aktywny plan. Zapisz jeszcze kilka treningów, aby odblokować trendy.",
 "pgai.placeholder": "Zapytaj o swoje postępy…",

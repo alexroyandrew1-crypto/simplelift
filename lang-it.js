@@ -556,7 +556,7 @@ I18N.add('it',{
 "pgai.title": "Chiedi all’IA",
 "pgai.card": "Chiedi all’IA dei tuoi progressi",
 "pgai.cardHint": "Controlla trend, scarico o anteprima di modifiche al piano",
-"pgai.disclaimer": "Solo informazioni generali sul fitness, non parere medico. Fermati se senti dolore.",
+"pgai.disclaimer": "I suggerimenti dell'IA sono stime e possono essere sbagliati. Non sono un parere medico. Modifica o salta ciò che non ti sembra giusto e fermati se senti dolore.",
 "pgai.welcome": "Ciao! Chiedimi dei tuoi progressi, del ritmo di crescita, del volume settimanale o di eventuali modifiche al piano attivo.",
 "pgai.welcomeFew": "Ciao! Chiedimi pure del tuo piano attivo. Registra ancora un paio di allenamenti per sbloccare i trend.",
 "pgai.placeholder": "Chiedi dei tuoi progressi…",

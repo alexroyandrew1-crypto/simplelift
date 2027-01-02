@@ -189,7 +189,7 @@ function cnHealth(w){
  notes.push(w.dayName||'');
  return asHealth(notes);
 }
-const cnDisclaimer=()=>'<p class="cn-disclaimer">'+esc(AS_DISCLAIMER)+'</p>';
+const cnDisclaimer=()=>'<p class="cn-disclaimer">'+esc(t("pgai.disclaimer"))+'</p>';
 const cnSafeText=x=>typeof x==='string'&&!!x&&!asUnsafe(x)&&!asHealth(x);
 const cnSafeTip=x=>cnSafeText(x)&&!asUnsafeProgress(x)&&!/(?:\b(?:add|increase|raise|bump|double)\b.{0,30}\b(?:weight|weights|load|loads|lbs?|kgs?|pounds?)\b)|(?:\b\d+(?:\.\d+)?\s*(?:lbs?|kgs?|pounds?)\b)/i.test(x);
 function cnSafetyReview(){return{compliment:t('cn.cDone'),highlights:[],suggestions:[{type:'tip',text:asReferral(typeof I18N==='object'?I18N.lang():'en')}],merges:[],safety:true};}

@@ -585,7 +585,7 @@ const D={en:{
 "pgai.title": "Ask AI",
 "pgai.card": "Ask AI about your progress",
 "pgai.cardHint": "Check trends, deloads, or preview plan tweaks",
-"pgai.disclaimer": "General fitness info only, not medical advice. Stop if you feel pain.",
+"pgai.disclaimer": "AI suggestions are estimates and can be wrong. They are not medical advice. Adjust or skip anything that doesn't feel right, and stop if you feel pain.",
 "pgai.welcome": "Hi! Ask me about your training progress, progression speed, volume balance, or whether to adjust your active plan.",
 "pgai.welcomeFew": "Hi! Ask me about your active plan anytime. Log a couple more workouts to unlock trend insights.",
 "pgai.placeholder": "Ask about your progress…",

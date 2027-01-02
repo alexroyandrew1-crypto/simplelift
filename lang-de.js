@@ -556,7 +556,7 @@ I18N.add('de',{
 "pgai.title": "KI fragen",
 "pgai.card": "KI zu deinem Fortschritt fragen",
 "pgai.cardHint": "Trends, Deloads oder Plan-Anpassungen prüfen",
-"pgai.disclaimer": "Nur allgemeine Fitnessinfos, keine medizinische Beratung. Bei Schmerzen stoppen.",
+"pgai.disclaimer": "KI-Vorschläge sind Schätzungen und können falsch sein. Sie sind keine medizinische Beratung. Passe alles an oder lass es weg, was sich nicht richtig anfühlt, und brich bei Schmerzen ab.",
 "pgai.welcome": "Hi! Frag mich zu deinem Fortschritt, Tempo, Wochenvolumen oder ob du deinen aktiven Plan anpassen solltest.",
 "pgai.welcomeFew": "Hi! Frag mich jederzeit zu deinem aktiven Plan. Logge noch ein paar Workouts für Trend-Einblicke.",
 "pgai.placeholder": "Frage zu deinem Fortschritt…",

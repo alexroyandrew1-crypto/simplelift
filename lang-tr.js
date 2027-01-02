@@ -556,7 +556,7 @@ I18N.add('tr',{
 "pgai.title": "Yapay Zekâya Sor",
 "pgai.card": "İlerlemen hakkında Yapay Zekâya sor",
 "pgai.cardHint": "Trendleri, deload ihtiyacını veya plan düzenlemelerini gör",
-"pgai.disclaimer": "Yalnızca genel fitness bilgisidir, tıbbi tavsiye değildir. Ağrı hissedersen dur.",
+"pgai.disclaimer": "Yapay zekâ önerileri tahmindir ve yanlış olabilir. Tıbbi tavsiye değildir. Doğru gelmeyen şeyi değiştir ya da atla, ağrı hissedersen dur.",
 "pgai.welcome": "Merhaba! Antrenman ilerlemen, gelişim hızın, haftalık hacmin veya aktif planını ayarlama hakkında sorabilirsin.",
 "pgai.welcomeFew": "Merhaba! Aktif planın hakkında istediğini sor. Trend analizleri için birkaç antrenman daha kaydet.",
 "pgai.placeholder": "İlerlemen hakkında sor…",

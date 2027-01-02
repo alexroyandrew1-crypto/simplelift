@@ -32,3 +32,15 @@ assert.deepStrictEqual(out.map(e => e.note), ['Squat to a depth you can control.
 assert.strictEqual(vettedCue('Pull-Up', 'A chin-up (palms facing you) works the biceps and chest more than a pull-up.'), '', 'unconfirmed cue stays out');
 assert(/note: always ""/.test(R('worker/src/ai.js')), 'prompt must forbid model-written cues');
 console.log('vetted cues ok');
+// MYB-79: the AI disclaimer shown in the UI is the translated pgai.disclaimer and matches coach.js in English.
+{
+  const get = f => R(f).match(/^"pgai\.disclaimer": (".*"),$/m);
+  const enD = JSON.parse(get('i18n.js')[1]);
+  assert.strictEqual(enD, R('coach.js').match(/const AS_DISCLAIMER="(.*)";/)[1].replace(/\\'/g, "'"), 'pgai.disclaimer must match AS_DISCLAIMER');
+  assert(!/AS_DISCLAIMER/.test(R('app-views.js')) && !/esc\(AS_DISCLAIMER\)/.test(R('coach.js')), 'UI must use t("pgai.disclaimer")');
+  for (const l of ['es','fr','de','pt','it','nl','ru','tr','pl','zh','ja','ko','ar','hi','id']) {
+    const m = get(`lang-${l}.js`); assert(m && JSON.parse(m[1]) !== enD, `lang-${l} pgai.disclaimer not translated`);
+    assert(JSON.parse(m[1]).length > 40, `lang-${l} pgai.disclaimer too short (old wording?)`);
+  }
+  console.log('disclaimer i18n ok');
+}

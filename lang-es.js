@@ -556,7 +556,7 @@ I18N.add('es',{
 "pgai.title": "Preguntar a la IA",
 "pgai.card": "Pregunta a la IA sobre tu progreso",
 "pgai.cardHint": "Revisa tendencias, descargas o ajustes de tu plan",
-"pgai.disclaimer": "Solo información general de fitness, no consejo médico. Detente si sientes dolor.",
+"pgai.disclaimer": "Las sugerencias de la IA son estimaciones y pueden ser erróneas. No son consejo médico. Ajusta u omite lo que no te parezca bien y detente si sientes dolor.",
 "pgai.welcome": "¡Hola! Pregúntame sobre tu progreso, ritmo de avance, volumen semanal o si conviene ajustar tu plan activo.",
 "pgai.welcomeFew": "¡Hola! Pregúntame sobre tu plan activo cuando quieras. Registra un par de entrenamientos más para ver tendencias.",
 "pgai.placeholder": "Pregunta sobre tu progreso…",

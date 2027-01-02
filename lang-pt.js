@@ -556,7 +556,7 @@ I18N.add('pt',{
 "pgai.title": "Perguntar à IA",
 "pgai.card": "Pergunte à IA sobre seu progresso",
 "pgai.cardHint": "Veja tendências, deloads ou prévia de ajustes no plano",
-"pgai.disclaimer": "Apenas informações gerais de treino, não é orientação médica. Pare se sentir dor.",
+"pgai.disclaimer": "As sugestões da IA são estimativas e podem estar erradas. Não são orientação médica. Ajuste ou ignore o que não parecer certo e pare se sentir dor.",
 "pgai.welcome": "Oi! Pergunte sobre seu progresso, ritmo de evolução, volume semanal ou se vale ajustar seu plano ativo.",
 "pgai.welcomeFew": "Oi! Pergunte sobre seu plano ativo quando quiser. Registre mais alguns treinos para ver tendências.",
 "pgai.placeholder": "Pergunte sobre seu progresso…",
