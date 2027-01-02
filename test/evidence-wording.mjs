@@ -22,3 +22,13 @@ for (const bad of ['This prevents injury.', 'Burn fat fast', 'the optimal plan',
   assert(asUnsafe(bad), 'should be blocked: ' + bad);
 assert(!asUnsafe('You hit 3x8 at 100 lb. Nice work.'), 'normal text passes');
 console.log('evidence-wording ok');
+// MYB-76: exercise notes from the AI are dropped unless they are a vetted cue for that exercise.
+const {normPlan, vettedCue} = await import('../worker/src/ai.js');
+const day = exs => normPlan({days: [{name: 'A', rest: false, estMinutes: 40, exercises: exs}]}).days[0].exercises;
+const mk = (name, note) => ({name, sets: 3, repMin: 8, repMax: 10, rest: 90, note});
+const out = day([mk('Goblet Squat', 'Squat to a depth you can control.'), mk('Front Squat', 'Keep your chest up'), mk('Barbell Bench Press', 'Squat to a depth you can control.'),
+  mk('Incline Dumbbell Press', 'A steeper bench shifts more work to the upper chest and shoulders.'), mk('Plank', 'Ribs down, flat back')]);
+assert.deepStrictEqual(out.map(e => e.note), ['Squat to a depth you can control.', '', '', 'A steeper bench shifts more work to the upper chest and shoulders.', '']);
+assert.strictEqual(vettedCue('Pull-Up', 'A chin-up (palms facing you) works the biceps and chest more than a pull-up.'), '', 'unconfirmed cue stays out');
+assert(/note: always ""/.test(R('worker/src/ai.js')), 'prompt must forbid model-written cues');
+console.log('vetted cues ok');

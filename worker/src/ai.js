@@ -24,6 +24,15 @@ export const SCHEMA = { plan: PLAN,
   parse: { type: 'object', additionalProperties: false, required: ['name', 'notes', 'days', 'unparsed'],
     properties: { ...PLAN.properties, unparsed: { type: 'array', items: { type: 'string' } } } } };
 
+// MYB-76: the only exercise notes that may ship (docs/MYB-32-cue-bank.md, MYB-52). The model never writes a cue; anything else becomes "".
+// The chin-up/pull-up fact is left out until a human confirms its direction from the Youdas 2010 abstract.
+const SQUAT = /^(barbell back squat|front squat|goblet squat|bodyweight squat)$/, INCLINE = /^(incline barbell bench press|incline dumbbell press)$/;
+export const CUES = [
+  [SQUAT, 'Let your knees move forward in line with your toes.'],
+  [SQUAT, 'Squat to a depth you can control.'],
+  [INCLINE, 'A steeper bench shifts more work to the upper chest and shoulders.']];
+export const vettedCue = (name, note) => { const n = String(note || '').trim(); return CUES.some(([re, c]) => re.test(String(name).toLowerCase()) && c === n) ? n : ''; };
+
 // ---- validation / normalisation: unknown fields dropped, numbers clamped, counts capped ----
 export function normPlan(p) {
   if (!p || typeof p !== 'object' || !Array.isArray(p.days)) throw new Error('bad_ai_output');
@@ -34,7 +43,7 @@ export function normPlan(p) {
       const name = str(e && e.name, 90); if (!name) return null; // 90: room for "A or B" alternates
       const key = name.toLowerCase(); if (seenEx.has(key)) return null; seenEx.add(key);
       let lo = clampN(e.repMin, 1, 100, 8), hi = clampN(e.repMax, 1, 100, lo); if (hi < lo) [lo, hi] = [hi, lo];
-      return { name, sets: clampN(e.sets, 1, 10, 3), repMin: lo, repMax: hi, rest: clampN(e.rest, 0, 600, 90), note: str(e.note, 140) };
+      return { name, sets: clampN(e.sets, 1, 10, 3), repMin: lo, repMax: hi, rest: clampN(e.rest, 0, 600, 90), note: vettedCue(name, str(e.note, 140)) };
     }).filter(Boolean);
     const rest = (!!d.rest || !!d.cardio) && !ex.length; // an old-style cardio day (or a cardio-only day in a pasted plan) is a rest day
     return { name: str((rest && /cardio/i.test(String(d.name || ''))) ? String(d.name).replace(/cardio[^·\-–]*/i, 'Rest').trim() : d.name, 40) || (rest ? 'Rest' : 'Day ' + (i + 1)), rest, estMinutes: rest ? 0 : clampN(d.estMinutes, 0, 240, 0), exercises: rest ? [] : ex };
@@ -64,7 +73,7 @@ function equip(v) { const l = [...new Set((Array.isArray(v) ? v : [v]).filter(x 
 const RULES = 'Return JSON only. Exactly 7 days in week order (Mon..Sun) for generated plans; rest days have rest=true and no exercises.' +
   'Use common gym exercise names (e.g. "Barbell Bench Press", "Lat Pulldown", "Dumbbell Lateral Raise"). rest = seconds between sets for that exercise ' +
   '(heavy compounds 120-240, accessories 45-90, 0 for the first exercise of a superset). estMinutes = realistic session length including warm-up sets and rest. ' +
-  'note: short cue or "" (no weights). Respect injuries strictly: leave out anything that loads an injured area.';
+  'note: always "" (never write cues or tips). Supersets (rest 0) only pair exercises for different muscle groups. Respect injuries strictly: leave out anything that loads an injured area.';
 const IMAGE_SYS = 'You read a photo or screenshot of a workout plan (a whiteboard, notebook, printout, or app screen) and convert it into the My Bench Pad plan format. ' +
   'Copy exercise names, sets, reps, rest times and day order exactly as written in the photo; only fix obvious spelling mistakes. When rest is missing, set a sensible rest for that exercise. ' +
   'Do not invent days or exercises that are not in the photo. Ignore anything that is not part of the workout. Put lines that look like exercises but cannot be read into unparsed. If the photo has no workout, return days: [].';
