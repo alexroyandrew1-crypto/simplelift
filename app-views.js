@@ -290,7 +290,7 @@ VIEWS.planChat=()=>{
   '<div class="pc-top"><span class="pc-coach"><span class="pc-dot" aria-hidden="true"></span>'+esc(t('pc.coach'))+'</span><span class="pc-tools">'+aihTools('plan',c)+(c.messages.length?'<button type="button" class="linkbtn pc-subtle" data-act="pcReset">'+esc(t('wiz.startOver'))+'</button>':'')+AIReport.btn('planChat')+'</span></div>'+
   '<div class="pc-log" id="pcLog" role="log" aria-live="polite" aria-label="'+tA('pc.title')+'">'+
    '<div class="pc-msg pc-ai" dir="auto">'+esc(t('pc.welcome'))+'</div>'+aihNotice('plan',c)+
-   c.messages.map(m=>'<div class="pc-msg '+(m.role==='user'?'pc-user':'pc-ai')+'" dir="auto">'+esc(aihContent(m))+'</div>'+(m.role==='assistant'?'<p class="cn-disclaimer pc-disclaimer">'+esc(AS_DISCLAIMER)+'</p>':'')).join('')+
+   c.messages.map(m=>'<div class="pc-msg '+(m.role==='user'?'pc-user':'pc-ai')+'" dir="auto">'+esc(aihContent(m))+'</div>'+(m.role==='assistant'?'<p class="cn-disclaimer pc-disclaimer">'+esc(t("pgai.disclaimer"))+'</p>':'')).join('')+
    loading+
    (c.error?'<div class="pc-error warn-txt" role="alert">'+esc(c.error)+'</div>':'')+
    (!c.error&&pre?'<div class="pc-error warn-txt">'+esc(pcError(pre))+'</div>':'')+
@@ -348,7 +348,7 @@ VIEWS.progressAi=()=>{
   '<div class="pgai-disc" role="note">'+esc(t('pgai.disclaimer'))+'</div>'+
   '<div class="pc-log" id="pcLog" role="log" aria-live="polite" aria-label="'+tA('pgai.title')+'">'+
    '<div class="pc-msg pc-ai" dir="auto">'+esc(welcome)+'</div>'+aihNotice('progress',c)+
-   c.messages.map(m=>'<div class="pc-msg '+(m.role==='user'?'pc-user':'pc-ai')+'" dir="auto">'+esc(aihContent(m))+'</div>'+(m.role==='assistant'?'<p class="cn-disclaimer pc-disclaimer">'+esc(AS_DISCLAIMER)+'</p>':'')).join('')+
+   c.messages.map(m=>'<div class="pc-msg '+(m.role==='user'?'pc-user':'pc-ai')+'" dir="auto">'+esc(aihContent(m))+'</div>'+(m.role==='assistant'?'<p class="cn-disclaimer pc-disclaimer">'+esc(t("pgai.disclaimer"))+'</p>':'')).join('')+
    loading+
    preview+
    undoBar+

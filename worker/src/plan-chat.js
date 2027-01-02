@@ -79,7 +79,7 @@ export function extractKnownFromMessages(messages) {
     } else if (/\b(?:get\s*stronger|strength|powerlift(?:ing)?|increase\s*(?:my\s*)?(?:strength|lifts|1rm)|heavy\s*lifts?)\b/i.test(txt)) {
       out.goal = 'Get stronger';
     } else if (/\b(?:lose\s*(?:fat|weight)|fat\s*loss|weight\s*loss|cut(?:ting)?|lean\s*out|shed\s*(?:fat|weight)|drop\s*weight)\b/i.test(txt)) {
-      out.goal = 'Lean / higher reps';
+      out.goal = 'Higher reps';
     } else if (/\b(?:general\s*(?:fitness|health)|stay\s*(?:healthy|fit|active)|overall\s*fitness|athletic|recomp|body\s*recomposition)\b/i.test(txt)) {
       out.goal = 'General fitness';
     }
@@ -248,7 +248,7 @@ export function chatMessages(kind, input, lang = 'en', known = {}) {
         'STEP 2 — NEVER RE-ASK KNOWN FIELDS: Look at your completed "known" object and the input "missing" list. NEVER ask a question for any field that is already non-empty in "known" or already answered in the user\'s messages. ' +
         'Write reply as plain text without markdown, in 1-2 short sentences. ' +
         'Gather these details before setting ready=true (skip EVERY item already in "known", and ask ONE concise question at a time for an unanswered field with 3-6 short tappable options in the options array): ' +
-        '1) goal (e.g. ["Build muscle", "Get stronger", "Lean / higher reps", "General fitness"], multiSelect=false); ' +
+        '1) goal (e.g. ["Build muscle", "Get stronger", "Higher reps", "General fitness"], multiSelect=false); ' +
         '2) experience (e.g. ["Beginner", "Intermediate", "Advanced"], multiSelect=false); ' +
         '3) days (e.g. ["3 days", "4 days", "5 days", "6 days", "Rotating schedule"], multiSelect=false); ' +
         '4) sessionLength (e.g. ["30 min", "45 min", "60 min", "75 min", "90 min"], multiSelect=false); ' +

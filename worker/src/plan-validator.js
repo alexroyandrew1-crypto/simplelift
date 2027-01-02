@@ -146,7 +146,7 @@ export function durationGuide(minutes, goal) {
   const h = durationBudget(m, 'hypertrophy'), s = durationBudget(m, 'strength');
   return 'SESSION LENGTH ' + m + ' MIN: ' + ESTIMATE_FORMULA +
     'Size every training day so this estimate is between ' + h.floor + ' and ' + m + ' min, as close to ' + m + ' as possible, and NEVER over ' + m + ' min. ' +
-    'Guide: ' + budgetText(h) + ' (hypertrophy / general / fat loss), or ' + budgetText(s) + ' (strength, longer rests). ' +
+    'Guide: ' + budgetText(h) + ' (hypertrophy / general / lean, higher reps), or ' + budgetText(s) + ' (strength, longer rests). ' +
     'Mostly 3 sets per exercise, 4 on the main compounds when needed to fill the time. Keep normal rest times; do not cut rest short or add filler exercises just to change the estimate. ';
 }
 
