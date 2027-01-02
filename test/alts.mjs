@@ -36,7 +36,7 @@ const HIST = [
 async function main() {
   fs.mkdirSync(ART, {recursive: true});
   await new Promise(r => server.listen(PORT, '127.0.0.1', r));
-  const browser = await puppeteer.launch({executablePath: chromePath(), headless: 'new', userDataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'sl-alt-')), args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu']});
+  const browser = await puppeteer.launch({executablePath: chromePath(), headless: 'new', userDataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'sl-alt-')), args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--disable-features=ForcedColors']});
   try {
     const page = await browser.newPage();
     await page.evaluateOnNewDocument(() => { /* swe/sign-in: existing tests act as a signed-in user (sign-in is required now); test/signin.mjs covers the signed-out gate */
