@@ -96,14 +96,14 @@
   const WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   // Style word used in names, by goal and level, so plans of the same goal read differently.
   const STYLE = {
-    lose: { beginner: 'Fat Loss', intermediate: 'Lean Machine', advanced: 'Cut & Condition' },
+    lose: { beginner: 'Lean Basics', intermediate: 'Lean Machine', advanced: 'Lean & Condition' },
     muscle: { beginner: 'Muscle Builder', intermediate: 'Hypertrophy', advanced: 'Mass Builder' },
     strength: { beginner: 'Strength Foundations', intermediate: 'Strength Builder', advanced: 'Strength Peak' },
     general: { beginner: 'Fit Start', intermediate: 'Total Fitness', advanced: 'Athletic Fitness' },
     endurance: { beginner: 'Muscular Endurance', intermediate: 'Conditioning', advanced: 'Endurance Athlete' }
   };
   const EQUIP_LABEL = { full: 'Full Gym', limited: 'Limited Gym', body: 'Bodyweight' };
-  const GOAL_LABEL = { lose: 'Lose weight', muscle: 'Build muscle', strength: 'Get stronger', general: 'General fitness', endurance: 'Endurance' };
+  const GOAL_LABEL = { lose: 'Lean / higher reps', muscle: 'Build muscle', strength: 'Get stronger', general: 'General fitness', endurance: 'Endurance' };
   const LEVEL_LABEL = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' };
   const MINS_LABEL = { 20: '20 min', 30: '30 min', 45: '45 min', 60: '1 hr', 90: '1.5 hr' };
 

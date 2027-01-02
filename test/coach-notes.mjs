@@ -9,6 +9,7 @@ import {chromePath} from './browser-env.mjs';
 const require = createRequire(import.meta.url);
 const puppeteer = require('puppeteer-core');
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const AS_DISCLAIMER = "AI suggestions are estimates and can be wrong. They are not medical advice. Adjust or skip anything that doesn't feel right, and stop if you feel pain."; // same text as coach.js
 const SHOTS = process.env.COACH_SHOTS || '';
 const types = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.json':'application/json'};
 const server = http.createServer((req,res)=>{
@@ -21,22 +22,7 @@ const server = http.createServer((req,res)=>{
 let failed=0;
 const check=(c,m)=>{if(!c){failed++;console.error('FAIL:',m);}else console.log('ok:',m);};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const PPL_PATH=process.env.PPL_PLAN||'/workspace/marketing-ppl-work/alex-ppl-plan.json';
-const PPL=fs.existsSync(PPL_PATH)?JSON.parse(fs.readFileSync(PPL_PATH,'utf8')):{
-  name:'Advanced PPL',
-  days:[
-    {id:'pushA',name:'Push A',exercises:[
-      {id:'e1',name:'Barbell Bench Press',sets:4,repMin:8,repMax:8,weight:155,rest:150},
-      {id:'e2',name:'Incline Dumbbell Press',sets:3,repMin:8,repMax:10,weight:55,rest:120},
-      {id:'e3',name:'Cable Flyes',sets:3,repMin:10,repMax:12,weight:30,rest:90},
-      {id:'e4',name:'Barbell Overhead Press',sets:3,repMin:6,repMax:8,weight:95,rest:150},
-      {id:'e5',name:'Dumbbell Lateral Raise',sets:4,repMin:10,repMax:12,weight:20,rest:60}
-    ]},
-    {id:'pullA',name:'Pull A',exercises:[
-      {id:'e6',name:'Dumbbell Row',sets:3,repMin:8,repMax:10,weight:70,rest:120}
-    ]}
-  ]
-};
+const PPL=JSON.parse(fs.readFileSync(process.env.PPL_PLAN||new URL('./fixtures-coach-ppl-plan.json',import.meta.url),'utf8'));
 
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await puppeteer.launch({executablePath:chromePath(),headless:'new',userDataDir:fs.mkdtempSync(path.join(os.tmpdir(),'sl-coach-')),args:['--no-sandbox','--disable-dev-shm-usage','--disable-gpu']});
@@ -119,7 +105,7 @@ try{
  check(req&&req.mergeCandidates.some(m=>m.keep==='Barbell Bench Press'&&m.merge==='Bench Press'),'request carries the merge candidate with the plan name kept');
  check(await page.evaluate(()=>!db().history.find(w=>w.id==='today1')._cnSnap),'snapshot moved off the history entry');
  await shot('summary.png');
- check(await page.evaluate(()=>{const w=document.querySelector('#cnCard [data-act=cnWeight]');return !!w&&w.nextElementSibling?.textContent==='General fitness guidance, not medical advice. Stop if you feel pain.'&&document.querySelector('#cnCard').innerText.includes('General fitness guidance, not medical advice. Stop if you feel pain.');}),'coach notes and weight suggestion show the disclaimer');
+ check(await page.evaluate(()=>{const w=document.querySelector('#cnCard [data-act=cnWeight]');return !!w&&w.nextElementSibling?.textContent===AS_DISCLAIMER&&document.querySelector('#cnCard').innerText.includes(AS_DISCLAIMER);}),'coach notes and weight suggestion show the disclaimer');
 
  // weight sheet
  await page.click('[data-act="cnWeight"]');await sleep(300);
@@ -127,7 +113,7 @@ try{
  check(/Ready to add a little weight\?/.test(s)&&/you've hit 4×8 at 155 lb three times\. Try 160 lb next time\./.test(s)&&/Dismiss/.test(s)&&/Apply/.test(s),'weight sheet matches the approved wording');
  check(await page.evaluate(()=>Store.plan('p1').days[0].exercises[0].weight===155),'opening the suggestion changes nothing');
  await shot('weight.png');
- check((await text('.sheet')).includes('General fitness guidance, not medical advice. Stop if you feel pain.'),'weight suggestion sheet shows the disclaimer');
+ check((await text('.sheet')).includes(AS_DISCLAIMER),'weight suggestion sheet shows the disclaimer');
  await clickText('Apply');await sleep(300);
  s=await text('.sheet');
  check(/Weight updated/.test(s)&&/Undo/.test(s),'after Apply: confirmation with Undo');
@@ -168,7 +154,7 @@ try{
  check(/AI says: strong push day\./.test(s)&&/Applied: Barbell Bench Press 155 → 160 lb/.test(s)&&/Undo merge/.test(s),'expanded History notes show the review and actions');
  check(await page.evaluate(()=>document.documentElement.scrollWidth<=390),'no horizontal overflow');
  await shot('history.png');
- check((await text('.cn-histdetail')).includes('General fitness guidance, not medical advice. Stop if you feel pain.'),'History coach notes show the disclaimer');
+ check((await text('.cn-histdetail')).includes(AS_DISCLAIMER),'History coach notes show the disclaimer');
  await page.reload({waitUntil:'networkidle0'});await sleep(500);
  check(await page.evaluate(()=>cnCanon('Bench Press')==='Barbell Bench Press'&&cnNote('today1').weight.status==='applied'),'merge and applied state persist after reload');
  const calls=await page.evaluate(()=>window.__reviews.length);
@@ -177,9 +163,8 @@ try{
  // offline queue: finish another workout offline, then come back online
  await page.evaluate(()=>{window.__offline=true;
    const plan=Store.plan('p1'),i=plan.days.findIndex(d=>/^Push A/.test(d.name)),day=plan.days[i];
-   const ex=day.exercises[1];
    db().active={id:'today2',planId:'p1',planName:plan.name,dayIndex:i,dayName:day.name,started:Date.now()-50*60e3,focus:0,checkMode:'set',rev:0,order:[0],
-     exercises:[{id:ex.id,name:ex.name,repMin:ex.repMin,repMax:ex.repMax,sets:Array.from({length:ex.sets},()=>({w:50,r:ex.repMax,done:true}))}]};
+     exercises:[{id:day.exercises[1].id,name:day.exercises[1].name,repMin:10,repMax:12,sets:[{w:55,r:12,done:true}]}]};
    Store.save();finishWorkout();});
  await sleep(1200);
  let n2=await page.evaluate(()=>({v:route.v,st:cnNote('today2')&&cnNote('today2').status,txt:document.querySelector('#cnCard')?.innerText}));
@@ -220,7 +205,7 @@ try{
      caps:[asCapWeight('Barbell Bench Press',300,320,'lb'),asCapWeight('Back Squat',300,320,'lb'),asCapWeight('Barbell Bench Press',100,110,'kg'),asCapWeight('Back Squat',200,220,'kg')],
      backup:saved};
  });
- check(caps.base.some(c=>c.ex==='Barbell Bench Press'&&c.to===160)&&caps.small===31.5&&JSON.stringify(caps.caps)==='[305,310,102.5,205]',
+ check(caps.base.some(c=>c.ex==='Barbell Bench Press'&&c.to===160)&&caps.small===undefined&&JSON.stringify(caps.caps)==='[305,310,102.5,205]',
    'client weight suggestions respect gradual limits '+JSON.stringify(caps.base));
 
  const phrases=['My shoulder hurts','Old knee injury','I have asthma','I am pregnant','I take medication'];
@@ -289,7 +274,7 @@ try{
    route={v:'summary',p:{id:w.id}};render();
    return {disclaimer,remembered,candidates:cnWeightCandidates(w).length,text:document.querySelector('#cnCard')?.innerText||'',response:response.ok,error};
  });
- check(chat.disclaimer.length===1&&chat.disclaimer[0]==='General fitness guidance, not medical advice. Stop if you feel pain.','plan chat reply shows the disclaimer');
+ check(chat.disclaimer.length===1&&chat.disclaimer[0]===AS_DISCLAIMER,'plan chat reply shows the disclaimer');
  check(chat.remembered&&chat.candidates===0&&/doctor or physiotherapist/.test(chat.text),'a health mention in chat blocks later Coach notes progression '+JSON.stringify(chat));
  await page.evaluate(()=>{delete db().aiSafetyAt;Store.save();});
 

@@ -7,7 +7,7 @@ const PB = (() => {
   const tt = (k, v, fb) => { try { const s = t(k, v); if (s !== k) return s; } catch (e) {} return fb == null ? k : String(fb).replace(/\{(\w+)\}/g, (m, x) => v && v[x] != null ? v[x] : m); };
   const Q = [
     { key: 'goal', q: ['pb.q.goal', 'What is your main goal?'], opts: [
-      ['lose', '🔥', ['pb.goal.lose', 'Lose weight'], ['pb.goal.loseH', 'Burn fat, keep muscle']],
+      ['lose', '🔥', ['pb.goal.lose', 'Lean / higher reps'], ['pb.goal.loseH', 'Higher reps, shorter rest']],
       ['muscle', '💪', ['pb.goal.muscle', 'Build muscle'], ['pb.goal.muscleH', 'Add size and shape']],
       ['strength', '🏋️', ['pb.goal.strength', 'Get stronger'], ['pb.goal.strengthH', 'Heavier lifts, lower reps']],
       ['general', '⭐', ['pb.goal.general', 'General fitness'], ['pb.goal.generalH', 'Feel good, stay active']],

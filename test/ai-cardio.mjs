@@ -333,7 +333,7 @@ async function main() {
     check(r.cd === '+ Add cardio' && r.n === 1 && r.tipBeforeCd && r.cdBeforeEx && r.cdTop < r.exTop, 'active workout: one "+ Add cardio" right under the warm-up suggestion, above the first exercise');
     await page.screenshot({path: path.join(ART, 'session-cardio-top.png')});
     // type a weight, then log cardio from inside the workout
-    const wIn = await page.$('.ex-card [data-bind="set.0.0.w"]');
+    const wIn = await page.$('.ex-card [data-bind="set.0.0.w"]'); await wIn.evaluate(e => { e.readOnly = false; }); // touch viewport renders it readonly (custom keypad)
     await wIn.click({clickCount: 3}); await page.keyboard.type('185'); await page.keyboard.press('Tab'); await sleep(150);
     const before = await page.evaluate(() => ({id: db().active.id, w: db().active.exercises[0].sets[0].w, n: db().history.filter(h => h.kind === 'cardio').length}));
     await page.evaluate(() => document.querySelector('.sess-cardio .add-cardio-btn').click());

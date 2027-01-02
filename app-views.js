@@ -89,7 +89,7 @@ ai(){
   if(S[ai.step].extras){ // one optional screen: focus, injuries, rep style, alternates
     const grp=x=>{const raw=ai.a[x.key],val=x.multi?(Array.isArray(raw)?raw:raw?[raw]:[]):raw,on=v=>x.multi?val.includes(v):val==v,hint=x.hint?t('qh.'+x.key):'';
       return `<div class="card wizextra"><h3>${esc(t('q.'+x.key))}</h3>${hint?`<div class="mut">${esc(hint)}</div>`:''}
-      ${x.text?`<label for="aiText" class="sr">${esc(t('q.'+x.key))}</label><textarea id="aiText" class="mt2" rows="3" placeholder="${tA('wiz.injPh')}">${esc(val||'')}</textarea><div id="injHint" class="mut mt2" aria-live="polite">${injHint(val)}</div>`
+      ${x.text?`<label for="aiText" class="sr">${esc(t('q.'+x.key))}</label><textarea id="aiText" class="mt2" rows="3" placeholder="${tA('wiz.injPh')}">${esc(val||'')}</textarea><div id="injHint" class="mut mt2" aria-live="polite">${injHint(val)}</div><div class="mut mt2">${esc(t('inj.note'))}</div>`
       :`<div class="chips mt2" role="group" aria-label="${tA('q.'+x.key)}">${x.opts.map(([v,d])=>`<button type="button" class="chip ${on(v)?'on':''}" data-act="aiPick" data-k="${x.key}" data-v="${esc(v)}" aria-pressed="${on(v)}">${esc(optLabel(x.key,v))}</button>`).join('')}</div>`}</div>`};
     return head+`<h2>${esc(t('wiz.extras'))}</h2><div class="mut">${esc(t('wiz.extrasHint'))}</div>`+S[ai.step].extras.map(grp).join('')
     +foot(`<button class="btn" data-act="aiPrev">${t('back')}</button>`,`<button class="btn acc" data-act="aiNext">${t('next')}</button>`);
@@ -97,9 +97,9 @@ ai(){
   const s=S[ai.step],raw=ai.a[s.key],val=s.multi?(Array.isArray(raw)?raw:raw?[raw]:[]):raw,on=v=>s.multi?val.includes(v):val==v,q=t('q.'+s.key),hint=s.hint?t('qh.'+(s.hint===1?s.key:s.hint)):'';
   const optsHTML=s.chips?`<div class="alttitle optwrap" role="group" aria-label="${tA('q.'+s.key)}">${s.opts.map(([v,d])=>`<button class="chip ${on(v)?'on':''}" data-act="aiPick" data-v="${esc(v)}" aria-pressed="${on(v)}">${esc(optLabel(s.key,v))}${d?`<small>${esc(t('od.'+s.key+'.'+v))}</small>`:''}</button>`).join('')}</div>`
     :`<div class="opts${s.grid?' g2':''}">${s.opts.map(([v,d])=>`<button class="big opt ${on(v)?'on':''}" data-act="aiPick" data-v="${esc(v)}" aria-pressed="${on(v)}">${esc(optLabel(s.key,v))}${d?`<small>${esc(t('od.'+s.key+'.'+v))}</small>`:''}</button>`).join('')}</div>`;
-  const extra=s.key==='days'?aiSchedCard(ai.a):'';
+  const extra=s.key==='days'?aiSchedCard(ai.a):s.key==='minutes'&&ai.a.experience==='beginner'&&+val>=105?`<div class="card note mt2" role="note">${esc(t('o.minutes.start'))}</div>`:'';
   return head+`<h2>${esc(q)}</h2>${hint?`<div class="mut">${esc(hint)}</div>`:''}
-  ${s.text?`<label for="aiText" class="sr">${esc(q)}</label><textarea id="aiText" class="mt3" rows="4" placeholder="${tA('wiz.injPh')}">${esc(val||'')}</textarea><div id="injHint" class="mut mt2" aria-live="polite">${injHint(val)}</div>`:''}
+  ${s.text?`<label for="aiText" class="sr">${esc(q)}</label><textarea id="aiText" class="mt3" rows="4" placeholder="${tA('wiz.injPh')}">${esc(val||'')}</textarea><div id="injHint" class="mut mt2" aria-live="polite">${injHint(val)}</div><div class="mut mt2">${esc(t('inj.note'))}</div>`:''}
   ${optsHTML}${extra}
   ${foot(`<button class="btn" data-act="aiPrev">${ai.step?t('back'):t('cancel')}</button>`,`<button class="btn acc" data-act="aiNext">${t('next')}</button>`)}`;
 },
@@ -238,7 +238,7 @@ settings(p){
   const work=`<div class="card grouped-list" id="workoutSettings"><div class="grouped-row" id="checkModeCard"><h3>${t('cm.aria')}</h3><div class="mut">${t('cm.hint')}</div>${modePicker()}</div>
     <div class="grouped-row"><div class="between"><div><h3>${t('set.copyW')}</h3><div class="mut">${t('set.copyWHint')}</div></div><button class="chip ${db().settings.copyWeight!==false?'on':''}" data-act="copyW" aria-pressed="${db().settings.copyWeight!==false}">${db().settings.copyWeight!==false?t('on'):t('off')}</button></div></div>
     <div class="grouped-row" id="keepAwakeCard"><div class="between"><div><h3>${t('set.keepAwake')}</h3><div class="mut">${t('set.keepAwakeHint')}</div></div><button class="chip ${db().settings.keepAwake!==false?'on':''}" data-act="keepAwake" aria-pressed="${db().settings.keepAwake!==false}">${db().settings.keepAwake!==false?t('on'):t('off')}</button></div></div>
-    <div class="grouped-row" id="rpeCard"><div class="between"><div><h3>${t('set.rpe')}</h3><div class="mut">${t('set.rpeHint')}</div></div><button class="chip ${db().settings.rpeLogging===true?'on':''}" data-act="toggleRpeSetting" aria-pressed="${db().settings.rpeLogging===true}">${db().settings.rpeLogging===true?t('on'):t('off')}</button></div></div>
+    <div class="grouped-row" id="rpeCard"><div class="between"><div><h3>${t('set.rpe')}</h3><div class="mut">${t('set.rpeHint')} ${t('rpe.help')}</div></div><button class="chip ${db().settings.rpeLogging===true?'on':''}" data-act="toggleRpeSetting" aria-pressed="${db().settings.rpeLogging===true}">${db().settings.rpeLogging===true?t('on'):t('off')}</button></div></div>
     <div class="grouped-row" id="coachCard"><div class="between"><div><h3>${t('cn.setting')}</h3><div class="mut">${t('cn.settingHint')}</div></div><button class="chip ${db().settings.coachNotes!==false?'on':''}" data-act="cnSetting" aria-pressed="${db().settings.coachNotes!==false}">${db().settings.coachNotes!==false?t('on'):t('off')}</button></div></div>
     <div class="grouped-row" id="warmupCard"><div class="between"><div><h3>${t('set.warmup')}</h3><div class="mut">${t('set.warmupHint')}</div></div><button class="chip ${db().settings.showWarmup!==false?'on':''}" data-act="toggleWarmupSetting" aria-pressed="${db().settings.showWarmup!==false}">${db().settings.showWarmup!==false?t('on'):t('off')}</button></div></div>`+alertCard()+`</div>`;
   const look=langCard()+fsCard()+Appearance.card()+units;

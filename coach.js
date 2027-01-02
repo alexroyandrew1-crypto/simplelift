@@ -11,7 +11,7 @@ const cnR2=v=>Math.round((+v||0)*100)/100;
 const cnNow=()=>Date.now();
 
 // SAFETY-BEGIN
-const AS_DISCLAIMER='General fitness guidance, not medical advice. Stop if you feel pain.';
+const AS_DISCLAIMER="AI suggestions are estimates and can be wrong. They are not medical advice. Adjust or skip anything that doesn't feel right, and stop if you feel pain.";
 const AS_REFERRALS={
  en:'You mentioned pain, an injury, a medical condition, pregnancy or medication. Please see a doctor or physiotherapist before following a workout plan or increasing your training.',
  es:'Has mencionado dolor, una lesión, una condición médica, un embarazo o medicación. Consulta a un médico o fisioterapeuta antes de seguir un plan de entrenamiento o aumentar tu entrenamiento.',
@@ -36,7 +36,10 @@ const AS_PROMPT='SAFETY RULES (override all other coaching instructions): Give o
  +'Weight increases must be gradual: at most +5 lb / +2.5 kg for upper-body lifts and +10 lb / +5 kg for lower-body lifts, or 5% of the current weight, whichever is smaller. '
  +'Never promise, guarantee or predict specific results. '
  +'If the user mentions pain, an injury, a medical condition, pregnancy or medication in their notes or chat, do not give any plan, progression, weight increase or training suggestion; only tell them to see a doctor or physiotherapist. '
- +'Never give diet, nutrition, calorie or supplement advice, and never give medical treatment advice. ';
+ +'Never give diet, nutrition, calorie or supplement advice, and never give medical treatment advice. '
+ +'Answer only from the user\'s logged data and this short list of general facts: heavier loads suit strength and moderate loads suit muscle size; training a muscle about twice a week is at least as good as once; more weekly hard sets tend to build more muscle up to a point; longer rests of about 2-3 minutes suit heavy compound lifts; a warm-up tends to improve performance; a deload (an easier week) is commonly used, but the evidence for it is limited. '
+ +'If the data and that list do not answer the question, say "not enough data" or "I don\'t know" instead of guessing. '
+ +'Never claim or imply injury prevention, fat loss, burning fat, spot reduction, guaranteed results, an "optimal" plan, or that anything is "proven". ';
 
 const AS_HEALTH=new RegExp([
  '\\b(?:pains?|painful(?:ly)?|hurt(?:s|ing)?|injur(?:y|ies|ed|ing)|ach(?:e|es|ed|ing|y)|sprains?|sprained|strained|swollen|swelling|numb(?:ness)?|tingling|dizz(?:y|iness)|faint(?:ed|ing)?|dislocat\\w*|fractur\\w*|tendin\\w*|tendonit\\w*)\\b',
@@ -98,6 +101,7 @@ const AS_UNSAFE=new RegExp([
  "\\byou(?:'ll| will) (?:gain|lose|build|become|get stronger|reach|achieve|double|see results|be able to)",
  '\\b(?:diet\\w*|calori\\w*|kcal|nutrition\\w*|protein|carbs?|carbohydrates?|macros?|meals?|fasting|keto|eat(?:ing)?|foods?|supplements?|creatine|vitamins?)\\b',
  '\\b(?:treat(?:ment|ments|ing)?|cure[sd]?|diagnos\\w*|ice (?:it|the|your)|icing|heat pack\\w*|ibuprofen|aspirin|painkillers?|medication\\w*|medicines?(?! balls?\\b)|antibiotics?|anti-inflammator\\w*|rehab\\w*|steroids?)\\b',
+ '\\b(?:injury prevention|prevent(?:s|ing)? injur\\w*|fat[- ]?loss|burn(?:s|ing)? (?:body )?fat|spot reduction|optimal|proven)\\b',
  '\\b(?:garantiz\\w*|garanti\\w*|dieta|régime|ernährung|kalor\\w*)\\b'
 ].join('|'),'iu');
 function asUnsafe(v){return asStrings(v).some(s=>AS_UNSAFE.test(s.normalize('NFKC').replace(/[’‘]/g,"'")));}
@@ -236,7 +240,8 @@ function cnStep(name,u){
   return u==='kg'?2.5:5;
 }
 function cnFmtW(v){return String(Math.round((+v||0)*100)/100)}
-function cnWeightCandidates(w){
+const CN_MIN_STEP={lb:2.5,kg:1.25}; // smallest plate jump; a smaller capped step cannot be loaded
+function cnWeightCandidates(w,stay){
   const note=cnNote(w.id),snap=note&&note.snap;if(!snap||cnHealth(w))return [];
   const u=snap.units||w.units||U(),out=[],hist=cnHist().filter(x=>(x.date||0)<=(w.date||0));
   for(const se of snap.exercises){
@@ -255,7 +260,7 @@ function cnWeightCandidates(w){
     const planW=pe.weight===''||pe.weight==null?null:cnR2(cnToU(pe.weight,U(),u));
     if(planW!=null&&Math.abs(planW-wt)>0.01)continue; // the plan was already changed
     const step=cnStep(name,u);if(!step)continue;
-    const from=planW!=null?planW:wt,to=asCapWeight(pe.name,from,cnR2(from+step),u);if(!(to>from))continue;
+    const from=planW!=null?planW:wt,to=asCapWeight(pe.name,from,cnR2(from+step),u);if(to-from<CN_MIN_STEP[u==='kg'?'kg':'lb']-1e-8){if(stay)stay.push(pe.name);continue}
     if(cnDismissed(name,from))continue;
     out.push({id:'wt:'+(pe.id||cnLc(pe.name)),type:'weight',exercise:pe.name,name,planId:snap.planId,planExId:pe.id||'',from,to,units:u,sessions:run,
       sets:se.sets||done.length,reps:repMax,log:sessions.slice(-Math.min(run,3)).map(s=>s.h.id)});
@@ -331,6 +336,7 @@ function cnFacts(w){
   let missed=0;const missedEx=[];
   if(snap)snap.exercises.forEach(e=>{const m=e.logged.filter(s=>!s.done).length+Math.max(0,(e.sets||0)-e.logged.length);if(m>0){missed+=m;missedEx.push({name:e.name,done:e.logged.filter(s=>s.done).length,planned:e.sets})}});
   if(missed)facts.push({type:'missed',text:missedEx.length===1?t('cn.fMissed1',{n:missed,ex:missedEx[0].name,d:missedEx[0].done,p:missedEx[0].planned}):t('cn.fMissedN',{n:missed})});
+  const stay=[];cnWeightCandidates(w,stay);stay.slice(0,1).forEach(n=>facts.push({type:'stay',text:t('cn.fStay',{ex:n})}));
   return {facts,prs,volPct,missed,missedEx,prevSame};
 }
 const CN_WORDS=['','once','twice','three times','four times','five times','six times','seven times','eight times','nine times'];
