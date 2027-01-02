@@ -36,7 +36,7 @@ const HIST = [
 async function main() {
   fs.mkdirSync(ART, {recursive: true});
   await new Promise(r => server.listen(PORT, '127.0.0.1', r));
-  const browser = await puppeteer.launch({executablePath: chromePath(), headless: 'new', userDataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'sl-alt-')), args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu']});
+  const browser = await puppeteer.launch({executablePath: chromePath(), headless: 'new', userDataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'sl-alt-')), args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--disable-features=ForcedColors']});
   try {
     const page = await browser.newPage();
     await page.evaluateOnNewDocument(() => { /* swe/sign-in: existing tests act as a signed-in user (sign-in is required now); test/signin.mjs covers the signed-out gate */
@@ -86,6 +86,19 @@ async function main() {
     s = await card();
     check(s.alt === 'Rear-Delt Flyes' && s.last.startsWith('17.5×12') && s.w.every(w => w === ''), 'Rear-Delt Flyes shows its own last sets in Last, weights stay blank (' + s.w.join() + ')');
     await page.screenshot({path: path.join(ART, 'workout-variant-picked.png')});
+    // MYB-54: a weight typed for one option is not shown on the other, and comes back when you switch back (A -> B -> A)
+    await page.evaluate(() => { const e = Store.db.active.exercises[0]; e.sets[0].w = 22.5; e.sets[0].ws = 'm'; e.sets[1].w = 22.5; e.sets[1].ws = 'm'; Store.save(); });
+    await page.evaluate(() => document.querySelector('.alttitle [data-v="Dumbbell Upright Rows"]').click());
+    s = await card();
+    check(s.alt === 'Dumbbell Upright Rows' && s.w.every(w => w === ''), 'MYB-54: the other option does not inherit the typed weight (' + s.w.join() + ')');
+    await page.evaluate(() => { const e = Store.db.active.exercises[0]; e.sets[0].w = 40; e.sets[0].ws = 'm'; Store.save(); });
+    await page.evaluate(() => document.querySelector('.alttitle [data-v="Rear-Delt Flyes"]').click());
+    s = await card();
+    check(s.alt === 'Rear-Delt Flyes' && s.w[0] === 22.5 && s.w[1] === 22.5 && s.w[2] === '', 'MYB-54: switching back restores the first option\'s weights (' + s.w.join() + ')');
+    await page.evaluate(() => document.querySelector('.alttitle [data-v="Dumbbell Upright Rows"]').click());
+    s = await card();
+    check(s.w[0] === 40 && s.w[1] === '', 'MYB-54: the second option keeps its own weight (' + s.w.join() + ')');
+    await page.evaluate(() => document.querySelector('.alttitle [data-v="Rear-Delt Flyes"]').click());
 
     // Alternate page: add your own, use it, it starts fresh, it is remembered
     await page.evaluate(() => document.querySelector('[data-act="altOpen"][data-j="0"]').click());
