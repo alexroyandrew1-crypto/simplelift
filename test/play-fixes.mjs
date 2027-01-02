@@ -39,7 +39,7 @@ check(!/account|sent to|copy/i.test(enHint), 'the English error-log hint no long
 const oldWords = {de: 'an dein Konto', es: 'a tu cuenta', fr: 'vers votre compte', ru: 'уходит в аккаунт', zh: '发到你的账户', ja: 'アカウントにも', ar: 'إلى حسابك'};
 for (const [l, w] of Object.entries(oldWords)) check(!raw(`lang-${l}.js`).includes(w), `lang-${l}.js no longer claims the log is sent to the account`);
 
-const DEV = 'Simple Lift is made by Alex Andrew (Canada). Contact: <a href=\\"mailto:simpleliftsupport@gmail.com\\">simpleliftsupport@gmail.com</a>.';
+const DEV = 'My Bench Pad is made by Alex Andrew (Canada). Contact: <a href=\\"mailto:support@mybenchpad.com\\">support@mybenchpad.com</a>.';
 check(read('legal.js').includes(DEV), 'in-app privacy policy (legal.js) names the developer');
 check(read('worker/src/legal.js').includes(DEV), 'server privacy page (worker/src/legal.js) names the developer');
 
@@ -67,13 +67,17 @@ const browser = await puppeteer.launch({executablePath: chromePath(), headless: 
 async function open({android = false, lang = 'en'} = {}) {
   const ctx = await browser.createBrowserContext();
   const page = await ctx.newPage();
+  await page.evaluateOnNewDocument(() => { /* swe/sign-in: existing tests act as a signed-in user (sign-in is required now); test/signin.mjs covers the signed-out gate */
+    const seed = () => { try { if (!localStorage.getItem('simplelift_auth')) { localStorage.setItem('simplelift_auth', JSON.stringify({ token: 'a'.repeat(64), email: 'tester@example.test', verified: true, plan: 'paid' })); localStorage.setItem('simplelift_owner', 'tester@example.test'); } } catch (e) {} };
+    const clear = Storage.prototype.clear; Storage.prototype.clear = function () { clear.call(this); if (this === window.localStorage) seed(); };
+    seed(); });
   await page.setViewport({width: 390, height: 844, deviceScaleFactor: 2});
   page.on('pageerror', e => { failed++; console.log('PAGEERROR', e.message); });
   await page.evaluateOnNewDocument((android) => {
     window.fetch = async () => new Response('{}', {status: 200});
-    if (android) window.Capacitor = {isNativePlatform: () => true, getPlatform: () => 'android', Plugins: {}};
+    if (android) window.Capacitor = {isNativePlatform: () => true, getPlatform: () => 'android', Plugins: {PlayBilling: {restore: async () => ({code: 0, purchases: [{purchaseToken: 'test', productId: 'simplelift_pro', acknowledged: true, autoRenewing: true, purchaseState: 1}]}), getProducts: async () => ({code: 0, products: []}), addListener: () => ({remove() {}})}, }};
   }, android);
-  await page.goto('http://127.0.0.1:' + PORT + '/', {waitUntil: 'domcontentloaded'});
+  await page.goto('http://127.0.0.1:' + PORT + '/?dev=1', {waitUntil: 'domcontentloaded'});
   await page.evaluate((lang) => {
     localStorage.clear();
     localStorage.setItem('simplelift_terms', JSON.stringify({v: LEGAL.v, at: new Date().toISOString()}));
@@ -95,46 +99,42 @@ try {
   for (const [label, ai] of [['AI plan', {ai: true, remaining: 3}], ['AI photo import', {ai: true, remaining: 2, photo: true}]]) {
     const {page, ctx} = await open();
     await aiDraft(page, ai);
-    const r = await page.evaluate(() => { const n = document.querySelector('.ainote'), a = n && n.querySelector('a.aireport'); return n && {txt: n.textContent, href: a && a.getAttribute('href'), act: a && a.dataset.act}; });
-    check(r && r.txt.includes('Made with AI (Grok)') && r.txt.includes('Report'), `${label}: Report sits next to "Made with AI (Grok)"`);
-    const u = r && r.href ? new URL(r.href) : null;
-    const body = u ? u.searchParams.get('body') : '';
-    check(u && u.protocol === 'mailto:' && u.pathname === 'simpleliftsupport@gmail.com', `${label}: Report is a mailto to support`);
-    check(u && u.searchParams.get('subject') === 'AI plan report', `${label}: subject is "AI plan report"`);
-    check(body.includes('Plan: Push & Pull <b>') && body.includes('App version: ' + ver) && body.includes('Describe what was wrong with this AI plan:'), `${label}: body has plan name, app version and a line to describe the issue`);
-    check(!(await page.$('.ainote b')), `${label}: plan name is escaped in the link`);
+    const r = await page.evaluate(() => { const n = document.querySelector('.ainote'), a = n && n.querySelector('button.aireport[data-act="aiReport"]'); return n && {txt: n.textContent, tag: a && a.tagName, href: a && a.getAttribute('href'), mail: !!n.querySelector('a[href^="mailto:"]')}; });
+    check(r && r.txt.includes('Made with AI (Grok)') && r.txt.includes('Report'), label + ': Report sits next to "Made with AI (Grok)"');
+    check(r && r.tag === 'BUTTON' && !r.href && !r.mail, label + ': Report is an in-app button, not a mailto link');
+    check(!(await page.$('.ainote b')), label + ': plan name is escaped');
     if (label === 'AI plan') {
-      // renaming the plan, then tapping Report, uses the new name (the click handler refreshes the href)
-      await page.evaluate(() => { draft.name = 'Renamed plan'; const a = document.querySelector('a.aireport'); a.addEventListener('click', e => e.preventDefault()); a.click(); });
-      const href = await page.$eval('a.aireport', a => a.getAttribute('href'));
-      check(new URL(href).searchParams.get('body').includes('Plan: Renamed plan'), 'Report uses the plan name at tap time');
+      await page.click('button.aireport[data-act="aiReport"]');
+      const sheet = await page.evaluate(() => { const s = document.querySelector('#aiReportSheet'); return s && {chips: [...s.querySelectorAll('[data-reason]')].map(c => c.textContent), disabled: s.querySelector('#airSend').disabled}; });
+      check(sheet && sheet.chips.join('|') === 'Offensive or inappropriate|Unsafe exercise or advice|Wrong or broken plan|Other' && sheet.disabled, 'Tapping Report opens the in-app report sheet (4 reasons, Send disabled until one is picked)');
       await page.screenshot({path: path.join(ART, 'ai-report-en.png')});
+      await page.click('#airCancel');
     }
     await ctx.close();
   }
   { // a fallback note (no AI used) has no Report link
     const {page, ctx} = await open();
     await aiDraft(page, {ai: false, note: 'Offline, so I used the built-in builder.'});
-    check(await page.$eval('.ainote', n => !n.querySelector('a.aireport') && n.textContent.includes('Offline')), 'a built-in (non-AI) plan has no Report link');
+    check(await page.$eval('.ainote', n => !n.querySelector('.aireport') && n.textContent.includes('Offline')), 'a built-in (non-AI) plan has no Report link');
     await ctx.close();
   }
   { // Arabic (RTL) is translated
     const {page, ctx} = await open({lang: 'ar'});
     await aiDraft(page, {ai: true, remaining: 1});
-    const t = await page.$eval('a.aireport', a => a.textContent);
+    const t = await page.$eval('button.aireport', a => a.textContent);
     check(t.includes('إبلاغ'), 'Arabic shows the translated Report label');
     await page.screenshot({path: path.join(ART, 'ai-report-ar.png')});
     await ctx.close();
   }
-  // PayPal donate: shown on the website, hidden in the Android app. Support email stays in both.
+  // PayPal donate: removed everywhere (the app is paid). Support email stays in both.
   for (const android of [false, true]) {
     const {page, ctx} = await open({android});
     await page.click('#tabs button[data-tab="settings"]');
     await page.waitForSelector('#setSec-data');
     await page.click('#setSec-data');
     await sleep(300);
-    const r = await page.evaluate(() => ({donate: !!document.querySelector('a[href*="paypal"]'), mail: !!document.querySelector('a[href^="mailto:simpleliftsupport@gmail.com"]'), hint: document.body.textContent.includes('a copy is also sent to your account')}));
-    check(r.donate === !android, android ? 'Android app: no PayPal donate button' : 'website: PayPal donate button still shown');
+    const r = await page.evaluate(() => ({donate: !!document.querySelector('a[href*="paypal"]'), mail: !!document.querySelector('a[href^="mailto:support@mybenchpad.com"]'), hint: document.body.textContent.includes('a copy is also sent to your account')}));
+    check(!r.donate, (android ? 'Android app' : 'website') + ': no PayPal donate button');
     check(r.mail, (android ? 'Android' : 'website') + ': Email support still shown');
     check(!r.hint, (android ? 'Android' : 'website') + ': Settings no longer says the error log is sent to the account');
     await page.screenshot({path: path.join(ART, `settings-${android ? 'android' : 'web'}.png`), fullPage: true});

@@ -23,7 +23,6 @@ val Acc = Color(0xFF7CF5A8)          // labels, ring
 val Acc2 = Color(0xFF4FE08A)
 val AccSoft = Color(0xFF9DF8BE)
 val Warn = Color(0xFFF5C16C)
-val Heart = Color(0xFFFF8D8D)
 val Bg = Color(0xFF0B0620)
 val Glass = Color(0x1AFFFFFF)
 val GlassLine = Color(0x2EFFFFFF)

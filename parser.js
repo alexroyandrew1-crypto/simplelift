@@ -1,7 +1,7 @@
 // ===== PASTE-PARSER HOOK =====
 // parseTextPlan(text) -> {plan, unparsed:[lines], skipped:[lines]}. Rule-based today.
 // To use a real AI parser later, replace the body with a backend call returning the same shape (caller awaits it).
-// v17: AI first (signed-in + verified accounts, via the Simple Lift server -> xAI Grok API), rule-based fallback on ANY failure.
+// v17: AI first (signed-in + verified accounts, via the My Bench Pad server -> xAI Grok API), rule-based fallback on ANY failure.
 async function parseTextPlan(text){
   const r=await aiRequest('/ai/parse',{text:String(text||'').slice(0,AI_TEXT_MAX)});
   if(r.ok){const plan=aiToPlan(r.j.plan);if(plan.days.some(d=>d.exercises.length))return{plan,unparsed:r.j.unparsed||[],skipped:[]};lastAI=aiNote(null,'bad')}
@@ -34,22 +34,59 @@ function aiPrecheck(){
 async function aiRequest(path,body,signal){
   lastAI=aiNote(null,'');lastAI.ai=false;
   try{
+    if((path==='/ai/plan-chat'||path==='/ai/progress-chat')&&typeof cnRememberChat==='function')cnRememberChat(body);
     const why=aiPrecheck();if(why){lastAI=aiNote(null,why);return{ok:false}}
     const a=Sync.a;
-    const ctl=typeof AbortController==='function'?new AbortController():null;const t=ctl&&setTimeout(()=>ctl.abort(),50000);
+    // v52 test7: plan builds/adjustments can take a full generation + validator retry + fallback, so allow longer.
+    const chatPath=path==='/ai/plan-chat'||path==='/ai/progress-chat';
+    const timeoutMs=chatPath?((body&&(body.action==='build'||body.action==='adjust'))?75000:60000):50000;
+    const ctl=typeof AbortController==='function'?new AbortController():null;const t=ctl&&setTimeout(()=>ctl.abort(),timeoutMs);
     if(ctl&&signal){if(signal.aborted)ctl.abort();else signal.addEventListener('abort',()=>ctl.abort())}
     const r=await fetch(API_URL.replace(/\/+$/,'')+path,{method:'POST',signal:ctl&&ctl.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+a.token},body:JSON.stringify(Object.assign({},body,{lang:typeof I18N==='object'?I18N.lang():'en'}))}).finally(()=>t&&clearTimeout(t));
     const j=await r.json().catch(()=>({}));
+    if(r.ok&&j&&(path==='/ai/plan-chat'||path==='/ai/progress-chat')&&body.action==='chat'&&typeof j.reply==='string'&&j.reply.trim()){lastAI=aiNote(j.remaining,null);return{ok:true,j}}
     if(r.ok&&j&&j.plan&&Array.isArray(j.plan.days)){lastAI=aiNote(j.remaining,null);return{ok:true,j}}
-    if(j.error==='not_paid'&&Sync.set)Sync.set({plan:'free'});lastAI=aiNote(j.remaining,r.status===429&&j.error==='limit'?'limit':j.error==='not_paid'?'paid':j.error==='unverified'?'verify':r.status===401?'signin':j.error==='ai_unavailable'?'':'bad');return{ok:false}
+    if(j.error==='medical_safety'){lastAI={ai:false,note:j.message||AS_REFERRAL,why:'medical_safety',safety:j.message||AS_REFERRAL};return{ok:false,j}}
+    if(j.error==='not_paid'&&Sync.set)Sync.set({plan:'free'});lastAI=aiNote(j.remaining,r.status===429&&j.error==='limit'?'limit':j.error==='not_paid'?'paid':j.error==='unverified'?'verify':r.status===401?'signin':j.error==='ai_unavailable'?'':'bad');return (path==='/ai/plan-chat'||path==='/ai/progress-chat')?{ok:false,j}:{ok:false}
   }catch(e){lastAI=aiNote(null,typeof navigator!=='undefined'&&navigator.onLine===false?'offline':'bad');return{ok:false}}}
+// v52 test7: Android can drop an in-flight request when the app is briefly backgrounded. If the request failed
+// while the app was hidden (or right after it came back) and the user did not cancel, retry it once in the foreground.
+let aiHiddenAt=0,aiWasHidden=false;
+if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){aiWasHidden=true;aiHiddenAt=Date.now()}else aiHiddenAt=Date.now()});
+function aiWaitVisible(signal){
+  if(document.visibilityState!=='hidden')return Promise.resolve(true);
+  return new Promise(res=>{
+    const done=v=>{document.removeEventListener('visibilitychange',f);signal&&signal.removeEventListener&&signal.removeEventListener('abort',g);res(v)};
+    const f=()=>{if(document.visibilityState==='visible')done(true)};
+    const g=()=>done(false);
+    document.addEventListener('visibilitychange',f);signal&&signal.addEventListener&&signal.addEventListener('abort',g);
+  });
+}
+async function aiChatRequest(path,body,signal){
+  aiWasHidden=document.visibilityState==='hidden';
+  const r=await aiRequest(path,body,signal);
+  if(r.ok||(signal&&signal.aborted))return r;
+  if(r.j&&(r.j.error==='limit'||r.j.error==='not_paid'||r.j.error==='unverified'))return r;
+  const interrupted=aiWasHidden||document.visibilityState==='hidden'||(aiHiddenAt&&Date.now()-aiHiddenAt<5000);
+  if(!interrupted||typeof navigator!=='undefined'&&navigator.onLine===false)return r;
+  if(!await aiWaitVisible(signal))return r;
+  if(signal&&signal.aborted)return r;
+  await new Promise(res=>setTimeout(res,400));
+  if(signal&&signal.aborted)return r;
+  return aiRequest(path,body,signal);
+}
 // Server plan (already validated + clamped there) -> exact Store plan shape. Library names are used when they match; missing rest -> library default.
 function aiToPlan(p,extra){
   const n=(v,lo,hi,d)=>{v=Math.round(+v);return isFinite(v)?Math.max(lo,Math.min(hi,v)):d};
   const days=(Array.isArray(p&&p.days)?p.days:[]).slice(0,7).map((d,i)=>{const ex=(Array.isArray(d.exercises)?d.exercises:[]).slice(0,12).filter(e=>e&&typeof e.name==='string'&&e.name.trim()).map(e=>{
-      const nm=String(e.name).trim().slice(0,60),L=libFind(nm)||libFuzzy(nm);
-      return fillRest({id:Store.uid(),name:L?L.name:nm,sets:n(e.sets,1,10,3),repMin:n(e.repMin,1,100,8),repMax:Math.max(n(e.repMin,1,100,8),n(e.repMax,1,100,10)),weight:'',rest:hasRest(e.rest)?n(e.rest,0,600,90):null,note:String(e.note||'').slice(0,200)})});
-    const rest=!!d.rest&&!ex.length;return{id:Store.uid(),name:String(d.name||'').slice(0,40)||(rest?t('g.rest'):t('g.day',{n:i+1})),rest,exercises:rest?[]:ex,_est:rest?0:n(d.estMinutes,0,240,0)}});
+      // v48: "A or B" (alternates) keeps both names, each matched to the library on its own
+      const nm=String(e.name).trim().slice(0,90),parts=nm.split(/\s+or\s+/i).map(x=>x.trim()).filter(Boolean).slice(0,2),
+        fix=x=>{const L=libFind(x)||libFuzzy(x);return L?L.name:x.slice(0,60)},name=parts.length>1?parts.map(fix).join(' or '):fix(nm);
+      return fillRest({id:Store.uid(),name,sets:n(e.sets,1,10,3),repMin:n(e.repMin,1,100,8),repMax:Math.max(n(e.repMin,1,100,8),n(e.repMax,1,100,10)),weight:'',rest:hasRest(e.rest)?n(e.rest,0,600,90):null,note:String(e.note||'').slice(0,200)})});
+    // v50: plans have no cardio days: an old-style cardio day (cardio: true, no exercises) is a rest day
+    const rest=(!!d.rest||!!d.cardio)&&!ex.length;
+    const o={id:Store.uid(),name:(rest&&/cardio/i.test(d.name||'')?String(d.name).replace(/cardio[^·\-–]*/i,t('g.rest')).trim():String(d.name||'')).slice(0,40)||(rest?t('g.rest'):t('g.day',{n:i+1})),rest,exercises:rest?[]:ex,_est:rest?0:n(d.estMinutes,0,240,0)};
+    return o});
   const est=days.filter(d=>!d.rest&&d._est).map(d=>`${d.name} ~${d._est} min`);days.forEach(d=>delete d._est);
   const notes=[String(p&&p.notes||'').slice(0,400),est.length?t('g.est',{list:est.join(' · ')}):''].filter(Boolean).join('\n');
   const plan=Object.assign({id:Store.uid(),name:String(p&&p.name||t('g.aiPlan')).slice(0,50),created:Date.now(),next:0},notes?{notes}:{},extra||{},{days});

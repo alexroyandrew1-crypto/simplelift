@@ -1,7 +1,9 @@
 // v42: exercise variants and alternates on the workout screen.
-// A plan name like "Skullcrushers or Close-Grip Bench" offers each option as a chip under the exercise title.
-// "Alternate" opens a page listing the options and lets you add your own (e.g. when a machine is taken); your own
-// alternates are kept per plan exercise in settings.exAlts (synced with the backup) until you remove them.
+// Every workout card uses a title-chip row: a single option is a filled green heading (not a button); two or more
+// options (a plan name like "Skullcrushers or Close-Grip Bench", or your own alternates) are chips, and the one
+// being done is green. "Alternate" opens a page listing the options and lets you add your own (e.g. when a machine
+// is taken); your own alternates are kept per plan exercise in settings.exAlts (synced with the backup) until you
+// remove them.
 // The chosen name is the session exercise's `alt`. It drives the Last line, the recommendation and the prefilled
 // weights, and it is the name saved to history (with `base` = the plan name). A variant with no history yet falls
 // back to the plan exercise's combined history. Watches keep seeing the plan name (live snapshot / SL1 unchanged).
@@ -27,24 +29,32 @@ function altFromHistory(name){const k=altKey(name);for(const w of db().history.s
 function altAutoPick(a){(a&&a.exercises||[]).forEach((e,j)=>{const opts=altOptions(e),last=altLastGet(e.name)||altFromHistory(e.name),hit=last&&opts.find(o=>altKey(o)===altKey(last));
   const v=altVariants(e.name),pick=hit||(v.length?v[0]:'');if(pick&&altKey(pick)!==altKey(e.name))applyAlt(j,pick,true)})}
 function applyAlt(j,choice,quiet){const a=db().active,e=a&&a.exercises[j];if(!e)return false;choice=cleanAlt(choice);
+  // MYB-54: weights typed for the option being left stay on the exercise and return when you switch back to it
+  const mem=e.altW&&typeof e.altW==='object'?e.altW:(e.altW={});
+  mem[altKey(exNow(e))]=e.sets.map(s=>!s.done&&s.ws==='m'&&s.w!==''&&s.w!=null?s.w:null);
   if(!choice||altKey(choice)===altKey(e.name))delete e.alt;else e.alt=choice;altLastSet(e.name,e.alt||'');
   const pe=planExFor(a,e)||{name:e.name,sets:e.sets.length,repMin:e.repMin,repMax:e.repMax,weight:'',type:e.type};
-  let g;
-  if(e.alt&&Store.lastFor(e.alt))g=suggest(Object.assign({},pe,{name:e.alt,oldId:undefined}));
-  else if(e.alt&&!altVariants(e.name).some(v=>altKey(v)===altKey(e.alt)))g=suggest(Object.assign({},pe,{name:e.alt,oldId:undefined,weight:''})); // your own alternate starts fresh
-  else if(e.alt)g=suggest(Object.assign({},pe,{_exact:true})); // a variant with no history yet: what was logged under the combined name
-  else g=suggest(pe); // the plan exercise: its latest history, whichever variant it was
-  const last=g.last;e.last=last?last.sets.map(s=>`${fmtW(s.w)||0}×${s.r}`).join(', '):'';delete e.sugg;
-  e.sets.forEach((s,n)=>{if(s.done||s.ws==='m')return;const w=g.wAt?(g.wAt(n)||''):(g.w||'');s.w=w;s.sw=w;s.ws='s'});
+  // Last time's sets for the chosen option, shown as history only. Weights are not filled in automatically:
+  // sets the user hasn't touched go back to the plan's start weight, or blank.
+  const lastOf=x=>{const l=Store.lastFor(x.name,x.oldId,!!x._exact);return l&&l.sets.length?l:null};
+  let last;
+  if(e.alt&&Store.lastFor(e.alt))last=lastOf(Object.assign({},pe,{name:e.alt,oldId:undefined}));
+  else if(e.alt&&!altVariants(e.name).some(v=>altKey(v)===altKey(e.alt)))last=null; // your own alternate starts fresh
+  else if(e.alt)last=lastOf(Object.assign({},pe,{_exact:true})); // a variant with no history yet: what was logged under the combined name
+  else last=lastOf(pe); // the plan exercise: its latest history, whichever variant it was
+  e.last=last?last.sets.map(s=>`${fmtW(s.w)||0}×${s.r}`).join(', '):'';delete e.sugg;
+  const w0=e.alt||pe.weight===''||pe.weight==null?'':+pe.weight;
+  const back=mem[altKey(exNow(e))]||[];
+  e.sets.forEach((s,i)=>{if(s.done)return;if(back[i]!=null){s.w=back[i];s.ws='m';return}s.w=w0;s.sw=w0;s.ws='s'});
   if(quiet)return true;Store.save();if(typeof Live!=='undefined')Live.push();return true}
-const altIsTitle=e=>altVariants(e&&e.name).length>1;
-function chipRow(e,j,cls){const opts=altOptions(e),cur=altKey(exNow(e));
-  return `<div class="${cls}" role="group" aria-label="${tA('alt.pick')}">${opts.map(n=>{const on=altKey(n)===cur;
+const altIsTitle=e=>altOptions(e).length>1;
+function chipRow(e,j,cls){const opts=altOptions(e),cur=altKey(exNow(e)),solo=opts.length<2;
+  return `<div class="${cls}"${solo?'':` role="group" aria-label="${tA('alt.pick')}"`}>${opts.map(n=>{const on=altKey(n)===cur;
+    // a lone option is the title, not a control
+    if(solo)return `<h3 class="chip on">${esc(I18N.exName(n))}</h3>`;
     return `<button type="button" class="chip ${on?'on':''}" data-act="altChip" data-j="${j}" data-v="${esc(n)}" aria-pressed="${on}">${esc(I18N.exName(n))}</button>`}).join('')}</div>`}
-// "A or B": the options replace the exercise title (the one being done is green)
-const altTitle=(e,j)=>altIsTitle(e)?chipRow(e,j,'alttitle'):'';
-// a single-name exercise with your own alternates keeps its title and gets a row of chips under it
-function altChips(e,j){if(altIsTitle(e)||altOptions(e).length<2)return '';return chipRow(e,j,'chips altchips')}
+const altTitle=(e,j)=>chipRow(e,j,'alttitle');
+function altChips(){return ''}
 VIEWS.alts=function({j}){const a=db().active,e=a&&a.exercises[+j];if(!e)return `<div class="card">${t('s.none')}</div>`;
   const cur=altKey(exNow(e)),custom=altCustom(e.name),v=altVariants(e.name),base=v.length?v:[e.name];
   const row=(n,mine)=>{const on=altKey(n)===cur;return `<div class="between altrow"><span class="grow">${esc(I18N.exName(n))}</span><span class="row" style="gap:6px">
@@ -57,8 +67,8 @@ VIEWS.alts=function({j}){const a=db().active,e=a&&a.exercises[+j];if(!e)return `
 TITLES.alts='alt.title';ROOT.alts='home';
 ACT.altOpen=b=>go('alts',{j:+b.dataset.j});
 ACT.altChip=b=>{const j=+b.dataset.j,e=db().active&&db().active.exercises[j];if(!e)return;const v=b.dataset.v||'';
-  // tapping the chosen option again: a variant title stays picked; under a plain title it goes back to the plan exercise
-  if(altKey(exNow(e))===altKey(v)){if(altIsTitle(e)||!e.alt)return;applyAlt(j,'')}else applyAlt(j,v);render()};
+  // tapping the chosen option again keeps it picked (the chip row is the title)
+  if(altKey(exNow(e))===altKey(v))return;applyAlt(j,v);render()};
 ACT.altUse=b=>{if(applyAlt(+b.dataset.j,b.dataset.v||''))pop()};
 ACT.altAdd=b=>{const j=+b.dataset.j,e=db().active&&db().active.exercises[j],inp=$('#altNew');if(!e||!inp)return;const n=cleanAlt(inp.value);
   if(!n){toast(t('alt.empty'));return}if(altOptions(e).some(x=>altKey(x)===altKey(n))||altKey(n)===altKey(e.name)){toast(t('alt.dup'));return}

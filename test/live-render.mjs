@@ -10,7 +10,7 @@ import fs from 'fs';
 import path from 'path';
 import os from 'os';
 import {fileURLToPath} from 'url';
-import {chromePath} from './browser-env.mjs';
+import {chromePath, pipeFile} from './browser-env.mjs';
 
 const require = createRequire(import.meta.url);
 const puppeteer = require('puppeteer-core');
@@ -23,7 +23,7 @@ const server = http.createServer((req, res) => {
   if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end('no'); return; }
   const types = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.json':'application/json'};
   res.writeHead(200, {'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store'});
-  fs.createReadStream(file).pipe(res);
+  pipeFile(file, res);
 });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let failed = 0;
@@ -48,17 +48,21 @@ async function main() {
   const browser = await puppeteer.launch({executablePath: chromePath(), headless: 'new', userDataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'sl-live-')),
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu']});
   const page = await browser.newPage();
+  await page.evaluateOnNewDocument(() => { /* swe/sign-in: existing tests act as a signed-in user (sign-in is required now); test/signin.mjs covers the signed-out gate */
+    const seed = () => { try { if (!localStorage.getItem('simplelift_auth')) { localStorage.setItem('simplelift_auth', JSON.stringify({ token: 'a'.repeat(64), email: 'tester@example.test', verified: true, plan: 'paid' })); localStorage.setItem('simplelift_owner', 'tester@example.test'); } } catch (e) {} };
+    const clear = Storage.prototype.clear; Storage.prototype.clear = function () { clear.call(this); if (this === window.localStorage) seed(); };
+    seed(); });
   await page.setViewport({width: 390, height: 844, deviceScaleFactor: 1});
   page.on('pageerror', e => console.log('PAGEERROR', e.message));
   await page.evaluateOnNewDocument(BOOT);
-  await page.goto('http://127.0.0.1:' + PORT + '/', {waitUntil: 'domcontentloaded'});
+  await page.goto('http://127.0.0.1:' + PORT + '/?dev=1', {waitUntil: 'domcontentloaded'});
   await page.evaluate(plan => {
     localStorage.setItem('simplelift_terms', JSON.stringify({v: LEGAL.v, at: new Date().toISOString()}));
     localStorage.setItem('simplelift_lang', 'en'); localStorage.setItem('simplelift_lang_toast', 'en'); localStorage.setItem('simplelift_bgalert_asked', '1');
     Store.reset(); Object.assign(Store.db, {version:1, settings:{units:'lb', unitsChosen:true}, plans:[plan], activePlanId:plan.id, history:[], active:null, updatedAt:1}); Store.save();
   }, PLAN);
   await page.reload({waitUntil: 'domcontentloaded'});
-  await page.waitForFunction(() => document.querySelector('#title') && document.querySelector('#title').textContent === 'Today');
+  await page.waitForFunction(() => document.querySelector('#title') && /^Today(?: · [0-9]+ of [0-9]+)?$/.test(document.querySelector('#title').textContent));
   await page.click('[data-act="start"]');
   await page.waitForFunction(() => document.querySelector('#title').textContent === 'Workout');
   check(await page.evaluate(() => typeof window.__h.message === 'function' && typeof window.__h.status === 'function'), 'plugin listeners are registered');

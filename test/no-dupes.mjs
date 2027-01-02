@@ -7,7 +7,7 @@ import fs from 'fs';
 import path from 'path';
 import os from 'os';
 import {fileURLToPath} from 'url';
-import {artifactDir, chromePath} from './browser-env.mjs';
+import {artifactDir, chromePath, pipeFile} from './browser-env.mjs';
 
 const require = createRequire(import.meta.url);
 const puppeteer = require('puppeteer-core');
@@ -20,7 +20,7 @@ const server = http.createServer((req, res) => {
   if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end('no'); return; }
   const types = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.json':'application/json'};
   res.writeHead(200, {'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store'});
-  fs.createReadStream(file).pipe(res);
+  pipeFile(file, res);
 });
 let failed = 0;
 const check = (c, m) => { if (!c) { failed++; console.error('FAIL:', m); } else console.log('ok:', m); };
@@ -51,10 +51,14 @@ async function main() {
   const browser = await puppeteer.launch({executablePath: chromePath(), headless: 'new', userDataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'sl-dup-')), args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu']});
   try {
     const page = await browser.newPage();
+    await page.evaluateOnNewDocument(() => { /* swe/sign-in: existing tests act as a signed-in user (sign-in is required now); test/signin.mjs covers the signed-out gate */
+    const seed = () => { try { if (!localStorage.getItem('simplelift_auth')) { localStorage.setItem('simplelift_auth', JSON.stringify({ token: 'a'.repeat(64), email: 'tester@example.test', verified: true, plan: 'paid' })); localStorage.setItem('simplelift_owner', 'tester@example.test'); } } catch (e) {} };
+    const clear = Storage.prototype.clear; Storage.prototype.clear = function () { clear.call(this); if (this === window.localStorage) seed(); };
+    seed(); });
     await page.setViewport({width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true});
     page.on('pageerror', e => { failed++; console.log('PAGEERROR', e.message); });
     await page.evaluateOnNewDocument(() => { window.fetch = async () => new Response('{}', {status: 200}); });
-    await page.goto('http://127.0.0.1:' + PORT + '/', {waitUntil: 'domcontentloaded'});
+    await page.goto('http://127.0.0.1:' + PORT + '/?dev=1', {waitUntil: 'domcontentloaded'});
     await page.evaluate((plan, hist) => {
       localStorage.clear();
       localStorage.setItem('simplelift_terms', JSON.stringify({v: LEGAL.v, at: new Date().toISOString()}));
@@ -64,7 +68,7 @@ async function main() {
       localStorage.setItem('simplelift_v1', JSON.stringify({version: 1, settings: {units: 'lb', unitsChosen: true, startBuzz: true, pins: ['Bench Press']}, plans: [plan], activePlanId: 'p1', history: hist, active: null, updatedAt: 1}));
     }, PLAN, HIST);
     await page.reload({waitUntil: 'domcontentloaded'});
-    await page.waitForFunction(() => document.querySelector('#title') && document.querySelector('#title').textContent === 'Today');
+    await page.waitForFunction(() => document.querySelector('#title') && /^Today(?: · [0-9]+ of [0-9]+)?$/.test(document.querySelector('#title').textContent));
     const screens = [
       ['today', () => tab('home')],
       ['plans', () => tab('plans')],
@@ -81,7 +85,7 @@ async function main() {
       await page.evaluate(fn); await sleep(400);
       const a = await page.evaluate(audit);
       check(a.dupIds.length === 0, `${name}: no duplicate element IDs (${a.dupIds.join(', ')})`);
-      check(a.navs === 1 && a.headers === 1 && a.tabs.join('|') === 'Today|Plans|Progress|Settings', `${name}: one header and one tab bar with four tabs`);
+      check(a.navs === 1 && a.headers === 1 && a.tabs.join('|') === 'Today|Plans|Progress|Friends|Settings', `${name}: one header and one tab bar with five tabs`);
       check(a.hubs === 0 && a.tabRepeats.length === 0, `${name}: nothing on the page repeats a bottom tab (${a.tabRepeats.join(', ')})`);
       if (name === 'settings') {
         const n = a.rows.filter(x => /rest starts/i.test(x)).length;

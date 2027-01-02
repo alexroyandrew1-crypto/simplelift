@@ -39,7 +39,7 @@ const email = 'new@example.com', pw = 'correct horse 1';
 let x = await r('POST', '/register', { email, password: pw });
 ok(x.s === 200 && x.j.verified === false && x.j.token, 'register -> unverified + token');
 ok(x.j.plan === 'free', 'register without DEFAULT_PLAN returns stored plan (free)');
-ok(mails.length === 1 && mails[0].to === email && /^From: Simple Lift <simpleliftsupport@gmail.com>/m.test(mails[0].mime), 'verification email sent from "Simple Lift" via Gmail');
+ok(mails.length === 1 && mails[0].to === email && /^From: My Bench Pad <simpleliftsupport@gmail.com>/m.test(mails[0].mime), 'verification email sent from "My Bench Pad" via Gmail');
 const t = x.j.token, c1 = codeOf(mails[0]);
 ok(/^\d{6}$/.test(c1), 'email contains a 6-digit code');
 const stored = sdb.exec("SELECT hash FROM codes WHERE purpose='verify'")[0].values[0][0];
@@ -69,7 +69,9 @@ clearRl(); x = await r('POST', '/auth/resend', {}, tb); ok(x.s === 200, 'resend 
 sdb.run("UPDATE codes SET expires=1 WHERE purpose='verify'");
 x = await r('POST', '/auth/verify', { email: 'b@example.com', code: cb2 }); ok(x.s === 400, 'expired code rejected');
 // hourly cap: 5 per hour per account
-clearRl(); let last; const realNow = Date.now; let fake = realNow();
+clearRl(); let last; const realNow = Date.now;
+// mailH buckets by clock hour. Start one minute into the hour so six 61 s steps stay in the same window.
+let fake = Math.floor(realNow() / 3600e3) * 3600e3 + 60e3;
 Date.now = () => fake; for (let i = 0; i < 6; i++) { last = await r('POST', '/auth/resend', {}, tb); fake += 61e3; } Date.now = realNow;
 ok(last.s === 429, 'more than 5 codes an hour is rate limited');
 x = await r('POST', '/auth/resend', {}); ok(x.s === 401, 'resend needs the signed-in token');
@@ -98,7 +100,7 @@ mailMode = 'down'; x = await r('POST', '/register', { email: 'd@example.com', pa
 const allLogs = logs.join('\n'); ok(logs.length > 0 && !/@|\d{6}/.test(allLogs), 'logs have no emails or codes: ' + JSON.stringify(logs));
 // resend provider switch
 const rEnv = { DB, PBKDF2_PASSES: '1', FETCH, MAIL_PROVIDER: 'resend', RESEND_API_KEY: 'k', MAIL_FROM: 'support@simplelift.example' };
-x = await r('POST', '/register', { email: 'e@example.com', password: pw }, null, rEnv); ok(x.s === 200 && !x.j.mailError && mails.at(-1).from === 'Simple Lift <support@simplelift.example>', 'MAIL_PROVIDER=resend works as drop-in');
+x = await r('POST', '/register', { email: 'e@example.com', password: pw }, null, rEnv); ok(x.s === 200 && !x.j.mailError && mails.at(-1).from === 'My Bench Pad <support@simplelift.example>', 'MAIL_PROVIDER=resend works as drop-in');
 clearRl();
 x = await r('POST', '/register', { email: 'paidplan@example.com', password: pw }, null, { ...env, DEFAULT_PLAN: 'paid' });
 ok(x.s === 200 && x.j.plan === 'paid', 'register with DEFAULT_PLAN=paid returns stored plan (paid)');

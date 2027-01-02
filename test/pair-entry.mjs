@@ -6,7 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import os from 'os';
 import {fileURLToPath} from 'url';
-import {artifactDir, chromePath, legalVersion} from './browser-env.mjs';
+import {artifactDir, chromePath, legalVersion, pipeFile} from './browser-env.mjs';
 
 const require = createRequire(import.meta.url);
 const puppeteer = require('puppeteer-core');
@@ -21,6 +21,27 @@ function check(cond, msg) {
   else console.log('ok:', msg);
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// Settings re-renders when the watch list returns, which can replace the pair button mid-click.
+async function clickStable(page, sel) {
+  const deadline = Date.now() + 8000;
+  let last;
+  while (Date.now() < deadline) {
+    try {
+      await page.waitForSelector(sel, { visible: true, timeout: 2000 });
+      const handle = await page.$(sel);
+      if (!handle) { await sleep(80); continue; }
+      const connected = await handle.evaluate(el => el.isConnected);
+      if (!connected) { await sleep(80); continue; }
+      await handle.click();
+      return;
+    } catch (e) {
+      last = e;
+      if (!/detached|not clickable|Execution context was destroyed|Node is/i.test(String(e && e.message || e))) throw e;
+    }
+    await sleep(80);
+  }
+  throw last || new Error('could not click ' + sel);
+}
 
 function serve(port) {
   const server = http.createServer((req, res) => {
@@ -33,13 +54,17 @@ function serve(port) {
     const ext = path.extname(file);
     const types = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.json':'application/json','.ico':'image/x-icon'};
     res.writeHead(200, {'Content-Type': types[ext] || 'application/octet-stream', 'Cache-Control': 'no-store'});
-    fs.createReadStream(file).pipe(res);
+    pipeFile(file, res);
   });
   return new Promise(r => server.listen(port, '127.0.0.1', () => r(server)));
 }
 
 async function openApp(browser, port) {
   const page = await browser.newPage();
+  await page.evaluateOnNewDocument(() => { /* swe/sign-in: existing tests act as a signed-in user (sign-in is required now); test/signin.mjs covers the signed-out gate */
+    const seed = () => { try { if (!localStorage.getItem('simplelift_auth')) { localStorage.setItem('simplelift_auth', JSON.stringify({ token: 'a'.repeat(64), email: 'tester@example.test', verified: true, plan: 'paid' })); localStorage.setItem('simplelift_owner', 'tester@example.test'); } } catch (e) {} };
+    const clear = Storage.prototype.clear; Storage.prototype.clear = function () { clear.call(this); if (this === window.localStorage) seed(); };
+    seed(); });
   await page.setViewport({width:390, height:844, deviceScaleFactor:2});
   page.on('pageerror', e => console.log('PAGEERROR', e.message));
   await page.evaluateOnNewDocument(termsV => {
@@ -61,16 +86,16 @@ async function openApp(browser, port) {
       return json({});
     };
   }, legalVersion(ROOT));
-  await page.goto('http://127.0.0.1:' + port + '/', {waitUntil:'domcontentloaded'});
+  await page.goto('http://127.0.0.1:' + port + '/?dev=1', {waitUntil:'domcontentloaded'});
   await page.waitForSelector('#tabs button[data-tab="settings"]');
   await sleep(250);
   return page;
 }
 
 async function pick(page, id) {
-  await page.click('#back');
+  await clickStable(page, '#back');
   await page.waitForSelector('#pairPick');
-  await page.click('[data-act="pairType"][data-v="' + id + '"]');
+  await clickStable(page, '[data-act="pairType"][data-v="' + id + '"]');
   await sleep(150);
 }
 
@@ -83,14 +108,14 @@ async function main() {
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu']
   });
   const page = await openApp(browser, 8775);
-  await page.click('#tabs button[data-tab="settings"]');
+  await clickStable(page, '#tabs button[data-tab="settings"]');
   await page.waitForSelector('#setSec-devices');
-  await page.click('#setSec-devices');
+  await clickStable(page, '#setSec-devices');
   await page.waitForSelector('#watchCard [data-act="pair"]');
-  await page.click('#watchCard [data-act="pair"]');
+  await clickStable(page, '#watchCard [data-act="pair"]');
   await page.waitForSelector('#pairPick');
 
-  await page.click('[data-act="pairType"][data-v="samsung"]');
+  await clickStable(page, '[data-act="pairType"][data-v="samsung"]');
   await page.waitForSelector('#pairIn');
   const samsung = await page.evaluate(() => ({
     flow: !!document.getElementById('pairFlow'),
@@ -120,7 +145,7 @@ async function main() {
     link: (document.querySelector('[data-act="pairShowCode"]') || {}).textContent || ''
   }));
   check(!garmin.box && /enter code/i.test(garmin.link), 'Garmin stays on the lead with the fallback link: ' + garmin.link.trim());
-  await page.click('[data-act="pairShowCode"]');
+  await clickStable(page, '[data-act="pairShowCode"]');
   await page.waitForSelector('#pairIn');
   check(await page.evaluate(() => document.activeElement && document.activeElement.id) === 'pairIn', 'Garmin fallback focuses the code box');
 

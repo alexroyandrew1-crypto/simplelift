@@ -8,7 +8,7 @@ import path from 'path';
 import os from 'os';
 import vm from 'vm';
 import {fileURLToPath} from 'url';
-import {artifactDir, chromePath} from './browser-env.mjs';
+import {artifactDir, chromePath, pipeFile} from './browser-env.mjs';
 
 const require = createRequire(import.meta.url);
 const puppeteer = require('puppeteer-core');
@@ -23,7 +23,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // ---- static checks ----
 const ver = read('config.js').match(/APP_VERSION='(\d+)'/)[1];
 const cache = read('sw.js').match(/const C='simplelift-v(\d+)'/)[1];
-check(ver === '46' && cache === '46', 'APP_VERSION and the service worker cache are both v46');
+check(+ver >= 46 && cache === ver, 'APP_VERSION and the service worker cache match (v' + ver + ', at least v46)');
 const LANGS = ['en', 'es', 'fr', 'de', 'pt', 'it', 'nl', 'ru', 'tr', 'pl', 'zh', 'ja', 'ko', 'ar', 'hi', 'id'];
 const KEYS = ['lg.hl', 'lg.sub', 'lg.f1', 'lg.f2', 'lg.f3', 'lg.review', 'lg.langPill'];
 for (const l of LANGS) {
@@ -34,7 +34,7 @@ for (const l of LANGS) {
 const css = read('style.css');
 check(!/rgba\(9,11,16/.test(css) && !/#090b10/.test(css + read('index.html') + read('manifest.json') + read('delete.html')), 'no v44 near-black surfaces left in the stylesheet, theme-color, manifest or delete page');
 check(/#0a0828/.test(read('index.html') + read('manifest.json') + read('delete.html')) && !/#0b0620/.test(read('index.html') + read('manifest.json') + read('delete.html') + css), 'theme-color, manifest and the default gradient use the darker blue, not the old Theme B stops');
-const blurs = (css.match(/(?<!-webkit-)backdrop-filter:blur/g) || []).length;
+const blurs = (css.split('\n').filter(l => !l.trim().startsWith('@supports')).join('\n').match(/(?<!-webkit-)backdrop-filter:blur/g) || []).length;
 check(blurs <= 5, 'backdrop-filter stays on a few elements: header, tab dock, welcome panel, photo backgrounds (' + blurs + ')');
 // liteFx is a plain function in app-shell.js: run just that line.
 {
@@ -53,7 +53,7 @@ const server = http.createServer((req, res) => {
   if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end('no'); return; }
   const types = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json'};
   res.writeHead(200, {'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store'});
-  fs.createReadStream(file).pipe(res);
+  pipeFile(file, res);
 });
 // WCAG contrast of an rgb() string over an [r,g,b] background.
 function lum([r, g, b]) { return [r, g, b].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0); }
@@ -66,11 +66,15 @@ async function main() {
   const browser = await puppeteer.launch({executablePath: chromePath(), headless: 'new', userDataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'sl-theme-')), args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu']});
   const errs = [];
   async function open(lang, seed, vp = {width: 390, height: 844, deviceScaleFactor: 2}) {
-    const page = await browser.newPage();
+    let page; for (let k = 0; ; k++) { try { page = await browser.newPage(); break; } catch (e) { if (k >= 3 || !/Session with given id not found/.test(e.message)) throw e; await sleep(400); } }
+    await page.evaluateOnNewDocument(() => { /* swe/sign-in: existing tests act as a signed-in user (sign-in is required now); test/signin.mjs covers the signed-out gate */
+    const seed = () => { try { if (!localStorage.getItem('simplelift_auth')) { localStorage.setItem('simplelift_auth', JSON.stringify({ token: 'a'.repeat(64), email: 'tester@example.test', verified: true, plan: 'paid' })); localStorage.setItem('simplelift_owner', 'tester@example.test'); } } catch (e) {} };
+    const clear = Storage.prototype.clear; Storage.prototype.clear = function () { clear.call(this); if (this === window.localStorage) seed(); };
+    seed(); });
     await page.setViewport(vp);
     page.on('pageerror', e => { errs.push(e.message); console.log('PAGEERROR', e.message); });
     await page.evaluateOnNewDocument(() => { window.fetch = async () => new Response('{}', {status: 200}); });
-    await page.goto('http://127.0.0.1:' + PORT + '/', {waitUntil: 'domcontentloaded'});
+    await page.goto('http://127.0.0.1:' + PORT + '/?dev=1', {waitUntil: 'domcontentloaded'});
     await page.evaluate((lang, seed) => { localStorage.clear(); localStorage.setItem('simplelift_lang', lang); localStorage.setItem('simplelift_lang_toast', lang);
       if (seed === 'old') localStorage.setItem('simplelift_terms', JSON.stringify({v: '0-old', at: '2025-01-01T00:00:00Z'}));
       if (seed === true) { localStorage.setItem('simplelift_terms', JSON.stringify({v: LEGAL.v, at: new Date().toISOString()}));
@@ -103,23 +107,36 @@ async function main() {
     await page.evaluate(() => document.querySelector('[data-act="gateNo"]').click());
     check(await page.evaluate(() => document.querySelector('#gateMsg').textContent === t('lg.declined')), 'Decline still explains why the app cannot continue');
     // open a document, come back: tick and fold state kept
+    // only the terms box ticked: Accept still waits for the 18+ box
+    await page.click('#gateChk');
+    await page.evaluate(() => document.querySelector('[data-act="gateYes"]').click());
+    st = await page.evaluate(() => ({msg: document.querySelector('#gateMsg').textContent, terms: localStorage.getItem('simplelift_terms'), want: t('lg.tick'), age: document.querySelector('#gateAge').checked, chk: document.querySelector('#gateChk').checked}));
+    check(st.msg === st.want && !st.terms && st.chk && !st.age, 'Accept with only the terms box ticked asks for both boxes and stores nothing');
+    await page.click('#gateAge');
+    check(await page.evaluate(() => document.querySelector('#gateMsg').textContent === ''), 'ticking the 18+ box as well clears the message');
+    await page.click('#gateChk');
+    await page.evaluate(() => document.querySelector('[data-act="gateYes"]').click());
+    st = await page.evaluate(() => ({msg: document.querySelector('#gateMsg').textContent, terms: localStorage.getItem('simplelift_terms'), want: t('lg.tick')}));
+    check(st.msg === st.want && !st.terms, 'Accept with only the 18+ box ticked asks for both boxes and stores nothing');
     await page.click('#gateChk');
     await page.evaluate(() => document.querySelector('.legalbox [data-doc="privacy"]').click());
     await page.waitForFunction(() => document.querySelector('#title').textContent === t('lg.privacy'));
     await page.evaluate(() => back());
     await page.waitForSelector('#legalBox');
-    st = await page.evaluate(() => ({open: document.querySelector('#legalBox').open, chk: document.querySelector('#gateChk').checked}));
-    check(st.open && st.chk, 'back from the Privacy Policy keeps the box ticked and the terms open');
+    st = await page.evaluate(() => ({open: document.querySelector('#legalBox').open, chk: document.querySelector('#gateChk').checked, age: document.querySelector('#gateAge').checked}));
+    check(st.open && st.chk && st.age, 'back from the Privacy Policy keeps both boxes ticked and the terms open');
     await page.screenshot({path: path.join(ART, 'welcome-en-open.png')});
     await page.evaluate(() => document.querySelector('[data-act="gateYes"]').click());
-    await page.waitForFunction(() => document.querySelector('#title').textContent === 'Today');
+    await page.waitForFunction(() => /^Today(?: · [0-9]+ of [0-9]+)?$/.test(document.querySelector('#title').textContent));
     st = await page.evaluate(() => ({terms: JSON.parse(localStorage.getItem('simplelift_terms')).v === LEGAL.v, ack: document.body.classList.contains('need-ack'), tabs: getComputedStyle(document.querySelector('#tabs')).display,
       before: getComputedStyle(document.body, '::before').backgroundImage}));
-    check(st.terms && !st.ack && st.tabs !== 'none', 'Accept with the tick saves the terms and opens Today with the tab bar');
+    check(st.terms && !st.ack && st.tabs !== 'none', 'Accept with both boxes ticked saves the terms and opens Today with the tab bar');
     check(/linear-gradient\(165deg/.test(st.before), 'the app keeps the purple-blue gradient behind every screen');
+    // swe/sign-in: the signed-out Today screen used to supply the secondary button; measure on Settings > Account instead
+    await page.evaluate(() => { const p = {id: 'p1', name: 'PPL', created: 1, next: 0, days: [{id: 'd1', name: 'Push', rest: false, exercises: [{id: 'e1', name: 'Bench Press', sets: 3, repMin: 6, repMax: 8, weight: 135, rest: 120}]}]}; db().plans = [p]; db().activePlanId = 'p1'; Store.save(true); go('plans'); }); await sleep(300);
     st = await page.evaluate(() => {
       const cs = el => getComputedStyle(el);
-      const prim = document.querySelector('.btn.acc'), sec = document.querySelector('.btn:not(.acc)');
+      const prim = document.querySelector('.btn.acc'), sec = document.querySelector('.btn:not(.acc):not(.bad)');
       const v = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
       const rgb = s => (s.match(/[\d.]+/g) || []).map(Number);
       return {primBg: cs(prim).backgroundImage, primC: cs(prim).color, primR: parseFloat(cs(prim).borderRadius),
@@ -153,6 +170,10 @@ async function main() {
         return {sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, acc: a.bottom <= innerHeight && a.top >= 0, dir: document.documentElement.dir,
           hl: document.querySelector('#gateTitle').textContent.length > 4, pill: document.querySelector('#langPill').textContent.includes(I18N.name(I18N.lang())), lang: I18N.lang()}; });
       check(st.lang === l && st.sw <= st.cw && st.acc && st.hl && st.pill && (st.dir === 'rtl') === (l === 'ar'), `${l}: welcome fits 360 px, Accept is on screen, pill names the language` + (l === 'ar' ? ', RTL' : ''));
+      const bx = await page.evaluate(() => { const a = document.querySelector('#gateAge'), c = document.querySelector('#gateChk');
+        return {two: !!a && !!c && a.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING, age: a ? a.closest('label').textContent.trim() : '', agree: c ? c.closest('label').textContent.trim() : '',
+          wantAge: t('lg.age'), wantAgree: t('lg.agree'), translated: t('lg.age') !== I18N.dict('en')['lg.age'] || I18N.lang() === 'en', boxes: [a, c].every(x => x && !x.checked)}; });
+      check(bx.two && bx.age === bx.wantAge && bx.agree === bx.wantAgree && bx.translated && bx.boxes && !/18/.test(bx.agree), `${l}: separate 18+ box sits above the terms box, both start unticked, text is translated`);
       if (l === 'ar' || l === 'de' || l === 'hi') await page.screenshot({path: path.join(ART, `welcome-${l}-360.png`)});
       await page.close();
     }
@@ -185,8 +206,8 @@ async function main() {
       const r = {h: h.backdropFilter, n: n.backdropFilter, hb: h.backgroundColor}; document.documentElement.classList.remove('lite'); return r; });
     check(st.h === 'none' && st.n === 'none' && rgba(st.hb)[3] >= .95, 'html.lite turns off the blur and makes the bars nearly solid');
     // photo / preset backgrounds still replace the gradient
-    st = await page.evaluate(() => { setBg({kind: 'preset', id: 'ocean'}); const d = getComputedStyle(document.body, '::before').display; setBg({kind: 'none'}); return {d, after: getComputedStyle(document.body, '::before').display}; });
-    check(st.d === 'none' && st.after !== 'none', 'a chosen background hides the theme gradient, None brings it back');
+    st = await page.evaluate(() => ({bg: !!document.querySelector('#bg'), d: getComputedStyle(document.body, '::before').display, hasbg: document.body.classList.contains('hasbg')}));
+    check(!st.bg && st.d !== 'none' && !st.hasbg, 'background presets are gone: the theme gradient is always shown');
     await page.screenshot({path: path.join(ART, 'today.png')});
     await page.close();
     check(errs.length === 0, 'no page errors (' + errs.join(' | ') + ')');

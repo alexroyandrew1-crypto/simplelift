@@ -1,0 +1,92 @@
+{
+ "name": "Advanced PPL",
+ "days": [
+  {
+   "name": "Push A",
+   "exercises": [
+    {
+     "id": "e1",
+     "name": "Barbell Bench Press",
+     "sets": 4,
+     "repMin": 6,
+     "repMax": 8,
+     "rest": 150,
+     "weight": 0
+    },
+    {
+     "id": "e2",
+     "name": "Incline Dumbbell Press",
+     "sets": 3,
+     "repMin": 10,
+     "repMax": 12,
+     "rest": 120,
+     "weight": 0
+    },
+    {
+     "id": "e3",
+     "name": "Cable Flyes",
+     "sets": 3,
+     "repMin": 10,
+     "repMax": 12,
+     "rest": 90,
+     "weight": 0
+    },
+    {
+     "id": "e4",
+     "name": "Barbell Overhead Press",
+     "sets": 3,
+     "repMin": 6,
+     "repMax": 8,
+     "rest": 120,
+     "weight": 0
+    },
+    {
+     "id": "e5",
+     "name": "Dumbbell Lateral Raise",
+     "sets": 4,
+     "repMin": 12,
+     "repMax": 15,
+     "rest": 60,
+     "weight": 0
+    }
+   ]
+  },
+  {
+   "name": "Pull A",
+   "exercises": [
+    {
+     "id": "e6",
+     "name": "Dumbbell Row",
+     "sets": 3,
+     "repMin": 8,
+     "repMax": 10,
+     "rest": 90,
+     "weight": 0
+    },
+    {
+     "id": "e7",
+     "name": "Lat Pulldown",
+     "sets": 3,
+     "repMin": 8,
+     "repMax": 12,
+     "rest": 90,
+     "weight": 0
+    }
+   ]
+  },
+  {
+   "name": "Legs A",
+   "exercises": [
+    {
+     "id": "e8",
+     "name": "Barbell Squat",
+     "sets": 4,
+     "repMin": 6,
+     "repMax": 8,
+     "rest": 150,
+     "weight": 0
+    }
+   ]
+  }
+ ]
+}

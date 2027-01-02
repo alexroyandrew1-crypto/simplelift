@@ -14,6 +14,8 @@ sdb.run("INSERT INTO users(id,email,salt,hash,iter,created) VALUES('old1','old@e
 sdb.exec(fs.readFileSync(path.join(root, 'migrations/0002_email_codes.sql'), 'utf8'));
 sdb.exec(fs.readFileSync(path.join(root, 'migrations/0003_ai.sql'), 'utf8')); sdb.exec(fs.readFileSync(path.join(root, 'migrations/0004_plans_admin.sql'), 'utf8')); sdb.exec(fs.readFileSync(path.join(root, 'migrations/0005_watches.sql'), 'utf8'));
 sdb.exec(fs.readFileSync(path.join(root, 'migrations/0006_live_session.sql'), 'utf8')); sdb.exec(fs.readFileSync(path.join(root, 'migrations/0007_watch_settings.sql'), 'utf8'));
+sdb.exec(fs.readFileSync(path.join(root, 'migrations/0010_friends.sql'), 'utf8'));
+sdb.exec(fs.readFileSync(path.join(root, 'migrations/0011_ai_reports.sql'), 'utf8'));
 class Stmt { constructor(sql) { this.sql = sql; this.args = []; } bind(...a) { this.args = a; return this; }
   _rows() { const st = sdb.prepare(this.sql); st.bind(this.args); const out = []; while (st.step()) out.push(st.getAsObject()); st.free(); return out; }
   async first() { return this._rows()[0] || null; } async all() { return { results: this._rows() }; } async run() { this._rows(); return { success: true }; } }
@@ -56,6 +58,9 @@ sdb.run("INSERT INTO live_session(user_id,rev,snap,updated_at) VALUES(?,?,?,?)",
 sdb.run("INSERT INTO watch_settings(user_id,body,rev) VALUES(?,?,?)", [idA, '{}', 1]);
 sdb.run("INSERT INTO watch_settings(user_id,body,rev) VALUES(?,?,?)", [idB, '{}', 2]);
 sdb.run("INSERT INTO pair_requests(code,device_id,expires,tries,claimed_user_id,created) VALUES('111111','dev-a',?,0,? ,?)", [Date.now() + 1000, idA, 1]);
+sdb.run("INSERT INTO ai_reports(id,created,user_id,source,reason,note,input,output) VALUES('rep-a',?,?,'ai_builder','unsafe','n','in','out')", [Date.now(), idA]);
+sdb.run("INSERT INTO ai_reports(id,created,user_id,source,reason,note,input,output) VALUES('rep-b',?,?,'ai_builder','wrong','n','in','out')", [Date.now(), idB]);
+sdb.run("INSERT INTO friend_reports(id,reporter,target,target_name,reason,note,created,status) VALUES('fr-a',?,?,'Ann','spam','n',1,'open')", [idB, idA]);
 
 x = await r('POST', '/auth/delete-account', { password: pw, confirm: 'DELETE' }); ok(x.s === 401, 'no session -> 401');
 x = await r('POST', '/auth/delete-account', { password: pw, confirm: 'DELETE' }, wt); ok(x.s === 401, 'watch token cannot delete the account');
@@ -67,6 +72,9 @@ x = await r('POST', '/auth/delete-account', { password: pw, confirm: 'delete' },
 ok(sdb.exec(`SELECT COUNT(*) FROM users WHERE id='${idA}'`)[0].values[0][0] === 0, 'users row gone');
 for (const t of ['tokens', 'data', 'pairs', 'results', 'codes', 'ai_usage', 'admin_log', 'live_session', 'watch_settings']) ok(n(t, idA) === 0, `${t} rows for A gone`);
 ok(sdb.exec("SELECT COUNT(*) FROM pair_requests WHERE claimed_user_id='" + idA + "'")[0].values[0][0] === 0, 'pair_requests for A gone');
+ok(sdb.exec("SELECT COUNT(*) FROM ai_reports WHERE user_id='" + idA + "'")[0].values[0][0] === 0, 'AI reports for A gone');
+ok(sdb.exec("SELECT COUNT(*) FROM ai_reports WHERE user_id='" + idB + "'")[0].values[0][0] === 1, 'AI reports for B kept');
+ok(sdb.exec("SELECT COUNT(*) FROM friend_reports WHERE target='" + idA + "' OR target_name='Ann'")[0].values[0][0] === 0, 'friend reports about A no longer keep A user id or display name');
 ok(n('data', idB) === 1 && n('tokens', idB) >= 1 && n('ai_usage', idB) === 1, 'other user B untouched');
 ok(n('ai_usage', '*global*') === 1, 'anonymous global AI counter kept');
 x = await r('GET', '/data', null, ta); ok(x.s === 401, 'old session no longer works');

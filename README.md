@@ -1,6 +1,6 @@
-# Simple Lift
+# My Bench Pad
 
-A free, simple workout tracker. Static PWA with no build step and no CDN. The only bundled library is tesseract.js (self-hosted in `ocr/`), used for reading pictures. Works offline and can be installed on Android ("Add to Home screen").
+A paid workout log (Google Play subscription). Static PWA with no build step. The only bundled library is tesseract.js (self-hosted in `ocr/`), used for reading pictures. Google Sign-In loads Google's script from `accounts.google.com`. The Android app works offline after install.
 
 ## Run locally
     python3 -m http.server 8000   # then open http://localhost:8000
@@ -12,9 +12,8 @@ A free, simple workout tracker. Static PWA with no build step and no CDN. The on
 - `store.js`: **the data layer.** All reads and writes go through `Store` (localStorage key `simplelift_v1`). To add accounts or sync, swap `load()`/`save()` for API calls and keep the same data shape.
 - `generator.js`: `generatePlan(answers)` is **the AI hook**. Today it's rule-based (full body, PPL, upper/lower and so on, filtered by equipment, injuries and session length). Replace its body with a backend call and keep the same return shape.
 - `parser.js`: `parseTextPlan(text)` is **the paste-parser hook**. Rule-based for now: it reads day headings ("Day 1 - Push", "Monday: Legs"), rest days, and lines like "4x8-10", "3 sets of 8-12" or "3 sets × 10–12 reps, rest 60s". Leftover text becomes notes. Warm-up, cool-down and tips sections are skipped, and lines it can't read are reported. Replace it with an AI call and keep the same return shape.
-- `config.js`: `DONATE_URL`. Currently https://paypal.me/simplelift. Leave it empty to hide the optional Donate button in Settings → Support (only the message shows).
 - `changes.js`: `requestPlanChanges(plan,text)` / `applyChangeRequest` is **the change-request hook** (swap X for Y, remove X, add X to day N, more/less chest, add abs, shorter/longer, more/fewer sets, heavier/lighter). Replace it with an AI call and keep the same return shape: `{plan, changes, notUnderstood}`.
-- `app-shell.js`, `app-views.js`, `app-workout.js`, `app-session.js`, `app-actions.js`, `app-boot.js`, `progress.js`, `pins.js`, `keepawake.js`: the screens (Home, Plans/editor, Build with AI, Workout, Progress (was History), Settings), split by area. They are classic scripts, not modules.
+- `app-shell.js`, `app-views.js`, `app-workout.js`, `app-session.js`, `app-actions.js`, `app-boot.js`, `progress.js`, `streak.js`, `pins.js`, `keepawake.js`: the screens (Home, Plans/editor, Build with AI, Workout, Progress (was History), Settings), split by area. They are classic scripts, not modules.
 - `errors.js`: a local error log in Settings. A copy is sent to `/errors` only when an account is signed in.
 - `ocr.js`: `imageToText(file,onProgress)` is **the picture-reading hook**. It runs tesseract.js on the device after shrinking the image and boosting contrast (dark screenshots get inverted). Swap in an AI vision model later and keep the same return value (plain text).
 - `ocr/`: self-hosted tesseract.js v5 (worker, WASM cores, English model `eng.traineddata.gz`, about 13 MB, Apache-2.0). It downloads only the first time someone reads a picture, then stays cached for offline use.
@@ -40,14 +39,14 @@ A free, simple workout tracker. Static PWA with no build step and no CDN. The on
 ## Features added in v5
 - "+ New plan" (on the workout screen, the Plans tab, and empty Home) opens a chooser: Build my own plan / Build with AI / Copy a workout from text or picture.
 - Copy a workout: paste text, or Choose a picture / Take a photo. The text is read on the phone (nothing is uploaded), shown in the editable box, then parsed into the preview editor.
-- Updates: when a new version activates, a "Simple Lift was updated. Tap to reload" bar appears. Settings → About shows the version (`APP_VERSION`).
+- Updates: when a new version activates, a "My Bench Pad was updated. Tap to reload" bar appears. Settings → About shows the version (`APP_VERSION`).
 
 ## Changes in v6
 - The paste parser reads article and chat-style plans: the exercise name on one line and "4 sets × 8–10 reps" on the next, parenthetical alternatives and "A OR B" kept in the note, "Focus:"/"Time:" lines as notes, and "Rest 45–60 seconds between sets" as the default rest. It skips intro text, equipment, time breakdowns, warm-up, cool-down, tips, scaling and closing chatter, and adds an optional finisher (for example "Push-up Drop Set", 2 rounds). It also handles markdown (**bold**, ### headings, numbered or bulleted lists, "Name: 3x10", and tables). The title's parenthetical goes to plan notes, and a single-day plan is named from the title (Push, Pull, Legs and so on).
 
 ## Changes in v7
 - lb is the default unit. kg only sticks after you choose it in Settings → Units (saved as `settings.unitsChosen`).
-- Suggested starting weights: an exercise with no history and no typed weight gets a conservative beginner estimate from `startWeight()` in library.js (lb; dumbbells per hand; bodyweight moves show "Bodyweight"), labelled "Suggested start". Once there's history (including the old app's), the old app's `sug()` rules apply.
+- Weights: the app never fills or suggests weights. A weight box starts blank unless the plan has a start weight the user typed, and it is never increased automatically. What was lifted last time is shown in the "Last" line only.
 - Press and hold the weight or rep +/− buttons to repeat. Repeats start after 350 ms, speed up over time, and step double after 3 s. A tap is still one step.
 
 ## Changes in v8
@@ -62,7 +61,7 @@ A free, simple workout tracker. Static PWA with no build step and no CDN. The on
 - Each set tracks `ws`: `s` = suggested (gray), `c` = copied from your edit of an earlier set (white, can still be overwritten), `m` = set by you (white, protected). Editing set N marks it `m` and copies the value to later sets that aren't `m` or done. Clearing a box doesn't copy the empty value down.
 
 ## v11 — Watch link (manual) + Complete workout
-- **⌚ Send to watch** (next to Edit workout, and in the active workout): shows the `SL1~…` code for that day, weights in whole lb, per-set values joined with `/`. Copy it and paste it into Simple Lift's **Workout code** setting in Garmin Connect / Connect IQ on your phone.
+- **⌚ Send to watch** (next to Edit workout, and in the active workout): shows the `SL1~…` code for that day, weights in whole lb, per-set values joined with `/`. Copy it and paste it into My Bench Pad's **Workout code** setting in Garmin Connect / Connect IQ on your phone.
 - **↩ Import from watch**: the watch's done screen shows a result code `SR1~Title~N@w1/w2…~…`. There is one item per exercise, N is the number of sets checked, and weights are in lb. The same code is saved to the watch setting "Last result". Paste it into the app. If that day is in progress, the first N sets are checked and their weights are set. Otherwise the result is saved to History, so progression uses it.
 - The link is **manual copy and paste**. There is no automatic sync unless a native Android wrapper is built later.
 - **✅ Complete workout**: after a confirm, it checks every remaining set using the weight and reps shown (gray suggestions become real values). Sets that are already checked or that you edited stay as they are. Then it finishes the workout as usual.
@@ -72,7 +71,7 @@ A free, simple workout tracker. Static PWA with no build step and no CDN. The on
 - **Sign up / Sign in / Sign out**, a status line ("Synced just now"), and **⟳ Sync now**. The app syncs on open, when it comes back online or to the foreground, and 3 s after any change. localStorage stays the source of truth, so the app works fully offline and without an account.
 - **Merge:** the newest copy wins for settings and the active workout. History logs and plans are combined by id, and deletions sync as tombstones (`deleted`).
 - **⌚ Pair watch** shows a single-use 6-digit code (valid 10 min). Enter it in the watch app's **Pairing code** setting. After that the watch downloads the next workout (with the app's progression, sent as `watchCode` on every push) and posts results. Those results are applied on the next sync through the v11 import logic.
-- **Privacy:** stored online are the email, a salted PBKDF2 password hash, and the data blob (plans, history, settings). No ads, no trackers, no third parties (except: if you use the AI plan features, the answers/text you submit are sent to xAI (Grok API) to generate your plan; nothing else is sent and it isn't stored by Simple Lift). Photos you choose to import with AI (paid accounts) are sent to xAI (Grok) to be read and are not stored by Simple Lift. There is no email password reset (the server can't send email); the UI says so and points to Export data.
+- **Privacy:** stored online are the email, a salted PBKDF2 password hash, the Google account identifier when you use Continue with Google, and the data blob (plans, history, settings). No ads and no trackers. AI plan features send the answers, text or photos you submit to Cloudflare Workers AI, with xAI (Grok API) as a backup. A normal AI request is not stored; an AI content report is stored for up to 90 days. Email verification and password reset send a 6-digit code.
 - The v11 deployable files were snapshotted to `/workspace/simplelift-v11-snapshot/` before `simplelift-upload/` was updated (there is no git repo).
 
 ## v13 — Sync server live
@@ -80,4 +79,4 @@ A free, simple workout tracker. Static PWA with no build step and no CDN. The on
 
 
 ## AI plan features (v17)
-Build with AI and Copy a Workout try the server's `/ai/plan` and `/ai/parse` (xAI Grok API) first when you're signed in with a verified email, and silently fall back to the built-in rule-based builder on any failure (signed out, unverified, offline, daily limit, server/AI down). 5 AI calls per user per UTC day, 300 for everyone, and a hard US$20 total spend cap on the server. When you use them, the answers or text you submit are sent to xAI (Grok API) to generate your plan; nothing else is sent and it isn't stored by Simple Lift. Photos you choose to import with AI (paid accounts) are sent to xAI (Grok) to be read and are not stored by Simple Lift. On paid accounts, Copy from a picture sends the photo (downsized to 1600px JPEG) to `/ai/parse-image` (Grok vision) and opens the plan preview; on any failure it falls back to on-device OCR with a short note.
+Build with AI and Copy a Workout try the server's `/ai/plan` and `/ai/parse` first when you're signed in with a verified email, and silently fall back to the built-in rule-based builder on any failure (signed out, unverified, offline, daily limit, server/AI down). The server uses Cloudflare Workers AI, with xAI (Grok API) as a backup. 5 AI calls per user per UTC day, 300 for everyone, and a hard US$20 total spend cap on the server. When you use them, the answers or text you submit are sent to those AI providers to generate your plan. A normal AI request is not stored by My Bench Pad. Photos you choose to import with AI are sent to the same providers to be read. Copy from a picture sends the photo (downsized to 1600px JPEG) to `/ai/parse-image` and opens the plan preview; on any failure it falls back to on-device OCR with a short note. If you report AI content, the server stores the report for up to 90 days.

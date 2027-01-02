@@ -31,6 +31,41 @@ function check(cond, msg) {
   else console.log('ok:', msg);
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// Settings re-renders when the startup sync finishes, which detaches a button Puppeteer already found.
+// Re-query the control and click the current node. Retry only if that node was replaced mid-click.
+async function clickStable(page, sel) {
+  const deadline = Date.now() + 8000;
+  let last;
+  while (Date.now() < deadline) {
+    try {
+      await page.waitForSelector(sel, { visible: true, timeout: 2000 });
+      await page.waitForFunction(s => {
+        const el = document.querySelector(s);
+        return !!(el && el.isConnected);
+      }, { timeout: 2000 }, sel);
+      const handle = await page.$(sel);
+      if (!handle) { await sleep(80); continue; }
+      const connected = await handle.evaluate(el => el.isConnected);
+      if (!connected) { await sleep(80); continue; }
+      await handle.click();
+      return;
+    } catch (e) {
+      last = e;
+      if (!/detached|not clickable|Execution context was destroyed|Node is/i.test(String(e && e.message || e))) throw e;
+    }
+    await sleep(80);
+  }
+  throw last || new Error('could not click ' + sel);
+}
+// The check-mode picker moved to Settings > Workout. Pick a mode there with real clicks, then go back to where we were.
+async function pickMode(page, v) {
+  await page.evaluate(() => { window.__cmBack = {route: JSON.parse(JSON.stringify(route)), stack: stack.slice()}; go('settings', {sec: 'workout'}); });
+  await page.waitForSelector('#checkModeCard #modePicker');
+  await clickStable(page, '#modePicker button[data-v="' + v + '"]');
+  await sleep(120);
+  await page.evaluate(() => { const s = window.__cmBack; stack = s.stack; route = s.route; render(); });
+  await sleep(250);
+}
 
 function serve(root, port) {
   const server = http.createServer((req, res) => {
@@ -50,9 +85,13 @@ function serve(root, port) {
 
 async function openApp(browser, port, lang) {
   const page = await browser.newPage();
+  await page.evaluateOnNewDocument(() => { /* swe/sign-in: existing tests act as a signed-in user (sign-in is required now); test/signin.mjs covers the signed-out gate */
+    const seed = () => { try { if (!localStorage.getItem('simplelift_auth')) { localStorage.setItem('simplelift_auth', JSON.stringify({ token: 'a'.repeat(64), email: 'tester@example.test', verified: true, plan: 'paid' })); localStorage.setItem('simplelift_owner', 'tester@example.test'); } } catch (e) {} };
+    const clear = Storage.prototype.clear; Storage.prototype.clear = function () { clear.call(this); if (this === window.localStorage) seed(); };
+    seed(); });
   await page.setViewport({width: 390, height: 844, deviceScaleFactor: 2});
   page.on('pageerror', e => console.log('PAGEERROR', e.message));
-  await page.goto('http://127.0.0.1:' + port + '/', {waitUntil: 'domcontentloaded'});
+  await page.goto('http://127.0.0.1:' + port + '/?dev=1', {waitUntil: 'domcontentloaded'});
   await page.evaluate((plan, lang) => {
     localStorage.setItem('simplelift_terms', JSON.stringify({v: LEGAL.v, at: new Date().toISOString()}));
     localStorage.setItem('simplelift_lang', lang);
@@ -90,30 +129,36 @@ async function main() {
   await before.waitForSelector('[data-act="start"]');
   console.log('before build mode picker:', !!(await before.$('#modePicker')));
   await shot(before, 'before-start.png');
-  await before.click('[data-act="start"]');
+  await clickStable(before, '[data-act="start"]');
   await before.waitForSelector('[data-act="setDone"]');
   await shot(before, 'before-session.png');
   await before.close();
 
   const page = await openApp(browser, 8772, 'en');
+  check(!(await page.$('#modePicker')), 'Today no longer shows the check-mode picker');
+  await page.evaluate(() => go('settings', {sec: 'workout'}));
   await page.waitForSelector('#modePicker');
   const labels = await page.$$eval('#modePicker button', bs => bs.map(b => b.textContent.trim()));
-  check(labels.join('|') === 'Check each set|Check each exercise|No checks', 'three modes on the start screen: ' + labels.join('|'));
+  check(labels.join('|') === 'Check each set|Check each exercise|No checks', 'three modes in Settings > Workout: ' + labels.join('|'));
   check(await page.$eval('#modePicker button[data-v="set"]', b => b.getAttribute('aria-pressed')) === 'true', 'each set is the default');
   await shot(page, 'after-start.png');
 
-  await page.click('#modePicker button[data-v="exercise"]');
+  await clickStable(page, '#modePicker button[data-v="exercise"]');
   await page.reload({waitUntil: 'domcontentloaded'});
+  await page.evaluate(() => go('settings', {sec: 'workout'}));
   await page.waitForSelector('#modePicker');
   check(await page.$eval('#modePicker button[data-v="exercise"]', b => b.getAttribute('aria-pressed')) === 'true', 'last choice is remembered');
-  await page.click('#modePicker button[data-v="set"]');
+  await clickStable(page, '#modePicker button[data-v="set"]');
+  await page.evaluate(() => go('home'));
+  await page.waitForSelector('[data-act="start"]');
 
-  await page.click('[data-act="start"]');
+  await clickStable(page, '[data-act="start"]');
   await page.waitForSelector('[data-act="setDone"]');
+  check(!(await page.$('#modePicker')), 'the workout screen no longer shows the check-mode picker');
   const setCount = await page.$$eval('[data-act="setDone"]', ns => ns.length);
   check(setCount === 5 && !(await page.$('[data-act="exDone"]')), 'set mode keeps a check on every row');
   await shot(page, 'mode-set.png');
-  await page.click('[data-act="setDone"][data-j="0"][data-k="0"]');
+  await clickStable(page, '[data-act="setDone"][data-j="0"][data-k="0"]');
   await sleep(200);
   const afterOne = await page.evaluate(() => {
     const a = Store.db.active;
@@ -122,7 +167,7 @@ async function main() {
   });
   check(afterOne.done[0] === true && afterOne.done[1] === false && afterOne.timer, 'checking one set starts rest and leaves the others open');
 
-  await page.evaluate(() => document.querySelector('#modePicker button[data-v="exercise"]').click());
+  await pickMode(page, 'exercise');
   await page.waitForSelector('[data-act="exDone"]');
   const laid = await page.evaluate(() => {
     const card = document.querySelector('.ex-card');
@@ -135,13 +180,13 @@ async function main() {
   check(laid.stepper && laid.rowChecks === 0 && laid.big && laid.btnRight, 'exercise mode: large check by the header, steppers stay, row checks hidden');
   await shot(page, 'mode-exercise.png');
   const leftover = await page.$('[data-act="tskip"]');
-  if (leftover) { await leftover.click(); await sleep(80); }
+  if (leftover) { await clickStable(page, '[data-act="tskip"]'); await sleep(80); }
   await page.evaluate(() => {
     const w = document.querySelector('[data-bind="set.1.0.w"]');
     w.value = '105';
     w.dispatchEvent(new Event('input', {bubbles: true}));
   });
-  await page.click('[data-act="exDone"][data-j="1"]');
+  await clickStable(page, '[data-act="exDone"][data-j="1"]');
   await sleep(250);
   const ex = await page.evaluate(() => {
     const e = Store.db.active.exercises[1];
@@ -150,10 +195,10 @@ async function main() {
   check(ex.sets.every(s => s.done && s.w === 105 && s.r === 10) && !ex.timer, 'exercise check logs every set with the weight and reps shown and does not start rest');
   const exRest = await page.$$eval('[data-act="restGo"]', ns => ns.length);
   check(exRest === 2, 'exercise mode offers Start rest on each exercise');
-  await page.click('[data-act="restGo"][data-j="0"]');
+  await clickStable(page, '[data-act="restGo"][data-j="0"]');
   await sleep(150);
   check(!!(await page.$('#timer')), 'exercise-mode Start rest starts the timer');
-  await page.click('[data-act="tskip"]');
+  await clickStable(page, '[data-act="tskip"]');
   await sleep(80);
   const saved = await page.evaluate(() => {
     const a = Store.db.active;
@@ -163,7 +208,7 @@ async function main() {
   });
   check(saved.live === 45 && saved.plan === 45 && saved.auto == null, 'edited rest is stored on the plan and the live session');
 
-  await page.evaluate(() => document.querySelector('#modePicker button[data-v="none"]').click());
+  await pickMode(page, 'none');
   await sleep(100);
   const noneUi = await page.evaluate(() => {
     const rows = [...document.querySelectorAll('.ex-card .settools')];
@@ -186,20 +231,25 @@ async function main() {
   check(noneUi.checks === 0 && noneUi.rest === 2, 'no-checks hides every check and offers a manual rest');
   check(noneUi.laid.length === 2 && noneUi.laid.every(r => r.sameRow && r.end && r.flush), 'Start rest shares the + Set row and sits at the end');
   const skip = await page.$('[data-act="tskip"]');
-  if (skip) await skip.click();
+  if (skip) await clickStable(page, '[data-act="tskip"]');
   await sleep(100);
   check(!(await page.$('#timer')), 'no-checks does not keep an automatic rest running after skip');
   await shot(page, 'mode-none.png');
-  await page.click('[data-act="restGo"][data-j="0"]');
+  await clickStable(page, '[data-act="restGo"][data-j="0"]');
   await sleep(150);
   check(!!(await page.$('#timer')), 'manual rest starts the timer');
-  await page.click('[data-act="finish"]');
-  await page.waitForFunction(() => document.querySelector('#title') && document.querySelector('#title').textContent === 'Progress');
+  // The rest panel sits above the tab bar; scroll Finish out from behind it before leaving.
+  await page.evaluate(() => { const f = document.querySelector('[data-act="finish"]'); if (f) f.scrollIntoView({block: 'center'}); });
+  await sleep(80);
+  await clickStable(page, '[data-act="finish"]');
+  await page.waitForFunction(() => document.querySelector('#title') && ['Progress','Workout summary'].includes(document.querySelector('#title').textContent));
   const hist = await page.evaluate(() => {
     const w = Store.db.history[0];
     return { n: w.exercises.reduce((s, e) => s + e.sets.length, 0), bench: w.exercises[0].sets.map(s => s.w), row: w.exercises[1].sets.map(s => s.w) };
   });
   check(hist.n === 5 && hist.row.every(w => w === 105), 'history keeps every set, including the edited exercise: ' + JSON.stringify(hist));
+  await page.evaluate(() => { const d = document.querySelector('[data-act="cnDone"]'); if (d) d.click(); }); // Coach notes: Done leaves the summary for Progress
+  await new Promise(r => setTimeout(r, 200));
   const landing = await page.evaluate(() => ({
     bars: document.querySelectorAll('.bars').length,
     stats: document.querySelectorAll('.stat-card').length,
@@ -220,7 +270,7 @@ async function main() {
   {
     const long = await openApp(browser, 8772, 'en');
     await long.waitForSelector('[data-act="start"]');
-    await long.click('[data-act="start"]');
+    await clickStable(long, '[data-act="start"]');
     await long.waitForSelector('[data-act="setDone"]');
     await long.evaluate(() => {
       const a = Store.db.active;
@@ -230,25 +280,22 @@ async function main() {
     });
     await long.waitForSelector('.ex-card[data-ex="4"]');
     const flow = await long.evaluate(() => {
-      const pick = document.querySelector('#modePicker');
       const foot = document.querySelector('.sessfoot');
       const last = [...document.querySelectorAll('.ex-card')].at(-1);
-      const ps = getComputedStyle(pick), fs = getComputedStyle(foot);
+      const fs = getComputedStyle(foot);
       const hip = [...document.querySelectorAll('.ex-card')].find(c => /Hip Thrust/i.test(c.textContent));
       const y = hip ? scrollY + hip.getBoundingClientRect().top - 160 : 900;
       scrollTo(0, Math.max(500, y));
       const hdr = document.querySelector('header').getBoundingClientRect();
       return {
-        pickPos: ps.position, footPos: fs.position, stick: pick.classList.contains('stick'),
-        pickTop: pick.getBoundingClientRect().top, pickBottom: pick.getBoundingClientRect().bottom,
+        footPos: fs.position,
         footTop: foot.getBoundingClientRect().top, footBottom: foot.getBoundingClientRect().bottom,
         lastTop: last.getBoundingClientRect().top, hdrBottom: hdr.bottom, vh: innerHeight,
         afterLast: foot.compareDocumentPosition(last) & Node.DOCUMENT_POSITION_PRECEDING
       };
     });
-    check(flow.pickPos !== 'sticky' && flow.pickPos !== 'fixed' && !flow.stick, 'check-mode row is not sticky or fixed (' + flow.pickPos + ')');
+    check(!(await long.$('#modePicker')), 'the long workout has no check-mode row');
     check(flow.footPos !== 'sticky' && flow.footPos !== 'fixed', 'Finish bar is not sticky or fixed (' + flow.footPos + ')');
-    check(flow.pickBottom <= flow.hdrBottom + 1, 'after scrolling, the check-mode row has scrolled away under the header (bottom ' + flow.pickBottom.toFixed(0) + ', header ' + flow.hdrBottom.toFixed(0) + ')');
     check(flow.footTop > flow.vh - 2, 'after scrolling mid-workout, Finish is not floating at the bottom of the screen (top ' + flow.footTop.toFixed(0) + ', vh ' + flow.vh + ')');
     check(!!flow.afterLast, 'Finish sits in the document after the last exercise');
     await long.evaluate(() => document.querySelector('.sessfoot').scrollIntoView({block:'end'}));
@@ -266,14 +313,14 @@ async function main() {
 
   const rtl = await openApp(browser, 8772, 'ar');
   await rtl.waitForFunction(() => document.documentElement.dir === 'rtl');
-  await rtl.waitForSelector('#modePicker');
+  await rtl.waitForSelector('[data-act="start"]');
   await shot(rtl, 'rtl-start.png');
-  const rtlOrder = await rtl.evaluate(() => {
-    const card = document.querySelector('.daycard');
-    if (!card) return null;
-    return document.documentElement.dir;
-  });
+  const rtlOrder = await rtl.evaluate(() => document.querySelector('.daycard') ? document.documentElement.dir : null);
   check(rtlOrder === 'rtl', 'arabic start screen is RTL');
+  await rtl.evaluate(() => go('settings', {sec: 'workout'}));
+  await rtl.waitForSelector('#modePicker');
+  await shot(rtl, 'rtl-settings-workout.png');
+  check(await rtl.evaluate(() => document.documentElement.dir === 'rtl' && !!document.querySelector('#modePicker')), 'arabic Settings > Workout shows the check-mode picker, RTL');
 
   await browser.close();
   beforeSrv.close();

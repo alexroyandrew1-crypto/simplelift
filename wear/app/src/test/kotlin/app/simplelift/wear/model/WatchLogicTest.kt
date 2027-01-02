@@ -105,14 +105,6 @@ class WatchLogicTest {
     }
 
     @Test
-    fun heartRateHidesWithoutAReading() {
-        assertNull(displayBpm(null))
-        assertNull(displayBpm(0.0))
-        assertNull(displayBpm(300.0))
-        assertEquals(72, displayBpm(72.4))
-    }
-
-    @Test
     fun liftCadenceCountsAndWalkingDoesNot() {
         val lift = RepDetector()
         lift.feed(sine(10.0, 2.2))

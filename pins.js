@@ -12,12 +12,12 @@ function pinList(){const p=db().settings&&db().settings.pins;return Array.isArra
 function savePins(list){const out=[];list.forEach(n=>{n=String(n||'').trim().slice(0,80);if(n&&!out.some(x=>x.toLowerCase()===n.toLowerCase()))out.push(n)});db().settings.pins=out.slice(0,PIN_MAX);Store.save()}
 const isPinned=n=>pinList().some(x=>x.toLowerCase()===String(n||'').toLowerCase());
 // every exercise name in history, most recent first
-function historyExNames(){const seen=new Map();db().history.slice().sort((a,b)=>b.date-a.date).forEach(w=>(w.exercises||[]).forEach(e=>{const n=String(e.name||'').trim();if(n&&!seen.has(n.toLowerCase()))seen.set(n.toLowerCase(),n)}));return[...seen.values()]}
+function historyExNames(){const seen=new Map();db().history.slice().sort((a,b)=>b.date-a.date).forEach(w=>(w.exercises||[]).forEach(e0=>{const n=cnCanon(String(e0.name||'').trim());if(n&&!seen.has(n.toLowerCase()))seen.set(n.toLowerCase(),n)}));return[...seen.values()]}
 const toUnit=(v,from,to)=>{v=+v||0;if(!from||from===to)return v;return to==='kg'?v*0.45359237:v/0.45359237};
 const r2=v=>Math.round(v*100)/100;
 // one point per workout that has this exercise: top-set weight and volume, in the units shown now
 function pinSeries(name){const u=U(),rows=[];
-  db().history.slice().sort((a,b)=>a.date-b.date).forEach(w=>{const ex=(w.exercises||[]).filter(e=>exMatch(e.name,name));if(!ex.length)return;
+  db().history.slice().sort((a,b)=>a.date-b.date).forEach(w=>{const ex=(w.exercises||[]).filter(e=>exMatch(cnCanon(e.name),cnCanon(name)));if(!ex.length)return;
     const sets=[];ex.forEach(e=>(e.sets||[]).forEach(s=>sets.push({w:r2(toUnit(s.w,w.units||u,u)),r:+s.r||0,note:setNote(s)})));if(!sets.length)return;
     rows.push({id:w.id,date:w.date,day:w.dayName||'',name:ex[0].name,sets,top:Math.max(...sets.map(s=>s.w)),vol:Math.round(sets.reduce((a,s)=>a+s.w*s.r,0))})});
   return rows}
@@ -58,7 +58,7 @@ function pinCard(){const pins=pinList(),any=historyExNames().length;
   return `<div class="card" id="pinCard"><div class="between"><h3>📌 ${t('pin.title')}</h3>${any?`<button type="button" class="btn sm" data-act="pinPick">${pins.length?t('pin.edit'):'+ '+t('pin.add')}</button>`:''}</div>
     ${pins.length?legend()+rows+(any?`<button type="button" class="pgadd" data-act="pinPick">+ ${t('pg.pinMore')}</button>`:''):`<div class="mut">${t('pin.empty')}</div>`}</div>`}
 VIEWS.pin=function({name}){const rows=pinSeries(name),nm=I18N.exName(name);
-  const head=`<div class="between"><h2 class="m0">${esc(nm)}</h2><button type="button" class="btn sm" data-act="pinToggle" data-name="${esc(name)}" aria-pressed="${isPinned(name)}">${isPinned(name)?t('pin.unpin'):'📌 '+t('pin.pin')}</button></div>`;
+  const head=`<div class="between"><h2 class="m0">${esc(nm)}</h2></div>`;
   if(!rows.length)return head+`<div class="card mut">${t('pin.noData')}</div>`;
   const chart=`<div class="card">${legend()}${bigChart(rows)}${rows.length===1?`<div class="mut">${t('pin.one')}</div>`:''}</div>`;
   // v42: the best top-set weight gets a soft green ring, the best volume a soft blue glow (both when one workout holds both)

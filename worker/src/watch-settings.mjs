@@ -1,4 +1,4 @@
-// Per-account watch settings for the Simple Lift Cloudflare Worker.
+// Per-account watch settings for the My Bench Pad Cloudflare Worker.
 // NOT DEPLOYED by this change. Merge these handlers into the existing Worker
 // (https://simplelift-api.alexroyandrew1.workers.dev) and run WATCH_SETTINGS_SQL
 // once on its D1 database. Do not replace the whole Worker with this file.

@@ -11,7 +11,7 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 
-/** Keeps the strength session's sensors running while a workout is open. */
+/** Keeps the workout running while the watch screen is off. */
 class WorkoutService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 

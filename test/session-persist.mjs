@@ -76,10 +76,14 @@ function bootScript() {
 
 async function openApp(browser) {
   const page = await browser.newPage();
+  await page.evaluateOnNewDocument(() => { /* swe/sign-in: existing tests act as a signed-in user (sign-in is required now); test/signin.mjs covers the signed-out gate */
+    const seed = () => { try { if (!localStorage.getItem('simplelift_auth')) { localStorage.setItem('simplelift_auth', JSON.stringify({ token: 'a'.repeat(64), email: 'tester@example.test', verified: true, plan: 'paid' })); localStorage.setItem('simplelift_owner', 'tester@example.test'); } } catch (e) {} };
+    const clear = Storage.prototype.clear; Storage.prototype.clear = function () { clear.call(this); if (this === window.localStorage) seed(); };
+    seed(); });
   await page.setViewport({width:390, height:844, deviceScaleFactor:1});
   page.on('pageerror', e => console.log('PAGEERROR', e.message));
   await page.evaluateOnNewDocument(bootScript());
-  await page.goto('http://127.0.0.1:'+PORT+'/', {waitUntil:'domcontentloaded'});
+  await page.goto('http://127.0.0.1:'+PORT+ '/?dev=1', {waitUntil:'domcontentloaded'});
   await page.evaluate(plan => {
     localStorage.setItem('simplelift_terms', JSON.stringify({v: LEGAL.v, at: new Date().toISOString()}));
     localStorage.setItem('simplelift_lang', 'en');
@@ -91,7 +95,7 @@ async function openApp(browser) {
     else localStorage.setItem('simplelift_v1', JSON.stringify(db));
   }, PLAN);
   await page.reload({waitUntil:'domcontentloaded'});
-  await page.waitForFunction(() => document.querySelector('#title') && document.querySelector('#title').textContent === 'Today');
+  await page.waitForFunction(() => document.querySelector('#title') && /^Today(?: · [0-9]+ of [0-9]+)?$/.test(document.querySelector('#title').textContent));
   return page;
 }
 
@@ -198,7 +202,7 @@ async function main() {
 
   // Back from the workout itself (empty stack) opens Today, still showing this session.
   await page.evaluate(() => pop());
-  await page.waitForFunction(() => document.querySelector('#title').textContent === 'Today');
+  await page.waitForFunction(() => /^Today(?: · [0-9]+ of [0-9]+)?$/.test(document.querySelector('#title').textContent));
   s = await read();
   check(s.timer, 'timer keeps counting on Today');
   const todayText = await page.$eval('#view', el => el.innerText);
@@ -217,9 +221,13 @@ async function main() {
   await browser.close();
   browser = await launch(profile);
   const reopened = await browser.newPage();
+  await reopened.evaluateOnNewDocument(() => { /* swe/sign-in: existing tests act as a signed-in user (sign-in is required now); test/signin.mjs covers the signed-out gate */
+    const seed = () => { try { if (!localStorage.getItem('simplelift_auth')) { localStorage.setItem('simplelift_auth', JSON.stringify({ token: 'a'.repeat(64), email: 'tester@example.test', verified: true, plan: 'paid' })); localStorage.setItem('simplelift_owner', 'tester@example.test'); } } catch (e) {} };
+    const clear = Storage.prototype.clear; Storage.prototype.clear = function () { clear.call(this); if (this === window.localStorage) seed(); };
+    seed(); });
   await reopened.setViewport({width:390, height:844});
   await reopened.evaluateOnNewDocument(bootScript());
-  await reopened.goto('http://127.0.0.1:'+PORT+'/', {waitUntil:'domcontentloaded'});
+  await reopened.goto('http://127.0.0.1:'+PORT+ '/?dev=1', {waitUntil:'domcontentloaded'});
   await reopened.waitForFunction(() => document.querySelector('#title') && document.querySelector('#title').textContent === 'Workout', {timeout:8000});
   const re = await reopened.evaluate(() => {
     const a = Store.db.active;
@@ -271,7 +279,7 @@ async function main() {
     const b = [...document.querySelectorAll('.sheet button')].find(x => /ticked set/.test(x.textContent));
     b.click();
   });
-  await alarm.waitForFunction(() => document.querySelector('#title').textContent === 'Progress');
+  await alarm.waitForFunction(() => ['Progress','Workout summary'].includes(document.querySelector('#title').textContent)); // Coach notes: finishing opens the summary
   await alarm.evaluate(async () => {
     localStorage.setItem('simplelift_owner', 'a@example.com');
     Sync.set({token:'tok-a@example.com', email:'a@example.com', verified:true});
@@ -291,7 +299,7 @@ async function main() {
   await alarm.evaluate(() => [...document.querySelectorAll('.sheet button')].find(x => x.textContent.includes('Discard workout')).click());
   await alarm.waitForFunction(() => document.body.innerText.includes('Discard this workout?'));
   await alarm.evaluate(() => [...document.querySelectorAll('.sheet button')].find(x => x.textContent === 'Discard workout').click());
-  await alarm.waitForFunction(() => !Store.db.active && document.querySelector('#title').textContent === 'Today');
+  await alarm.waitForFunction(() => !Store.db.active && /^Today(?: · [0-9]+ of [0-9]+)?$/.test(document.querySelector('#title').textContent));
   await alarm.evaluate(() => Sync.now());
   const afterDiscard = await alarm.evaluate(() => ({active: Store.db.active, timer: !!document.querySelector('#timer')}));
   check(afterDiscard.active == null && !afterDiscard.timer, 'discard clears the workout and a stale pull does not resurrect it');

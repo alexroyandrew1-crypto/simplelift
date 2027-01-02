@@ -4,6 +4,11 @@ compatibility_date = "2024-09-23"
 workers_dev = true
 
 [vars]
+# Optional Workers AI settings (defaults shown):
+# CF_AI_MODEL = "@cf/google/gemma-4-26b-a4b-it"         # text: plan build, pasted text, edit with AI
+# CF_AI_VISION_MODEL = "@cf/google/gemma-4-26b-a4b-it"  # photos/screenshots
+# CF_AI_DAILY_NEURONS = "10000"   # skip Workers AI (use Grok) after this many neurons per UTC day; "0" = no limit of ours
+# AI_PROVIDER = "auto"           # auto = Workers AI first when bound, else Grok; "xai" = Grok only; "workers" = Workers AI only
 # Only this origin may call the API from a browser (no wildcard).
 ALLOWED_ORIGIN = "https://alexroyandrew1-crypto.github.io,https://localhost"
 # Password hashing = PBKDF2_PASSES x 100,000 PBKDF2-SHA256 iterations (Workers caps one call at 100k). 2 = 200k.
@@ -12,6 +17,9 @@ AI_MODEL = "grok-4.3"
 # Model for reading workout photos (must accept image input)
 AI_VISION_MODEL = "grok-4.3"
 # Plan given to NEW accounts. "paid" = everyone gets AI for now; set back to "free" and redeploy to stop.
+# Required subscription (branch swe/required-paywall): the whole app is paid through Google Play, so DEFAULT_PLAN should
+# become "free" when the paywall ships; AI access should then follow the verified Play subscription, not DEFAULT_PLAN.
+# Not changed here so the live behaviour stays the same until that release.
 DEFAULT_PLAN = "paid"
 AI_DAILY_LIMIT = "5"
 AI_GLOBAL_DAILY_LIMIT = "300"
@@ -26,6 +34,11 @@ AI_PRICE_CACHED = "0.20"
 # If they are unset, nobody is an admin and owner alerts are skipped.
 # `wrangler deploy --var ADMIN_EMAILS:you@example.com --var OWNER_ALERT_EMAIL:you@example.com` is the other option.
 
+# Workers AI (primary AI provider; xAI Grok stays as the fallback).
+[ai]
+binding = "AI"
+
+
 [[d1_databases]]
 binding = "DB"
 database_name = "simplelift"
@@ -37,3 +50,12 @@ database_id = "f3166958-f537-43ef-a3a4-3ad0e2a2bfdd"
 
 # AI plan features (v16). The key is a SECRET, never here:  npx wrangler secret put XAI_API_KEY
 # Optional secret ADMIN_TOKEN enables GET /ai/budget. Prices are USD per 1M tokens (grok-4.3).
+
+# Required subscription (Google Play). "false" = POST /billing/google/verify answers 404 and nothing changes.
+# Turn on only after the Play products exist and the service-account secret is set:
+#   npx wrangler secret put GOOGLE_SERVICE_ACCOUNT_JSON
+BILLING_ENABLED = "false"
+GOOGLE_PACKAGE_NAME = "app.simplelift"
+BILLING_PRODUCT_ID = "simplelift_pro"
+# Public OAuth Web application client ID for Google sign-in (not a secret).
+GOOGLE_CLIENT_IDS = "322886867106-hrhiqhtase72g6n9tu45tq9eku45mcul.apps.googleusercontent.com"
