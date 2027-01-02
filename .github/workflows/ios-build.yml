@@ -3,7 +3,7 @@ name: iOS build
 # Unsigned iOS Simulator build: proves the Capacitor iOS project compiles. No signing, no upload, no TestFlight.
 on:
   push:
-    branches: [ios/v1]
+    branches: [ios/v1, ios/myb-97-storekit]
   workflow_dispatch:
 
 permissions:
