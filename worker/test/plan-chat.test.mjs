@@ -341,7 +341,7 @@ console.log('multi-answer known tracking & no re-asking');
   cfQueue = [{ throw: 'boom' }];
   grokReply = {
     content: JSON.stringify({
-      known: { goal: 'Lean / higher reps', experience: 'Beginner', days: '3 days/week', sessionLength: '30 min', equipment: 'Dumbbells only', split: '', focusOrAvoid: '' },
+      known: { goal: 'Higher reps', experience: 'Beginner', days: '3 days/week', sessionLength: '30 min', equipment: 'Dumbbells only', split: '', focusOrAvoid: '' },
       reply: 'Got it! Any split preference?',
       ready: false,
       options: ["Coach's pick", 'Full Body', 'Upper / Lower'],
@@ -353,7 +353,7 @@ console.log('multi-answer known tracking & no re-asking');
   const gPayload = JSON.parse(grokSeen.at(-1).messages[1].content);
   ok(
     r.s === 200 &&
-    gPayload.known.goal === 'Lean / higher reps' &&
+    gPayload.known.goal === 'Higher reps' &&
     gPayload.known.equipment === 'Dumbbells only' &&
     !gPayload.missing.includes('goal') &&
     !gPayload.missing.includes('equipment') &&
