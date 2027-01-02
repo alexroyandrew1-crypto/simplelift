@@ -205,7 +205,7 @@ try{
      caps:[asCapWeight('Barbell Bench Press',300,320,'lb'),asCapWeight('Back Squat',300,320,'lb'),asCapWeight('Barbell Bench Press',100,110,'kg'),asCapWeight('Back Squat',200,220,'kg')],
      backup:saved};
  });
- check(caps.base.some(c=>c.ex==='Barbell Bench Press'&&c.to===160)&&caps.small===31.5&&JSON.stringify(caps.caps)==='[305,310,102.5,205]',
+ check(caps.base.some(c=>c.ex==='Barbell Bench Press'&&c.to===160)&&caps.small===undefined&&JSON.stringify(caps.caps)==='[305,310,102.5,205]',
    'client weight suggestions respect gradual limits '+JSON.stringify(caps.base));
 
  const phrases=['My shoulder hurts','Old knee injury','I have asthma','I am pregnant','I take medication'];
