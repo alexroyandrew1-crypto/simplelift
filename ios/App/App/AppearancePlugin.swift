@@ -51,6 +51,7 @@ public class AppearancePlugin: CAPPlugin, CAPBridgedPlugin {
 class BenchBridgeViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(AppearancePlugin())
+        bridge?.registerPluginInstance(StoreKitPlugin())
     }
 
     override open func viewDidLoad() {
